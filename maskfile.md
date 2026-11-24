@@ -41,13 +41,34 @@ cargo test --workspace --all-targets
 
 ## build
 
-> Build `aricma-todo` and `lazytodo` into tmp/bin.
+> Build `aricma-todo` and `lazytodo` into tmp/bin. `mask build lazytodo` or
+> `mask build aricma-todo` builds only that one.
 
 ```sh
 cargo build --release --locked
 mkdir -p "$MASKFILE_DIR/tmp/bin"
 cp "$MASKFILE_DIR/target/release/aricma-todo" "$MASKFILE_DIR/tmp/bin/"
 cp "$MASKFILE_DIR/target/release/lazytodo" "$MASKFILE_DIR/tmp/bin/"
+```
+
+### lazytodo
+
+> Build only the screen, `lazytodo`, into tmp/bin.
+
+```sh
+cargo build --release --locked -p lazytodo
+mkdir -p "$MASKFILE_DIR/tmp/bin"
+cp "$MASKFILE_DIR/target/release/lazytodo" "$MASKFILE_DIR/tmp/bin/"
+```
+
+### aricma-todo
+
+> Build only the pipeline's binary, `aricma-todo`, into tmp/bin.
+
+```sh
+cargo build --release --locked -p aricma-todo-cli
+mkdir -p "$MASKFILE_DIR/tmp/bin"
+cp "$MASKFILE_DIR/target/release/aricma-todo" "$MASKFILE_DIR/tmp/bin/"
 ```
 
 ## use
@@ -68,7 +89,7 @@ cp "$MASKFILE_DIR/target/release/lazytodo" "$MASKFILE_DIR/tmp/bin/"
 > Build the release target, then open the screen in this terminal.
 
 ```sh
-$MASK build || exit 1
+$MASK build lazytodo || exit 1
 # an interactive screen only makes sense with a terminal attached
 exec "$MASKFILE_DIR/tmp/bin/lazytodo" ${file:+"$file"}
 ```
