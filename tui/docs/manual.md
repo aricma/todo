@@ -573,6 +573,12 @@ close something.
 are listed under the query, best match first. Only todos are searched — never
 headings, never prose — and every file the scan found is included.
 
+A result row is the file and line, the todo's checkbox as the file writes it, and the
+todo's text: `TODOs.md:4  [x] pay rent` is done, `[ ] pay rent` is not. A finished todo
+is still a result, and the row says so before `enter` lands on it. A **comment todo**
+has no checkbox in its file and cannot be checked: it is undone until it is deleted, so
+it reads `[ ]` like any other open todo.
+
 The match is fuzzy and case-insensitive: `pyrnt` finds `pay rent`, and a match
 that starts a word or runs contiguously scores above letters scattered through a
 longer line. `↑`/`↓` pick a result, `enter` opens its file, selects the todo and
