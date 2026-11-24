@@ -23,6 +23,13 @@ to every markdown file in the tree, so a tree that keeps its todos in `backlog.m
 opens on `backlog.md` with the `h` switch already on, and a folder where even that
 finds nothing gets a `TODOs.md` named after it — the file `n` would have made.
 
+## Removed
+
+`v` is gone from the file panel. It cycled which rows the panel listed — files and
+collections, tags only, people only, files only — and the collections are now sorted
+biggest first, so the busy ones are already at the top of the list and a name is a
+`f` away. One key less to learn, one state less to be in: every collection is listed.
+
 ## 0.1.1
 
 The first release of `lazytodo` anyone can get: a todo client as a terminal UI, inspired
