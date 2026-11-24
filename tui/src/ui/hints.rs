@@ -184,7 +184,6 @@ pub const BINDINGS: &[Binding] = &[
     // one key, two panels, one idea — show less of the list. It lives with the panels
     // that have a list long enough to need it; the bar says what it would do *here*
     Binding::new("h", "hide / unhide", Where::FILES, Bar::Verb),
-    Binding::new("v", "what to list", Where::FILES, Bar::No),
     // ---- the index of headings
     Binding::new("↑/↓", "nav", Where::OUTLINE, Bar::Verb),
     Binding::new("n", "new heading", Where::OUTLINE, Bar::Verb),

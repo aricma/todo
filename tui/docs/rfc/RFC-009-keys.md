@@ -66,7 +66,6 @@ none, and the bar offers the spelling that always arrives.
 | files panel | `n` | new file | new where files are chosen |
 | files panel | `d` | delete file | the panel's own destructive verb, behind `Y` |
 | files panel, history panel | `h` | hide / unhide | one idea, show less of the list: in the file panel it widens or narrows the scan to `*.md`, in the history it switches a write's label between one row clipped with `…` and as many rows as it needs. It comes **after** the panel's own verbs, because it is about the list and not about the row under the cursor. The bar names the direction — `h hide` while the labels are wrapped, `h unhide` while they are one line — since a toggle that names what it just did reads as its opposite |
-| files panel | `v` | what to list | cycles files → tags → people, the three kinds of row |
 | index panel | `n` | new heading | new where headings are |
 | todos panel, file view | `x` / `space` | check | the checkbox, and the key that cannot arrive wrong |
 | todos panel, file view | `K` / `J`, `ctrl+↑/↓` | move the todo | the letters sit beside the arrows, so a terminal that eats the modifier still moves |
@@ -107,5 +106,3 @@ terminal the user does not have is not a feature.
 
 - Should the second spellings be hidden from the keys page, or is a full list more
   honest than a short one?
-- `v` is a weak letter for "what to list" — is there a word-key that reads better
-  (`k` kinds)?

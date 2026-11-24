@@ -285,9 +285,6 @@ stored for it — the scan says which files mention a name and how often, and th
 todos are gathered from those files when the collection is opened. `#Home` and
 `#home` are two collections: a tag is a word someone wrote, not a normalised key.
 
-`v` cycles what the panel shows — both, tags only, people only, files only — because
-a repository with forty tags would otherwise double the whole list.
-
 A file row carries what the file is about: `1/2  #3  @2  h1` — done/total, the
 **distinct** tags it mentions in the todo panel's cyan, the distinct `@people` in its
 magenta, and how many writes this session holds for it in the warning orange. A tag
@@ -516,7 +513,6 @@ cells, so nothing wraps.
 | `Opt+↑` / `Opt+↓` | the previous / next sidebar section, like `shift+tab` / `tab`; in the file view, where there is no sidebar, it moves the todo |
 | `h` | show less of the list, in the two panels where a list can be too long. In the file panel: every `*.md` in the tree, or only the files named for todos — see "Which files". In the history: one row per write, cut with `…`, or wrapped — one row by default. The bar says which way it goes (`h unhide *.md` / `h hide *.md`; `h unhide` while the labels are one line, `h hide` while they are wrapped), because a switch that names what it just did reads as its opposite |
 | `c` | copy: in the file panel the selected file's path or the collection's own word (`#home`, `@sam`); in a todo panel the todo's line (markdown and all); in the index the heading's text. Not in the history, which is a log rather than a thing to paste |
-| `v` | cycle what the file panel shows: files and collections, tags only, people only, files only |
 | `t` | air around the selection, or none — see "What being selected looks like" |
 | `esc` | dismiss the message under the thing it is about; the next key does the same |
 | `?` | the keys page: every binding, grouped by the panel it works in, the panel you are in first |

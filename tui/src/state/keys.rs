@@ -459,11 +459,6 @@ impl App {
                 }
                 None
             }
-            // `v` cycles what the file panel shows: files, then tags, then people
-            KeyCode::Char('v') => {
-                self.cycle_showing();
-                None
-            }
             KeyCode::Char('e') => self.ask_edit(),
             // a number jumps to the panel whose title carries it (RFC-001), and the
             // panel a person works in most is `0` — the one thing lazygit and this

@@ -25,7 +25,7 @@ use super::create::FILE_NAME;
 use super::entry::Entry;
 use super::message::Message;
 use super::prompt::Mode;
-use super::row::{Row, Showing};
+use super::row::Row;
 use super::search::Search;
 use crate::disk;
 use crate::helpers::{shift, shown_path};
@@ -83,8 +83,6 @@ pub struct App {
     /// The last key that arrived, as the terminal described it. The keys page shows
     /// it, because "the key does nothing" is usually the terminal, not the app.
     pub last_key: Option<KeyEvent>,
-    /// What the file panel lists besides files: `Both` by default, and `c` cycles.
-    pub show: Showing,
     /// Whether the rows get a blank one between them. Off by default: a terminal
     /// has no half-line, so "more line height" costs a whole row per item and
     /// halves what fits. `t` turns it on.
@@ -160,7 +158,7 @@ impl App {
         let path_of_entry = &scan.entries[index].path;
         let baseline = store::load(path_of_entry)?;
         let collections = collections::list(&scan.entries);
-        let rows = Self::rows_for(&scan.entries, &collections, Showing::Both);
+        let rows = Self::rows_for(&scan.entries, &collections);
         // the cursor starts on the open file, not on the first row
         let row_idx = index.min(rows.len().saturating_sub(1));
         Ok(Self {
@@ -189,7 +187,6 @@ impl App {
             add: None,
             message: None,
             last_key: None,
-            show: Showing::Both,
             roomy: false,
             history_one_line: true,
             quit: false,
@@ -198,22 +195,10 @@ impl App {
 
     /// The panel's rows: every file, then every collection, so a row only moves
     /// when a file or a name appears.
-    fn rows_for(files: &[FileEntry], collections: &[Collection], show: Showing) -> Vec<Row> {
+    fn rows_for(files: &[FileEntry], collections: &[Collection]) -> Vec<Row> {
         let mut rows: Vec<Row> = (0..files.len()).map(Row::File).collect();
-        rows.extend(
-            collections
-                .iter()
-                .filter(|one| show.wants(one.kind))
-                .cloned()
-                .map(Row::Collection),
-        );
+        rows.extend(collections.iter().cloned().map(Row::Collection));
         rows
-    }
-
-    /// Show a different half of the panel: files only, then tags, then people.
-    pub fn cycle_showing(&mut self) {
-        self.show = self.show.next();
-        self.rebuild_rows();
     }
 
     /// Rebuild the rows after a scan, keeping the cursor on the same thing: the same
@@ -221,7 +206,7 @@ impl App {
     fn rebuild_rows(&mut self) {
         let collections = collections::list(&self.files);
         let keep = self.selected_row().cloned();
-        self.rows = Self::rows_for(&self.files, &collections, self.show);
+        self.rows = Self::rows_for(&self.files, &collections);
         self.row_idx = keep
             .and_then(|row| self.rows.iter().position(|candidate| *candidate == row))
             .unwrap_or_else(|| self.row_idx.min(self.rows.len().saturating_sub(1)));
