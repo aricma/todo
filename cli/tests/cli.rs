@@ -7,6 +7,14 @@ use testkit::{file, run, stderr, stdout};
 const BIN: &str = env!("CARGO_BIN_EXE_aricma-todo");
 
 #[test]
+fn the_version_answers_to_a_lowercase_v() {
+    let long = run(BIN, &["--version"]);
+    let short = run(BIN, &["-v"]);
+    assert_eq!(short.status.code(), Some(0));
+    assert_eq!(stdout(&short), stdout(&long), "one number, two spellings");
+}
+
+#[test]
 fn check_reports_a_rule_violation_and_exits_one() {
     let tmp = tempfile::tempdir().unwrap();
     let path = file(tmp.path(), "TODOs.md", "# t\n- [ ]no space\n");

@@ -2,7 +2,7 @@
 
 use std::path::PathBuf;
 
-use clap::Parser;
+use clap::{ArgAction, Parser};
 
 use crate::text;
 
@@ -14,6 +14,10 @@ use crate::text;
     name = "lazytodo",
     version = text::VERSION,
     about,
+    // the short spelling is `-v`, which the built-in flag does not offer, so it is
+    // switched off here and declared below — one place for `--version`, `-v` and
+    // their help
+    disable_version_flag = true,
     // `--version` is one number asked for by name; `--help` is read by someone who
     // does not know yet which number they have, so it opens with it too
     help_template = "{before-help}{name} {version}\n{about-with-newline}\n{usage-heading} {usage}\n\n{all-args}{after-help}"
@@ -21,6 +25,10 @@ use crate::text;
 struct Args {
     /// A file or a directory to open. Defaults to the current directory.
     path: Option<PathBuf>,
+
+    /// Print the version and exit.
+    #[arg(short = 'v', long, action = ArgAction::Version, value_parser = clap::value_parser!(bool))]
+    version: (),
 }
 
 /// The path to open, or the current directory.

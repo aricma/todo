@@ -3,7 +3,7 @@
 
 use std::fs;
 
-use testkit::{run, stderr};
+use testkit::{run, stderr, stdout};
 
 const BIN: &str = env!("CARGO_BIN_EXE_lazytodo");
 
@@ -36,5 +36,18 @@ fn help_exits_zero() {
     assert!(
         text.starts_with(concat!("lazytodo v", env!("CARGO_PKG_VERSION"))),
         "{text}"
+    );
+}
+
+#[test]
+fn the_version_answers_to_a_lowercase_v() {
+    let long = run(BIN, &["--version"]);
+    let short = run(BIN, &["-v"]);
+    assert_eq!(short.status.code(), Some(0));
+    assert_eq!(stdout(&short), stdout(&long), "one number, two spellings");
+    assert!(
+        stdout(&short).starts_with(concat!("lazytodo v", env!("CARGO_PKG_VERSION"))),
+        "{}",
+        stdout(&short)
     );
 }
