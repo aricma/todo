@@ -90,7 +90,8 @@ the record of how each one was decided.)
 - [ ] (D) VIM let's add a vim mode where we basically read the vimrc and replace all our current keybindings with the vim  equivilant maybe we find a vim lib in rust that translates the keybinding into an action
 - [ ] (D) can we allow vim to open in a subprocess for the edit function at the line of the todo we highlighted
 - [ ] (D) can the new todo modal also be a vim render reading the vimrc?
-- [ ] (B) the -V shorthand flag for --version should be -v
+- [x] (B) the -V shorthand flag for --version should be -v — `-v` in both binaries: the built-in version flag is off (`disable_version_flag = true`) and the flag is declared with `ArgAction::Version`, so `--version`, `-v`, `-h` and `--help` all answer from one place. Done in `lazytodo` and in `aricma-todo` — two binaries in one repo spelling one question two ways is the kind of thing a person learns wrong. Tests: `the_version_answers_to_a_lowercase_v` in both crates' binary suites (the short and the long print the same string). CHANGELOG under `Unreleased → Changed`
+
 - [ ] (C) can we allow jumps from todo tags and assignments to the todo collection
 - [ ] (C) look into signing the releases
 - [ ] (B) swap f with / keybinding, / is established in many tuis for search
