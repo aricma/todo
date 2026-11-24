@@ -16,12 +16,20 @@ The version of `lazytodo` now stands in the lower right corner of the status bar
 the way a release tag spells it: `v0.1.1`. `--version` and `--help` print the same
 string, so one number answers all three.
 
+A search result now shows the todo's checkbox — `TODOs.md:4  [x] pay rent` — so a
+finished todo is not mistaken for an open one before `enter` lands on it. A comment
+todo has no checkbox in its file; it is undone until it is deleted, so it reads `[ ]`
+like an open todo.
+
 ## Fixed
 
 Opening `lazytodo` on a folder with no todo file in it no longer fails. The walk widens
 to every markdown file in the tree, so a tree that keeps its todos in `backlog.md`
 opens on `backlog.md` with the `h` switch already on, and a folder where even that
 finds nothing gets a `TODOs.md` named after it — the file `n` would have made.
+
+The search popover showed one hit fewer than it had room for: it always reserved a row
+for the "nothing found" line, even when there was nothing to say.
 
 ## Removed
 
