@@ -21,6 +21,11 @@ finished todo is not mistaken for an open one before `enter` lands on it. A comm
 todo has no checkbox in its file; it is undone until it is deleted, so it reads `[ ]`
 like an open todo.
 
+## Changed
+
+`--version` answers to `-v` now, in both binaries; the short used to be `-V`. A version
+flag is the most-asked question a script has, and one spelling of it is enough.
+
 ## Fixed
 
 Opening `lazytodo` on a folder with no todo file in it no longer fails. The walk widens
