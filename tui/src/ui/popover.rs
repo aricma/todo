@@ -495,19 +495,28 @@ fn rows(app: &App, inner: Rect) -> Vec<Line<'static>> {
             message_style(message.tone),
         )));
     }
-    let room = inner.height.saturating_sub(2) as usize;
+    // the rows the hits may use: the box, less the query line, less the message line
+    // when there is one. The message's row used to be reserved even when it was empty,
+    // so a box tall enough for two hits showed one
+    let room = inner
+        .height
+        .saturating_sub(1)
+        .saturating_sub(u16::from(app.search.message.is_some())) as usize;
     // the list scrolls to the selection like every other list: a hit list is as
     // long as the tree holds, and walking off the bottom of a popover with no way
     // to see what is selected is losing the cursor
     let heights = vec![1; app.search.hits.len()];
     let (first, _) = rows::offset_for(&heights, Some(app.search.selected), room.max(1));
     for (index, hit) in app.search.hits.iter().enumerate().skip(first).take(room) {
-        // the file and the line, so two todos with the same text are told apart
-        let mut spans = vec![Span::raw(format!(
-            "{}:{}  ",
-            app.display(&hit.path),
-            hit.line + 1
-        ))];
+        // the file and the line, so two todos with the same text are told apart, then
+        // the checkbox as the document writes it: a finished todo is still a result,
+        // and the row has to say so before `enter` lands on it. One box for every
+        // result — a comment todo is undone until it is deleted, so it reads `[ ]`
+        let marker = if hit.done { "[x] " } else { "[ ] " };
+        let mut spans = vec![
+            Span::raw(format!("{}:{}  ", app.display(&hit.path), hit.line + 1)),
+            Span::raw(marker),
+        ];
         spans.extend(prompt::line(&hit.body).spans);
         let mut line = Line::from(spans);
         if index == app.search.selected {

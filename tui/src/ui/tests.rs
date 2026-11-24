@@ -1789,6 +1789,27 @@ fn the_search_popover_lists_the_matching_todos() {
 }
 
 #[test]
+fn a_search_result_says_whether_the_todo_is_done() {
+    let (_tmp, mut app) = app(&[
+        ("TODOs.md", "- [ ] pay rent\n- [x] pay the invoice\n"),
+        ("notes.rs", "// TODO: pay the water bill\n"),
+    ]);
+    app.open_search();
+    for character in "pay".chars() {
+        app.press(ratatui::crossterm::event::KeyCode::Char(character));
+    }
+    let text = screen(&app).join("\n");
+    // the box the document writes, so a finished todo is not mistaken for an open one
+    // before `enter` lands on it. All three at once, which is also what says the box
+    // shows as many hits as it has room for
+    assert!(text.contains("TODOs.md:1  [ ] pay rent"), "{text}");
+    assert!(text.contains("TODOs.md:2  [x] pay the invoice"), "{text}");
+    // a comment todo has no box in its file: it is undone until deleted, so it reads
+    // like any other open todo
+    assert!(text.contains("notes.rs:1  [ ] pay the water bill"), "{text}");
+}
+
+#[test]
 fn a_search_offers_enter_only_while_it_has_something_to_open() {
     let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] buy milk\n")]);
     press(&mut app, ratatui::crossterm::event::KeyCode::Char('f'));

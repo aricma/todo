@@ -21,6 +21,7 @@ pub fn find(files: &[Entry], query: &str) -> Result<Vec<Hit>, Error> {
                     path: file.path.clone(),
                     line: task.line,
                     body: task.body,
+                    done: task.done,
                     score,
                 });
             }
@@ -92,6 +93,29 @@ mod tests {
         );
         let hits = find(&files, "").unwrap();
         assert_eq!(hits.len(), 3);
+    }
+
+    #[test]
+    fn a_hit_carries_whether_the_todo_is_done() {
+        let tmp = tempfile::tempdir().unwrap();
+        let files = files(
+            tmp.path(),
+            &[
+                ("TODOs.md", "- [ ] pay rent\n- [x] pay the invoice\n"),
+                ("notes.rs", "// TODO: pay the water bill\n"),
+            ],
+        );
+        let hits = find(&files, "pay").unwrap();
+        let done = |body: &str| {
+            hits.iter()
+                .find(|hit| hit.body == body)
+                .unwrap_or_else(|| panic!("{body} was not found: {hits:?}"))
+                .done
+        };
+        assert!(!done("pay rent"));
+        assert!(done("pay the invoice"));
+        // a comment todo has no box to tick: it is undone until it is deleted
+        assert!(!done("pay the water bill"));
     }
 
     #[test]

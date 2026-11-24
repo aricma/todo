@@ -1,0 +1,4 @@
+key: f
+text: pay
+wait: TASKS.md:1  [x] pay the invoice
+screen: TODOs.md:3  [ ] pay rent
