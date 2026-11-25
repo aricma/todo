@@ -58,7 +58,8 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect, focused: bool) {
 
     // the cursor can land on a wrapped heading near the bottom, so the panel follows
     // it: the offset is counted in rows
-    let height = panel(&title, focused).inner(area).height as usize;
+    let inner = panel(&title, focused).inner(area);
+    let height = inner.height as usize;
     let (line, skip) = row_helpers::offset_for(&heights, Some(app.outline_idx), height);
     let scroll: usize = heights.iter().take(line).sum::<usize>() + skip;
     frame.render_widget(
@@ -67,11 +68,5 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect, focused: bool) {
             .block(panel(&title, focused)),
         area,
     );
-    row_helpers::bar(
-        frame,
-        panel(&title, focused).inner(area),
-        heights.iter().sum(),
-        height,
-        scroll,
-    );
+    super::scroll::bar(frame, area, inner, focused, heights.iter().sum(), scroll);
 }

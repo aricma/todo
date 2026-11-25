@@ -43,13 +43,7 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect, focused: bool) {
             .block(block),
         area,
     );
-    super::rows::bar(
-        frame,
-        inner,
-        heights.iter().sum(),
-        inner.height as usize,
-        scroll,
-    );
+    super::scroll::bar(frame, area, inner, focused, heights.iter().sum(), scroll);
     if let Some((x, y)) = cursor(app, area, width, scroll) {
         frame.set_cursor_position((x, y));
     }

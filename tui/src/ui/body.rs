@@ -100,10 +100,9 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect) {
         }
     }
     frame.render_widget(Paragraph::new(rows).block(block), area);
-    // last, after the rows: a band runs the full width of the panel, so a bar drawn
-    // before it would be painted over on exactly the row the cursor is on — the thumb
-    // came out with a hole in it wherever a banded row crossed it
-    super::rows::bar(frame, inner, heights.iter().sum(), height, offset.0);
+    // rows from the top: `offset.0` alone is a line number (RFC-001 rule 14)
+    let scroll: usize = heights.iter().take(offset.0).sum::<usize>() + offset.1;
+    super::scroll::bar(frame, area, inner, focused, heights.iter().sum(), scroll);
     if let Some((x, y)) = cursor {
         frame.set_cursor_position((x, y));
     }

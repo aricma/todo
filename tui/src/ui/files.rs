@@ -48,14 +48,10 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect, focused: bool) {
     // would keep looking at the open file while the cursor walked past it.
     let heights = vec![if app.roomy { 2 } else { 1 }; app.rows.len()];
     let (first, _) = offset_for(&heights, Some(app.row_idx), list.height as usize);
-    frame.render_widget(Paragraph::new(rows).scroll((as_u16(first), 0)), list);
-    super::rows::bar(
-        frame,
-        list,
-        heights.iter().sum(),
-        list.height as usize,
-        first,
-    );
+    let scroll: usize = heights.iter().take(first).sum();
+    let total = rows.len();
+    frame.render_widget(Paragraph::new(rows).scroll((as_u16(scroll), 0)), list);
+    super::scroll::bar(frame, area, list, focused, total, scroll);
     if let Some((notes, area)) = footer {
         frame.render_widget(notes, area);
     }
@@ -77,7 +73,7 @@ fn rows(app: &App, width: usize) -> Vec<Line<'static>> {
             crate::state::row::Row::Collection(collection) => collection_row(collection, width),
         };
         rows.push(if selected {
-            super::rows::banded(line, super::rows::band_end(width))
+            super::rows::banded(line, width)
         } else {
             line
         });

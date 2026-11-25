@@ -3,9 +3,8 @@
 
 use aricma_todo_lib::model::{Segment, Task};
 use ratatui::layout::Rect;
-use ratatui::style::{Modifier, Style};
+use ratatui::style::Style;
 use ratatui::text::{Line, Span};
-use ratatui::widgets::{Scrollbar, ScrollbarOrientation, ScrollbarState};
 use ratatui::Frame;
 use unicode_width::UnicodeWidthStr;
 
@@ -13,16 +12,6 @@ use super::consts::{SCROLL_MARGIN_DEN, SCROLL_MARGIN_NUM};
 use super::prompt;
 use super::wrap;
 use crate::helpers::as_u16;
-
-/// The columns a band may fill: the panel's text, less the one the bar lives in.
-///
-/// A band stops *before* the bar rather than underneath it, so the bar needs no
-/// background of its own: it is drawn on the panel's ground and never has to know what
-/// it covers. One column is also nothing to lose — the right edge of a panel is air.
-pub fn band_end(width: usize) -> usize {
-    width.saturating_sub(1)
-}
-
 /// Where the viewport starts: a document line, and how many of its first rows to
 /// skip.
 ///
@@ -56,43 +45,6 @@ pub fn offset_for(heights: &[usize], selected: Option<usize>, height: usize) -> 
         accumulated += rows;
     }
     (selected, 0)
-}
-
-/// A thumb on a panel's right inner edge, when it has more rows than room.
-///
-/// Nothing is drawn when the content fits: a bar that is always full says nothing, and
-/// its column would be taken from a panel that is already narrow.
-///
-/// **Call this after the panel's rows are rendered.** The band of a selected row runs
-/// the full width of the panel, so a bar drawn first is painted over on exactly the row
-/// the cursor is on: the thumb came out with a hole in it. The `bg` is reset rather than
-/// inherited for the same reason — a thumb in the selection's green is a highlight of a
-/// highlight.
-pub fn bar(frame: &mut Frame, inner: Rect, total: usize, view: usize, scroll: usize) {
-    if total <= view || view < 2 {
-        return;
-    }
-    // the state is the number of scroll *positions*, not the number of rows: it travels
-    // from `content_length - 1` plus a viewport, so handing it the row count makes the
-    // thumb stop two thirds of the way down and stay there. One more than the furthest
-    // scroll puts the top of the thumb at the top and its bottom at the bottom, which is
-    // the only promise a thumb makes.
-    let furthest = total - view;
-    let mut state = ScrollbarState::new(furthest + 1)
-        .viewport_content_length(view)
-        .position(scroll.min(furthest));
-    frame.render_stateful_widget(
-        Scrollbar::new(ScrollbarOrientation::VerticalRight)
-            .begin_symbol(None)
-            .end_symbol(None)
-            .track_symbol(None)
-            .thumb_symbol("▐")
-            // no background: the band stops a column before this one (`band_end`), so
-            // the thumb is drawn on the panel's own ground and never colours itself
-            .style(Style::default().add_modifier(Modifier::DIM)),
-        inner,
-        &mut state,
-    );
 }
 
 /// A row that has the cursor: the band runs to the end of the panel, not just under
@@ -141,10 +93,10 @@ pub fn todo_rows(
 ///
 /// The prefix says *where* the row sits, not what it says, so it stays on the panel's
 /// ground — a highlight over a line number reads as a highlighted line number. The band
-/// still runs from the prefix to the panel's text edge, less the bar's column, because a
-/// band that stops at the last character reads as marked-up text.
+/// still runs to the panel's text edge, because one that stops at the last character reads
+/// as marked-up text.
 pub fn banded_after(prefix: Line<'static>, text: &str, width: usize) -> Line<'static> {
-    let room = band_end(width).saturating_sub(prefix.width());
+    let room = width.saturating_sub(prefix.width());
     let mut row = prefix;
     row.spans
         .extend(banded(Line::from(text.to_owned()), room).spans);
@@ -187,7 +139,7 @@ pub fn line_rows(lead: &str, body: &str, selected: bool, width: usize) -> Vec<Li
             spans.extend(styled(prompt::pieces(&chunk), selected));
             let line = Line::from(spans);
             if selected {
-                pad_with_band(line, band_end(width))
+                pad_with_band(line, width)
             } else {
                 line
             }

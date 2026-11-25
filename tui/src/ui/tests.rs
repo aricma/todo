@@ -15,6 +15,16 @@ fn texts(app: &crate::state::App) -> String {
     screen(app).join("\n")
 }
 
+/// The rows that carry a bar glyph; these tests have one overflowing panel.
+fn thumb_rows(app: &crate::state::App) -> Vec<usize> {
+    let terminal = terminal(app, WIDTH, HEIGHT);
+    let buffer = terminal.backend().buffer();
+    (0..HEIGHT)
+        .filter(|y| (0..WIDTH).any(|x| buffer[(x, *y)].symbol() == "▐"))
+        .map(usize::from)
+        .collect()
+}
+
 /// The screen without its header row: the header carries the path the session was
 /// opened on, and how much of it is cut for the row is the machine's business — a
 /// short temp root has nothing to shorten. The view is what the tests below are about.
@@ -2089,7 +2099,7 @@ fn a_panel_shows_a_thumb_only_when_it_has_more_rows_than_room() {
     let files: Vec<(&str, &str)> = names.iter().map(|n| (n.as_str(), "- [ ] a\n")).collect();
     let (_tmp, many) = app(&files);
     let text = screen(&many).join("\n");
-    // a thumb on the files panel's inner right edge, and a track that is not drawn
+    // a thumb on the files panel's right border, and a track that is not drawn
     assert!(text.contains('▐'), "no thumb in:\n{text}");
 
     let (_tmp, small) = app(&[("TODOs.md", "- [ ] a\n")]);
@@ -2129,6 +2139,29 @@ fn a_thumb_starts_at_the_top_and_stops_at_the_bottom() {
         "the thumb ends at the bottom, not before it:\n{}",
         lines.join("\n")
     );
+}
+
+#[test]
+fn the_views_bar_reaches_the_bottom_when_the_document_does() {
+    // wrapping todos: a line's number is not the row it starts on
+    let source: String = (1..=40)
+        .map(|n| format!("- [ ] todo {n} is long enough to wrap onto a second row\n"))
+        .collect();
+    let (_tmp, mut app) = app(&[("TODOs.md", &source)]);
+    app.pane = crate::state::action::Pane::View;
+    press(&mut app, ratatui::crossterm::event::KeyCode::Char('G'));
+
+    let terminal = terminal(&app, WIDTH, HEIGHT);
+    let buffer = terminal.backend().buffer();
+    let text = screen(&app).join("\n");
+    let column = WIDTH - 1;
+    let last = (0..HEIGHT)
+        .rev()
+        .find(|y| buffer[(column, *y)].symbol() == "▐")
+        .unwrap_or_else(|| panic!("no thumb on the view's frame:\n{text}"));
+    // the cell under the thumb's last one is the panel's own corner
+    let below = buffer.cell((column, last.saturating_add(1))).map_or("", |cell| cell.symbol());
+    assert_eq!(below, "╯", "the thumb stops above the corner:\n{text}");
 }
 
 #[test]
@@ -2263,23 +2296,108 @@ fn the_history_band_is_on_the_label_and_not_on_the_dot() {
         crate::ui::consts::selection().bg.unwrap_or_default(),
         "the label is not banded:\n{text}"
     );
-    // and the band still runs to the end of the text area, not just under the words.
-    // Three cells in from the border: the frame's own padding is not the paragraph's, and
-    // the band stops one column before the bar's
+    // the band runs to the text edge, two cells in from the border: one border, one padding
     let border = (dot..WIDTH)
         .find(|x| buffer[(*x, y)].symbol() == "│")
         .unwrap_or_else(|| panic!("{text}"));
     assert_eq!(
-        buffer[(border - 3, y)].bg,
+        buffer[(border - 2, y)].bg,
         crate::ui::consts::selection().bg.unwrap_or_default(),
         "the band stops short at {border}, dot {dot}\n{text}"
     );
 }
 
 #[test]
+fn the_files_bar_ends_above_the_footer_it_shares_the_frame_with() {
+    // the warning sits under the list, so the list is shorter than the panel
+    let mut files: Vec<(String, &str)> = (1..=30)
+        .map(|n| (format!("d{n}/TODOs.md"), "- [ ] a\n"))
+        .collect();
+    let deep: String = (0..=aricma_todo_lib::limits::MAX_DEPTH)
+        .map(|_| "deep/")
+        .collect();
+    files.push((format!("{deep}TODOs.md"), "- [ ] a\n"));
+    let entries: Vec<(&str, &str)> = files
+        .iter()
+        .map(|(name, text)| (name.as_str(), *text))
+        .collect();
+    let (_tmp, mut app) = app(&entries);
+    assert_eq!(app.warnings.len(), 1, "{:?}", app.warnings);
+    press(&mut app, ratatui::crossterm::event::KeyCode::Char('G'));
+
+    let terminal = terminal(&app, WIDTH, HEIGHT);
+    let buffer = terminal.backend().buffer();
+    let text = screen(&app).join("\n");
+    // one panel overflows here: the lowest thumb is the files panel's
+    let mut last = None;
+    let mut warning = None;
+    for y in 0..HEIGHT {
+        let row: String = (0..WIDTH).map(|x| buffer[(x, y)].symbol()).collect();
+        if row.contains("deeper than") {
+            warning = Some(y);
+        }
+        if row.contains('▐') {
+            last = Some(y);
+        }
+    }
+    let last = last.unwrap_or_else(|| panic!("no thumb:\n{text}"));
+    let warning = warning.unwrap_or_else(|| panic!("no warning in the footer:\n{text}"));
+    assert_eq!(
+        last + 1,
+        warning,
+        "the thumb ends on the row above the footer, not on the panel's bottom:\n{text}"
+    );
+}
+
+#[test]
+fn an_overflowing_files_bar_is_a_share_of_the_list_and_moves_with_it() {
+    // collections are rows too, so the bar covers files and collections alike
+    let names: Vec<String> = (1..=30).map(|n| format!("d{n}/TODOs.md")).collect();
+    let entries: Vec<(&str, &str)> = names
+        .iter()
+        .map(|name| (name.as_str(), "- [ ] a #home @sam\n"))
+        .collect();
+    let (_tmp, mut app) = app(&entries);
+    assert_eq!(app.rows.len(), 32, "30 files, two collections: {:?}", app.rows);
+
+    let at_top = thumb_rows(&app);
+    let lines = screen(&app);
+    let text = lines.join("\n");
+    assert!(!at_top.is_empty(), "no thumb on the files panel:\n{text}");
+    // the panel's rows, between its two borders
+    let title = lines
+        .iter()
+        .position(|line| line.contains("[1] files"))
+        .expect("the files panel");
+    let bottom = title
+        + lines[title..]
+            .iter()
+            .position(|line| line.contains('╰'))
+            .expect("its bottom border");
+
+    assert!(
+        at_top.len() < bottom - title - 1,
+        "the thumb fills the whole track, so it can never move:\n{text}"
+    );
+    assert_eq!(at_top[0], title + 1, "the thumb starts at the top:\n{text}");
+
+    press(&mut app, ratatui::crossterm::event::KeyCode::Char('G'));
+    let at_end = thumb_rows(&app);
+    let text = screen(&app).join("\n");
+    assert_ne!(
+        at_top, at_end,
+        "the thumb did not move with the list:\n{text}"
+    );
+    assert_eq!(
+        at_end.last().copied(),
+        Some(bottom - 1),
+        "the thumb ends on the list's last row:\n{text}"
+    );
+}
+
+#[test]
 fn the_thumb_is_not_banded() {
-    // a full panel whose cursor is on a row the bar runs over: the band stops before
-    // the thumb, because a thumb on the selection's green is a highlight of a highlight
+    // a banded row under a bar: the bar is past the padding, so the band cannot reach it
     let names: Vec<String> = (1..=30).map(|n| format!("d{n}/TODOs.md")).collect();
     let files: Vec<(&str, &str)> = names.iter().map(|n| (n.as_str(), "- [ ] a\n")).collect();
     let (_tmp, app) = app(&files);
@@ -2291,14 +2409,17 @@ fn the_thumb_is_not_banded() {
     let thumb = (0..width)
         .find(|x| buffer[(at(*x), row)].symbol() == "▐")
         .expect("a thumb on that row");
-    let band = buffer[(at(thumb - 1), row)].bg;
-    assert_ne!(
+    assert_eq!(
         buffer[(at(thumb), row)].bg,
-        band,
+        ratatui::style::Color::Reset,
         "the thumb takes the band's background"
     );
     // the row really is banded, or this test proves nothing
-    assert_ne!(band, ratatui::style::Color::Reset);
+    assert_eq!(
+        buffer[(at(thumb - 2), row)].bg,
+        crate::ui::consts::selection().bg.unwrap_or_default(),
+        "the band does not reach the frame"
+    );
 }
 
 #[test]

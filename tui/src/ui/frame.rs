@@ -27,14 +27,18 @@ pub fn floating(title: &str) -> Block<'static> {
     framed(title, true, false)
 }
 
-/// `mark` is the dot in front of the title that says where the cursor is. A colour
-/// alone is easy to miss on a screen of framed panels; the dot is not.
-fn framed(title: &str, focused: bool, mark: bool) -> Block<'static> {
-    let style = if focused {
+/// A panel frame's style: the accent when the section has the cursor, dim otherwise.
+pub fn border_style(focused: bool) -> Style {
+    if focused {
         Style::default().fg(ACCENT).add_modifier(Modifier::BOLD)
     } else {
         Style::default().add_modifier(Modifier::DIM)
-    };
+    }
+}
+
+/// `mark` is the dot in front of the title that says where the cursor is. A colour
+/// alone is easy to miss on a screen of framed panels; the dot is not.
+fn framed(title: &str, focused: bool, mark: bool) -> Block<'static> {
     let title = if mark {
         format!(" ● {title} ")
     } else {
@@ -43,7 +47,7 @@ fn framed(title: &str, focused: bool, mark: bool) -> Block<'static> {
     Block::bordered()
         .border_type(BorderType::Rounded)
         .title(Line::from(title))
-        .border_style(style)
+        .border_style(border_style(focused))
         .padding(Padding::horizontal(PAD))
 }
 
@@ -61,11 +65,7 @@ pub fn counts(app: &App, focused: bool) -> Line<'static> {
         app.current().stats
     };
     // the border's style, so the numbers read as the border's own writing
-    let base = if focused {
-        Style::default().fg(ACCENT).add_modifier(Modifier::BOLD)
-    } else {
-        Style::default().add_modifier(Modifier::DIM)
-    };
+    let base = border_style(focused);
     let mut spans = vec![
         Span::styled(" ", base),
         Span::styled(format!("{}/{}", stats.done, stats.all), base),

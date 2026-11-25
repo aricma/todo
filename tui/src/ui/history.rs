@@ -102,7 +102,8 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect, focused: bool) {
     }
     // the cursor can land on a wrapped entry near the bottom, so the panel follows
     // it: one row per line, so the offset is counted in rows
-    let height = super::frame::panel(&title, focused).inner(area).height as usize;
+    let inner = super::frame::panel(&title, focused).inner(area);
+    let height = inner.height as usize;
     let (line, skip) = super::rows::offset_for(&heights, Some(app.history_idx), height);
     let scroll: usize = heights.iter().take(line).sum::<usize>() + skip;
     frame.render_widget(
@@ -111,13 +112,7 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect, focused: bool) {
             .block(super::frame::panel(&title, focused)),
         area,
     );
-    super::rows::bar(
-        frame,
-        super::frame::panel(&title, focused).inner(area),
-        heights.iter().sum(),
-        height,
-        scroll,
-    );
+    super::scroll::bar(frame, area, inner, focused, heights.iter().sum(), scroll);
 }
 
 /// A hint in the row's own gutter, so it reads as a note on that row.
