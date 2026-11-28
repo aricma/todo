@@ -26,6 +26,10 @@ like an open todo.
 `--version` answers to `-v` now, in both binaries; the short used to be `-V`. A version
 flag is the most-asked question a script has, and one spelling of it is enough.
 
+The scrollbar is drawn on the panel's border now, not in the last column of its rows. The
+`▐` replaces the border's own line, so a row no longer gives up a column to a bar, and a
+selected row's band reaches the text edge.
+
 ## Fixed
 
 Opening `lazytodo` on a folder with no todo file in it no longer fails. The walk widens
