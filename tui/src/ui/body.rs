@@ -100,7 +100,7 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect) {
         }
     }
     frame.render_widget(Paragraph::new(rows).block(block), area);
-    // rows from the top: `offset.0` alone is a line number (RFC-001 rule 14)
+    // rows from the top: `offset.0` alone is a line number (RFC-028 rule 6)
     let scroll: usize = heights.iter().take(offset.0).sum::<usize>() + offset.1;
     super::scroll::bar(frame, area, inner, focused, heights.iter().sum(), scroll);
     if let Some((x, y)) = cursor {

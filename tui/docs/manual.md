@@ -234,8 +234,8 @@ draw it the same way, so there is nothing new to learn from panel to panel.
 The one thing the band does not cover is a **gutter**: a line number, a history entry's
 dot and dependency lanes, a heading's `##` all stay on the panel's own background, because
 a highlight over a marker reads as a highlighted number. The band starts at the text and
-runs to the panel's edge — less one column, which belongs to the scrollbar whether or not
-one is showing, so the bar never has to repaint its own background.
+runs to the panel's text edge. The scrollbar is not in that space: it replaces cells of
+the panel's own frame, so a row never gives up a column for a bar that may not be up.
 
 It is not reverse video. White-on-black flips the whole row and flashes the eye on
 every arrow key; a band says "the cursor is here" and leaves the text legible. No

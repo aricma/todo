@@ -61,6 +61,12 @@ Everything a person reads on screen has a name, and the names are in
 | 019 | [Not every line with a `TODO` in it is a todo](RFC-019-not-every-todo-is-a-todo.md) | the rule is a guess, it guesses narrow, and the table of what it misses is normative |
 | 020 | [Four words, and a marker each language uses](RFC-020-four-words-and-a-marker-per-language.md) | comments first, then todos in them; `TODO`/`FIXME`/`HACK`/`XXX`; the marker comes from the file's extension |
 | 021 | [The parentheses name a person or a tag](RFC-021-the-parentheses-name-a-person-or-a-tag.md) | `TODO(@alice):` and `TODO(#home):` are the body's own tokens; a bare word is not read; a `#` number is still a tag |
+| 025 | [Scrolling](RFC-025-scrolling.md) | a panel longer than its space scrolls, and says so with a thumb |
+| 026 | [Scrollbar position](RFC-026-scrollbar-position.md) | the thumb is on the border, so no row gives up a column |
+| 027 | [Scrollbar character](RFC-027-scrollbar-character.md) | `▐`, in the frame's own colour, one cell — the border made thick |
+| 028 | [Scrollbar length](RFC-028-scrollbar-length.md) | the thumb is the visible share of the track, in rows, and never fills it |
+| 029 | [Scrollbar ends](RFC-029-scrollbar-ends.md) | the ends are exact, the middle is proportional, and one hidden row already moves it |
+| 030 | [Mouse](RFC-030-mouse.md) | no mouse reporting: the keys are the whole interface, and the terminal keeps its selection |
 
 ### Next
 

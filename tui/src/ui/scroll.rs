@@ -1,4 +1,4 @@
-//! The bar on a panel's frame: one geometry for every panel (RFC-001).
+//! The bar on a panel's frame: one geometry for every panel (RFC-025 to RFC-029).
 
 use ratatui::layout::Rect;
 use ratatui::style::{Modifier, Style};
@@ -16,7 +16,7 @@ fn bar_style(focused: bool) -> Style {
 }
 
 /// The thumb's first row and height on a track `track` rows tall, with `total` rows shown
-/// `view` at a time from row `scroll`; `None` when everything fits. RFC-001 rules 12-13.
+/// `view` at a time from row `scroll`; `None` when everything fits (RFC-028, RFC-029).
 pub fn thumb(track: usize, total: usize, view: usize, scroll: usize) -> Option<(usize, usize)> {
     if view == 0 || track == 0 || total <= view {
         return None;
@@ -32,15 +32,15 @@ pub fn thumb(track: usize, total: usize, view: usize, scroll: usize) -> Option<(
     } else if travel == 1 {
         1
     } else {
-        // up, then kept clear of both ends (RFC-001 rule 13)
+        // up, then kept clear of both ends (RFC-029 rule 3)
         (travel * scroll).div_ceil(furthest).clamp(1, travel - 1)
     };
     Some((top, len))
 }
 
 /// The bar on `panel`'s right border, over `rows` — the track is those rows' height and the
-/// numbers are rows (RFC-001 rules 14-15). Draw it after the panel, or the block paints over
-/// the thumb.
+/// numbers are rows (RFC-026, RFC-028). Draw it after the panel, or the block paints over the
+/// thumb.
 pub fn bar(
     frame: &mut Frame,
     panel: Rect,

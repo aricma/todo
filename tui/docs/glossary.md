@@ -13,8 +13,10 @@ list is right and the code is the bug.
 | **header** | the top line: `✅ lazytodo · /where/it/was/opened`, and the right-hand end of it, where a **success message** appears |
 | **status bar** | the bottom line: the keys that work where the cursor is, and a **failure** or a rule explained |
 | **panel** | one framed box in the body of the screen. A panel draws one thing, has one title, and the title's number (`[3] history`) is the key that jumps to it (RFC-001) |
-| **thumb** | the dim `▐` on a panel's inner right edge, when its rows do not fit. No track, and none at all when they do (RFC-001) |
-| **focused panel** | the panel the cursor is in. Its border is bright, its title carries `●`, and the status bar speaks for it |
+| **thumb** | the `▐` (U+2590) bar on a panel's right border, when its rows do not fit — no track, no column of text given up, and none at all when they do fit (RFC-027) |
+| **track** | the rows a bar can move over: the height of the rows it is drawn beside, never the panel's (RFC-028) |
+| **travel** | the track less the thumb: the rows a thumb can move, so a bar with no travel is a bar that says the list fits (RFC-029) |
+| **focused panel** | the panel the cursor is in. Its border is bright, its title carries `●` (U+25CF), and the status bar speaks for it |
 | **band** | the highlight on the row the cursor is on. A banded row keeps its tag and assignee colours |
 | **gutter** | the dim column of line numbers down the left of a panel that shows document lines |
 | **popover** | a floating box over the panels: search, the keys page, a question, or a field. One at a time, and it owns the keyboard while it is up |
@@ -70,7 +72,7 @@ left panel", "the right side", "the middle" — the layout moves, the names do n
 | **comment todo file** | any other text file the tree holds, whose todo comments are its todos. A code file with one note in it is a comment todo file (RFC-015). The markers that count are its own language's, from the extension — `#` is a comment in `.py` and an attribute in `.rs` (RFC-020) |
 | **comment todo** | one todo comment, one line: `    // TODO: (A) fix the retry #infra`, `# FIXME(@alice): #102 the retry is wrong`. A severity word in capitals, a marker the file's language starts a comment with somewhere in front of it, and no quote between, or a word in a sentence would be a todo. Everything in front of the text is the line's, and the tool never rewrites it (RFC-016, RFC-021). Finding one is a guess that leans narrow — what it misses is RFC-019's table |
 | **source** | which of the three a todo came from: a **todo document**, a **comment todo file**, or a **collection**. The source decides the keys (RFC-015) |
-| **fold** | in a comment todo file, the `…` row that stands for the code between the window around a todo — a line above it, three below — and the next window (RFC-018) |
+| **fold** | in a comment todo file, the `…` (U+2026) row that stands for the code between the window around a todo — a line above it, three below — and the next window (RFC-018) |
 
 ## Doing
 
@@ -80,7 +82,7 @@ left panel", "the right side", "the middle" — the layout moves, the names do n
 | **add** | a new todo: the empty row goes in first and the cursor moves onto it, then the field floats over the screen for the words. Enter fills the row in, `esc` takes it back out |
 | **check / uncheck** | the one key that changes a todo's state, and a **history entry** |
 | **move** | changing which todo a line sits after. The file's order is the only order, and across a heading the todo joins the far chapter's **cluster** |
-| **history** | the session's own list of edits that can be undone, with the file's real history read from it — a **history entry** names what it did (`new todo`, `set prio B`) and carries a dot, `●` in effect or `○` undone, never a checkbox (RFC-008) |
+| **history** | the session's own list of edits that can be undone, with the file's real history read from it — a **history entry** names what it did (`new todo`, `set prio B`) and carries a dot, `●` (U+25CF) in effect or `○` (U+25CB) undone, never a checkbox (RFC-008) |
 | **copy** | putting the selected thing on the clipboard: a path or a heading as plain text, a **todo** as an OPS document (RFC-014) |
 | **paste** | a string arriving from the clipboard. Text in a field; an OPS document anywhere todos live, written out as todo lines — the file never receives JSON |
 | **refusal** | a reason a key cannot act, said in words where the thing it blocks is. Not a failure |
