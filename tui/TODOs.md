@@ -108,3 +108,7 @@ the record of how each one was decided.)
 - [ ] (D) maybe we need to add a $HOME/.aricma/todo/config.toml prefilled with default and docu so that a user can use todo config will output the config path and users can change basics like which todo comment patters we recognise
 - [ ] (D) maybe  to speed up initial indexing etc we need to use the  $HOME/.cache/aricma/todo dir keep already indexed files between reruns or reboots and then add a cache command to know where the cache dir is and a cache --clear flag to remove the cache for a fresh start in case we run into stale values and unexpected behaviour
 - [ ] (D) I want to allow shift+up and shift+down to switch panels next to the tab and shift+tab
+- [ ] (C) we need a way to search with '/' in every panel and not only todos accross all ... this helps with navigation and aligns with the vim keybindings
+- [ ] (B) during search when pressing 'g' I interacted with every panel ... we need to have strict keybinging boundaris and not propagate keybindings out of the search context to any other panel #bug
+- [ ] (B) a new tag or assignment does not update the collections in the files panel #bug
+- [ ] (C) during a single file mode for a code file where we only have todos and not other headdings we should hide the index and only have the history and todos panel
