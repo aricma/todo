@@ -58,11 +58,12 @@ same undo, the same collections and the same numbers — a second program could 
 
 ## Consequences
 
-- `Source` (`Document` / `Comment`) is on the parsed file, and the file panel's row carries
-  it, so nothing has to guess from the extension twice.
-- The bar's second row is no longer a pure function of the pane: `hints::Where` gained an
-  `INLINE` bit that a binding can be excluded by, so `x`, `space`, `n`, `K`/`J` and
-  `ctrl+↑/↓` are not drawn in a comment todo file.
+- A parsed file knows which kind it is — a **document**, whose lines are the todos, or a
+  file whose todos are **comments** — and the file panel's row carries that, so nothing has
+  to guess from the extension twice.
+- The bar's second row is no longer a pure function of the panel: the places a key works
+  gained the idea of *inside a file's body*, which a binding can be excluded from, so `x`,
+  `space`, `n`, `K`/`J` and `ctrl+↑/↓` are not drawn in a comment todo file.
 - Three refusals are new words on screen: that a comment cannot be checked, cannot be
   added to by the tool, and cannot be moved.
 - A test has to prove the two halves agree: a key absent from the bar must also be

@@ -13,7 +13,7 @@ program hanging.
 
 So there are two questions and they are answered separately: **which files are even
 candidates** (a name convention), and **which of those are worth a row** (content).
-Both answers come from `lib/`, not from the screen, because `aricma-todo --check`
+Both answers come from the program's own model, not from the screen, because `aricma-todo --check`
 walks the same tree and the two must never disagree about what "the files" means.
 
 ## Behaviour
@@ -28,7 +28,8 @@ walks the same tree and the two must never disagree about what "the files" means
    listed: it is not about todos.
 3. The scan **MUST** stop at ten levels below the path it was given, keep at most
    1,000 files and treat a file over 10,000 lines as **listed but not opened**. Each
-   of those numbers **MUST** live in `lib/src/limits.rs` and nowhere else.
+   of those numbers **MUST** be named in one place and nowhere else: a limit written
+   twice is two limits that will disagree.
 4. Reaching a limit **MUST** be reported, never silent: a line in the files panel's own
    footer, above the list's bottom, naming the folder or the count.
 5. A file over the line limit **MUST** be marked in its row and skipped by search and

@@ -92,8 +92,7 @@ clean and git-ignore.
 
 ## Consequences
 
-- `the_history_band_is_on_the_label_and_not_on_the_dot` reads the buffer's backgrounds:
-  the dot's cell is not the selection's green, the label's is, and the band still reaches
+- The band is checked where it is drawn: the dot's cell is not the selection's green, the label's is, and the band still reaches
   the last cell of the text area — a band that stopped at the words would read as marked-up
   text, which is the shape row R-1 rejected on the way here.
 

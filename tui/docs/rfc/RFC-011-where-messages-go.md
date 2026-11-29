@@ -35,8 +35,9 @@ message whose subject is not on screen: a success.
    **MUST NOT** name a key that would not work (RFC-009 rule 3).
 8. An empty search result **MUST** be information in its own popover, never a failure:
    nothing is wrong with the query.
-9. Every word **MUST** come from `text.rs`. A string literal in a panel is a bug, because
-   the keys page, the status bar and the messages all have to read as one voice.
+9. Every word **MUST** be named once, in the one place the whole program reads it from. A
+   word typed straight into a panel is a bug, because the keys page, the status bar and the
+   messages all have to read as one voice.
 
 ## Why not the alternative
 

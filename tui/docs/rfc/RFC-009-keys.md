@@ -8,9 +8,9 @@
 A terminal program has no menus and no mouse worth the name, so the keyboard *is* the
 interface: every capability of this program is one keystroke away, and a keystroke a
 person cannot find is a capability that does not exist. The keymap is therefore data,
-not code — `tui/src/ui/hints.rs` holds one row per spelling, with the places it works
-and whether it belongs in the status bar — and three surfaces are generated from it:
-the status bar's two rows, and the keys page (`?`).
+not code: one row per spelling, with the places it works and whether it belongs in the
+status bar, and three surfaces are generated from it — the status bar's two rows, and the
+keys page (`?`).
 
 The hard part is not the letters. It is that a modified key does not reach a program
 intact on every terminal: macOS Terminal.app with "use option as meta" sends
@@ -47,8 +47,8 @@ none, and the bar offers the spelling that always arrives.
 9. `q` **MUST** quit from any panel, `esc` **MUST** cancel or dismiss, `ctrl+c` **MUST**
    quit from anywhere including inside a field, and `t` **MUST** toggle the blank row
    between rows.
-10. The keys page (`?`) **MUST** list every binding in `hints.rs`, including the
-    spellings the bar leaves out, and a binding that is not in `hints.rs` **MUST NOT**
+10. The keys page (`?`) **MUST** list every binding the keymap holds, including the
+    spellings the bar leaves out, and a binding the keymap does not hold **MUST NOT**
     exist.
 
 ## The map, and why each key is what it is
@@ -95,7 +95,7 @@ terminal the user does not have is not a feature.
 
 ## Consequences
 
-- Adding a binding means adding a row to `hints.rs`; the page and the bar follow, and a
+- Adding a binding means adding one row to the keymap; the page and the bar follow, and a
   test asserting the page lists every row keeps them honest.
 - Two spellings per idea doubles the paths through the state machine, which is why the
   second spellings are handled in one place (`x | space`) and never in the panels.

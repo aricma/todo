@@ -61,8 +61,8 @@ is that the todos people actually leave in a repository are in the code.
 
 ## Consequences
 
-- Discovery depends on `git` being on `PATH` for the fast path, and on the process being
-  spawnable. Two `Command` calls per scan, at open and on a reload, not per keystroke.
+- Discovery depends on `git` being on `PATH` for the fast path, and on it being runnable.
+  Two git invocations per scan — at open and on a reload — not per keystroke.
 - A repository with a huge untracked folder that is *not* ignored is read until the byte
   or file limit stops it — and then says so, in the file panel's own footer.
 - A file that is ignored today and un-ignored tomorrow appears after the next scan, which

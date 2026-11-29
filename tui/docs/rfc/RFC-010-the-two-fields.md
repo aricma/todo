@@ -10,7 +10,7 @@ text someone has to type. Typing is the one part of a TUI that cannot be avoided
 it is also the part people judge first: a field that loses a keystroke or wraps
 wrongly is remembered longer than any feature.
 
-Both fields are the same component (`state/prompt.rs` for the text): a cursor that
+Both fields are one component — a cursor that
 can sit anywhere in the text, a line that wraps in what the panel leaves, and
 `esc`/`enter`. What differs is where the field *is*: a new todo is typed into the row
 it will become — the empty line goes into the file first, the highlight moves onto it,

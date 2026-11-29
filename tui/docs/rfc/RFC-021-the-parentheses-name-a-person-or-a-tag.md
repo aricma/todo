@@ -93,7 +93,7 @@ sentence.
 - **Three spellings are still not todos**, and the limit is stated rather than discovered:
   `TODO (@alice): `, `TODO(): ` and `TODO(@alice: `. A codebase that writes them will not see
   those notes — the one accepted cost this rule has, and RFC-019's table carries it.
-- **`ops::export` reads the `Task`, not the body.** The person or tag in the parentheses
+- **Exporting reads the todo, not the body.** The person or tag in the parentheses
   lives in the part of the line the tool does not own, so a second parse of the body would
   export neither. This stays from the earlier draft, and it is the reason the round trip
   works.
@@ -103,17 +103,15 @@ sentence.
 
 ## How it is proven
 
-- `lib/src/doc/parse.rs` — `a_word_may_name_who_it_is_for`,
-  `a_word_may_file_it_under_a_tag`, `what_the_word_files_is_in_the_body_s_own_list`,
-  `a_parenthesis_that_is_not_a_person_or_a_tag_is_still_a_todo`,
-  `a_parenthesis_that_does_not_touch_the_word_is_not_a_word`, and the amended
-  `the_rule_is_narrow_and_its_misses_are_known` (four hits and three misses for this rule).
-- `lib/src/ops/export.rs` — `a_person_named_before_the_colon_is_one_of_the_assignees`, and
-  the copy round trip that still carries a tag, a person and a priority.
-- `use-cases/tui/parentheses-name-a-person-or-a-tag` — the whole thing through a real pty:
-  `sigil.rs  0/3  #2  @2` in the file panel with `#102  0/1` and `@alice  0/2` as
-  collections, the bare-word line listed as a todo with nobody on it, and the space-before
-  line on screen but not counted.
+- **What a word may say**: it may name who it is for, it may file the todo under a tag, and
+  what it files is in the body's own list. A parenthesis that is neither a person nor a tag
+  is still a todo, and a parenthesis that does not touch the word is not part of it. RFC-019's
+  table is amended: four more hits, three more misses.
+- **Exporting and importing**: a person named before the colon comes out as one of the
+  assignees, and a copy round trip still carries a tag, a person and a priority.
+- **One use case, through a real terminal**: a file whose row reads `sigil.rs  0/3  #2  @2`
+  with `#102  0/1` and `@alice  0/2` as collections, the bare-word line listed as a todo
+  with nobody on it, and the space-before line on screen but not counted.
 
 ## Open questions
 

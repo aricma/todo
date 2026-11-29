@@ -1,7 +1,7 @@
 # RFC-004: The clipboard and its feedback
 
 - **Date:** 2026-10-02
-- **Related:** [RFC-001](RFC-001-panels-and-their-names.md), `tui/src/terminal/perform.rs`
+- **Related:** [RFC-001](RFC-001-panels-and-their-names.md)
 
 ## Context
 
@@ -56,9 +56,9 @@ was copied rather than where it went.
 
 ## Consequences
 
-- Two paths mean two things to keep true, and the tests cover the part that can be
-  tested: the local-versus-ssh decision, and that the helper actually feeds the text
-  to `pbcopy` on stdin (with a stand-in `pbcopy` on `PATH`).
+- Two paths mean two things to keep true, and the part that can be checked is checked:
+  the local-versus-ssh decision, and that the fallback really hands the text to the
+  clipboard command, with a stand-in command standing in for the real one.
 - Linux has no fallback yet: a terminal there that ignores OSC 52 is a copy that goes
   nowhere, and `wl-copy`/`xclip` are the obvious next two lines.
 - The header carrying exactly one kind of message is what keeps a copy from pushing

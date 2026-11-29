@@ -81,7 +81,7 @@ feature.
 
 ## Consequences
 
-- A crossing is one `Inverse::Move` — one lift, one landing — so it is one history entry
+- A crossing is one move — one lift, one landing — so it is one history entry
   and one undo (RFC-008), and the line numbers of the clipboard copy (RFC-002) still
   mean what they meant.
 - The rule is *placement*, so it needs no state: the landing is derived from the lines
