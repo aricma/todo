@@ -69,6 +69,7 @@ Everything a person reads on screen has a name, and the names are in
 | 030 | [Mouse](RFC-030-mouse.md) | no mouse reporting: the keys are the whole interface, and the terminal keeps its selection |
 | 031 | [Panel navigation](RFC-031-panel-navigation.md) | panels ranked by use, the ranking spent on keys: the right panel is one arrow, the sidebar a walk, everything also one number |
 | 032 | [The loading state](RFC-032-the-loading-state.md) | the frame is drawn before the tree is read, and the panels say what they are waiting for |
+| 033 | [Minimal viewport dimensions](RFC-033-minimal-viewport-dimensions.md) | 80x24 is the floor; below it the tool says the two numbers and exits instead of drawing what fits |
 
 ### Next
 

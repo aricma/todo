@@ -9,6 +9,11 @@ and what reaches your files.
 
 ## The screen
 
+A terminal of at least **80 columns by 24 rows** is needed. Below it `lazytodo` says the
+size it found and the size it needs, then exits — it does not draw a cropped screen and
+does not stay open on one. Shrinking the window under it mid-session ends the session the
+same way; nothing on disk is lost, only what was being typed.
+
 **The header** is one row: `✅ lazytodo · /Users/me/work/repo` — what this is and where
 it was opened. The path is the resolved one, so `lazytodo .` shows the folder's full
 path; a path too long for the row loses its front.
