@@ -31,7 +31,7 @@ fn a_save_that_hits_a_stale_file_keeps_the_edit_and_asks_which_version_wins() {
     let tmp = tempfile::tempdir().unwrap();
     let path = tmp.path().join("TODOs.md");
     fs::write(&path, "- [ ] a\n").unwrap();
-    let mut app = App::open(&path).unwrap();
+    let mut app = App::loaded(&path).unwrap();
     app.press(KeyCode::Char('x')); // the single-file session starts on the index
     fs::write(&path, "- [ ] written by someone else\n").unwrap();
 
@@ -65,7 +65,7 @@ fn keeping_mine_writes_over_the_file_that_moved() {
     let tmp = tempfile::tempdir().unwrap();
     let path = tmp.path().join("TODOs.md");
     fs::write(&path, "- [ ] a\n").unwrap();
-    let mut app = App::open(&path).unwrap();
+    let mut app = App::loaded(&path).unwrap();
     app.press(KeyCode::Char('x'));
     fs::write(&path, "- [ ] written by someone else\n").unwrap();
 

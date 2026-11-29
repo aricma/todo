@@ -36,7 +36,7 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect, focused: bool) {
     // the panel says which file that is
     let title = app.viewing().map_or_else(
         || text::titled(3, text::HISTORY),
-        |_| text::history_of(&app.display(&app.current().path)),
+        |_| text::history_of(&app.shown_file()),
     );
     let width = crate::ui::components::frame::panel(&title, focused)
         .inner(area)
@@ -115,7 +115,15 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect, focused: bool) {
             .block(crate::ui::components::frame::panel(&title, focused)),
         area,
     );
-    crate::ui::components::scroll::bar(frame, area, inner, focused, heights.iter().sum(), scroll);
+    crate::ui::components::scroll::bar(
+        frame,
+        area,
+        inner,
+        inner.height as usize,
+        focused,
+        heights.iter().sum(),
+        scroll,
+    );
 }
 
 /// A hint in the row's own gutter, so it reads as a note on that row.

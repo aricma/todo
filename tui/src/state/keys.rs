@@ -35,6 +35,21 @@ impl App {
         // a hint lives until the next key press: nothing is carried around after
         // the thing it was about stopped being true
         self.clear_message();
+        // the document on screen is the walk's choice until the reader has one to
+        // choose from: a key pressed while nothing is open cannot be about a file
+        if self.ready() {
+            self.auto = false;
+        }
+        // the screen is drawn before the tree is read: until a file is open there is
+        // nothing for a key to act on. Quitting still works, and so does the keys page
+        if !self.ready()
+            && !matches!(
+                (key.code, key.modifiers),
+                (KeyCode::Char('q' | '?'), _) | (KeyCode::Char('c'), KeyModifiers::CONTROL)
+            )
+        {
+            return None;
+        }
         // The modified forms of the search key still work where a terminal does
         // forward them, and `cmd+f` is the one most of them take for their own
         // find. Quitting is the one key that works in every mode, including a

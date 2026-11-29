@@ -23,6 +23,7 @@ use aricma_todo_lib::store::{self, Loaded};
 use super::action::{Action, Pane};
 use super::create::FILE_NAME;
 use super::entry::Entry;
+use super::load::{self, Loader};
 use super::message::Message;
 use super::prompt::Mode;
 use super::row::Row;
@@ -92,104 +93,68 @@ pub struct App {
     /// off the panel, and the trail is what the panel is for. `h` widens it.
     pub history_one_line: bool,
     pub quit: bool,
+    /// Why the session could not be read, when the walk failed after the screen was up:
+    /// the loop takes the screen down and prints it.
+    pub failed: Option<Error>,
+    /// The thread reading the tree, until it is done with it.
+    loader: Option<load::Loader>,
+    /// Whether the tree is still being read. Public to the crate so a test can freeze
+    /// the screen in that state.
+    pub(crate) reading: bool,
+    /// Whether the document on screen is still the walk's choice rather than the
+    /// reader's: a todo document that arrives later takes it (RFC-015), and one key
+    /// press ends that.
+    pub(crate) auto: bool,
 }
 
 impl App {
-    /// Scan a path and open its first file.
+    /// Start a session on a path: the layout is decided here, the tree is not read.
+    ///
+    /// The path's kind is one `stat` — a file is a session on that file, a folder is a
+    /// session on its tree — so the first frame is the right shape. Everything that
+    /// costs time (the list of files, every file's contents) is read on a thread and
+    /// arrives through [`Loader`]; until then the panels say they are reading.
     pub fn open(path: &Path) -> Result<Self, Error> {
         // `.` is a fine thing to type and a useless thing to read: the header, and
         // every path under it, is the real tree. A path that cannot be resolved is
-        // left as it is, so the scan says what is wrong in its own words.
+        // left as it is, so the error says what the reader typed.
         let path = path.canonicalize().unwrap_or_else(|_| path.to_path_buf());
-        let mut scan = discover::scan(&path)?;
-        // the named scan found nothing and this is a folder: the todos may live in
-        // files the convention does not name (`backlog.md`), so the walk widens
-        // before a new file is made — the same widening `h` does, and the panel says
-        // so — and only a folder with no todo anywhere gets the file the scan looks
-        // for, because an empty folder is where todos start, not a reason to refuse
-        let mut widened = false;
-        if scan.entries.is_empty() && !path.is_file() {
-            scan = discover::scan_scope(&path, discover::Scope::EveryMarkdown)?;
-            widened = !scan.entries.is_empty();
-            if scan.entries.is_empty() {
-                let file = path.join(FILE_NAME);
-                disk::create(&file, &text::new_file(&Self::title_for(&path)))?;
-                scan = discover::scan(&path)?;
-            }
-        }
-        if scan.entries.is_empty() {
-            return Err(Error::Ops(format!(
-                "{}: no todo files found",
-                path.display()
-            )));
-        }
-        // a file over the line limit is listed but never read, so opening it by
-        // accident is not an option. A todo document wins over a comment todo file: a
-        // session opens where the todos were written, not on whichever source file
-        // happens to sort first (RFC-015)
-        let first = |wanted: Source| {
-            scan.entries
-                .iter()
-                .position(|entry| !entry.too_long && entry.source == wanted)
-        };
-        let Some(index) = first(Source::Document).or_else(|| first(Source::Comment)) else {
-            let blocked = &scan.entries[0];
-            return Err(Error::Ops(format!(
-                "{}: {}",
-                blocked.path.display(),
-                blocked.skipped_reason().unwrap_or_default()
+        // the one syscall the frame waits for: what kind of path this is
+        let Ok(kind) = std::fs::metadata(&path) else {
+            return Err(Error::Io(std::io::Error::new(
+                std::io::ErrorKind::NotFound,
+                format!("no such file or directory: {}", path.display()),
             )));
         };
-        let single = path.is_file();
-        if single {
-            // a file named on the command line is shown whatever it holds (the scan
-            // says so), but a *session* on one promises there is something to read: a
-            // markdown file is a todo document wherever it lives — it is where todos
-            // get written — and anything else has to hold at least one todo comment
-            // (RFC-015, RFC-016)
-            let entry = &scan.entries[index];
-            if entry.source == Source::Comment && entry.stats.all == 0 {
-                return Err(Error::Ops(format!(
-                    "{}: neither a markdown todo file nor a file with a todo comment",
-                    entry.path.display()
-                )));
-            }
-        }
-        let path_of_entry = &scan.entries[index].path;
-        let baseline = store::load(path_of_entry)?;
-        let comment = scan.entries[index].source == Source::Comment;
-        let collections = collections::list(&scan.entries);
-        let rows = Self::rows_for(&scan.entries, &collections);
-        // the cursor starts on the open file, not on the first row
-        let row_idx = index.min(rows.len().saturating_sub(1));
+        let single = kind.is_file();
+        let loader = Loader::start(&path, discover::Scope::Named);
         Ok(Self {
-            doc: Doc::parse_at(path_of_entry, &baseline.text),
-            files: scan.entries,
-            rows,
-            row_idx,
+            doc: Doc::parse_at(&path, ""),
+            files: Vec::new(),
+            rows: Vec::new(),
+            row_idx: 0,
             collection: None,
             items: Vec::new(),
-            warnings: scan.warnings,
+            warnings: Vec::new(),
             search: Search::default(),
-            file_idx: index,
+            file_idx: 0,
             task_idx: 0,
             outline_idx: 0,
             history_idx: 0,
             root: path,
             single,
-            show_all: widened,
-            // where `←` goes back to: the sidebar, which in a single-file session is
-            // the index and the history — or the history alone when the file is not
-            // markdown and has no headings to index
-            last_sidebar: if !single {
-                Pane::Files
-            } else if comment {
-                Pane::History
-            } else {
-                Pane::Outline
+            show_all: false,
+            // where `←` goes back to, once there is a file to come back from: the
+            // sidebar, which in a single-file session is the index and the history —
+            // or the history alone when the file is not markdown. Unknown until the
+            // first file is open, and set then
+            last_sidebar: Pane::Files,
+            // the right-hand panel is the only one on screen until a file arrives
+            pane: Pane::FileView,
+            baseline: Loaded {
+                path: PathBuf::new(),
+                text: String::new(),
             },
-            pane: if single { Pane::FileView } else { Pane::Files },
-            baseline,
             history: Vec::new(),
             mode: Mode::Normal,
             add: None,
@@ -198,7 +163,181 @@ impl App {
             roomy: false,
             history_one_line: true,
             quit: false,
+            failed: None,
+            loader: Some(loader),
+            reading: true,
+            auto: true,
         })
+    }
+
+    /// The same session, waited for: a test wants an app that is done, not one that is
+    /// about to be.
+    #[cfg(test)]
+    pub fn loaded(path: &Path) -> Result<Self, Error> {
+        let mut app = Self::open(path)?;
+        app.wait();
+        match app.failed.take() {
+            Some(error) => Err(error),
+            None => Ok(app),
+        }
+    }
+
+    /// Take what the walk has said, until it says it is done.
+    #[cfg(test)]
+    pub fn wait(&mut self) {
+        while self.reading {
+            let Some(arrived) = self.loader.as_mut().and_then(Loader::blocked) else {
+                self.reading = false;
+                break;
+            };
+            self.absorb(arrived);
+        }
+    }
+
+    /// Take everything the walk has said since the last frame.
+    pub fn absorb_arrivals(&mut self) {
+        let arrived = match self.loader.as_mut() {
+            Some(loader) => loader.drain(),
+            None => return,
+        };
+        for one in arrived {
+            self.absorb(one);
+        }
+    }
+
+    /// Whether the tree is still being read.
+    pub const fn reading(&self) -> bool {
+        self.reading
+    }
+
+    /// Whether a file is open yet — not merely listed. Until one is, the screen has no
+    /// document and every key but quitting and the keys page is held back.
+    pub fn ready(&self) -> bool {
+        !self.baseline.path.as_os_str().is_empty()
+    }
+
+    /// The open file's entry, when one is open. The screen is drawn before the tree
+    /// has been read, so a panel that needs the open file asks this, never `current`.
+    pub fn open_entry(&self) -> Option<&FileEntry> {
+        self.files.get(self.file_idx)
+    }
+
+    /// The name a panel wears: the open file's, or the root's before one is open.
+    pub fn shown_file(&self) -> String {
+        let path = self
+            .open_entry()
+            .map_or(self.root.as_path(), |entry| &entry.path);
+        self.display(path)
+    }
+
+    /// One thing the walk said.
+    pub(crate) fn absorb(&mut self, arrived: load::Arrived) {
+        match arrived {
+            load::Arrived::Entry(entry) => {
+                let wanted = self.choose(&entry);
+                let at = self.files.partition_point(|held| {
+                    aricma_todo_lib::discover::order::compare(&held.path, &entry.path)
+                        != std::cmp::Ordering::Greater
+                });
+                // a file that sorts before the open one moves it down: `file_idx` is a
+                // position, and the document on screen is an identity
+                if self.ready() && at <= self.file_idx {
+                    self.file_idx += 1;
+                }
+                self.files.insert(at, *entry);
+                self.rebuild_rows();
+                if wanted {
+                    self.adopt(at);
+                }
+            }
+            load::Arrived::Done { warnings, widened } => {
+                self.warnings = warnings;
+                self.show_all = widened;
+                self.reading = false;
+                self.loader = None;
+                // a failure already explained in detail (a session on one file that
+                // holds nothing) is not replaced by the general one
+                if !self.ready() && self.failed.is_none() {
+                    self.give_up();
+                }
+            }
+            load::Arrived::Failed(error) => {
+                self.reading = false;
+                self.loader = None;
+                self.failed = Some(error);
+            }
+        }
+    }
+
+    /// Whether a file that just arrived should become the session's document. A todo
+    /// document wins over a comment todo file, which is the rule `open` applied to a
+    /// whole scan (RFC-015) — but the first file to arrive opens at once rather than
+    /// waiting for the walk to end, so a big tree is readable while it is still being
+    /// read. `auto` says the choice is still ours to change; one key press and it is
+    /// the reader's.
+    fn choose(&self, entry: &FileEntry) -> bool {
+        if !self.auto || entry.too_long {
+            return false;
+        }
+        let Some(open) = self.open_entry() else {
+            return true;
+        };
+        // a document outranks a comment todo file, and within one rank the first in the
+        // panel's order wins: the session settles on the file a whole scan would have
+        // opened, whatever order the walk happened to read them in
+        // the panel's own order, not the bytes': that is the order the file would
+        // have had in a whole scan, and the one the reader sees
+        let rank = |source: Source| u8::from(source == Source::Comment);
+        rank(entry.source) < rank(open.source)
+            || (rank(entry.source) == rank(open.source)
+                && aricma_todo_lib::discover::order::compare(&entry.path, &open.path)
+                    == std::cmp::Ordering::Less)
+    }
+
+    /// Open the file at `index` as the session's document.
+    fn adopt(&mut self, index: usize) {
+        // a session on one file promises there is something to read: a markdown file
+        // is a todo document wherever it lives — it is where todos get written — and
+        // anything else has to hold at least one todo comment (RFC-015, RFC-016)
+        if self.single {
+            let entry = &self.files[index];
+            if entry.source == Source::Comment && entry.stats.all == 0 {
+                self.failed = Some(Error::Ops(format!(
+                    "{}: neither a markdown todo file nor a file with a todo comment",
+                    entry.path.display()
+                )));
+                return;
+            }
+        }
+        let before = self.file_idx;
+        self.file_idx = index;
+        if let Err(error) = self.open_current() {
+            self.file_idx = before;
+            self.failed = Some(error);
+            return;
+        }
+        self.row_idx = index;
+        // where `←` goes back to, once there is a file to come back from
+        self.last_sidebar = if !self.single {
+            Pane::Files
+        } else if self.comment() {
+            Pane::History
+        } else {
+            Pane::Outline
+        };
+        if !self.single {
+            self.pane = Pane::Files;
+        }
+    }
+
+    /// Nothing worth showing arrived: say why, and let the caller take the screen down.
+    fn give_up(&mut self) {
+        let reason = self
+            .files
+            .first()
+            .and_then(FileEntry::skipped_reason)
+            .unwrap_or_else(|| "no todo files found".to_owned());
+        self.failed = Some(Error::Ops(format!("{}: {reason}", self.root.display())));
     }
 
     /// The panel's rows: every file, then every collection, so a row only moves
@@ -303,7 +442,9 @@ impl App {
     /// deliberately not one: `→` and `←` are what cross between the two.
     pub fn sections(&self) -> Vec<Pane> {
         let mut sections = Vec::new();
-        if !self.single {
+        // a panel has to have a reason to be on screen: no files read yet is no list to
+        // show, and no file open yet is nothing to index. They arrive with the tree
+        if !self.single && !self.files.is_empty() {
             sections.push(Pane::Files);
         }
         // a collection is not a document: it has no headings of its own, and the
@@ -312,7 +453,7 @@ impl App {
         // away while one is being read, and comes back with the file. A code file
         // has no headings either, and no way to make one, so the index is not there
         // for it at all
-        if self.collection.is_none() && !self.comment() {
+        if self.ready() && self.collection.is_none() && !self.comment() {
             // always otherwise: an empty outline is where a heading gets made
             sections.push(Pane::Outline);
         }
@@ -494,7 +635,11 @@ impl App {
 
     /// Global indices into `history` for the open file, newest first.
     pub fn file_history(&self) -> Vec<usize> {
-        let path = self.current().path.clone();
+        // before the tree has been read there is no open file, so no writes to list
+        let Some(open) = self.open_entry() else {
+            return Vec::new();
+        };
+        let path = open.path.clone();
         self.history
             .iter()
             .enumerate()
@@ -591,7 +736,7 @@ impl App {
 
     /// The heading a new file starts with: the folder it lives in, which is what
     /// everybody wrote by hand anyway.
-    fn title_for(folder: &Path) -> String {
+    pub(crate) fn title_for(folder: &Path) -> String {
         folder
             .file_name()
             .map_or_else(String::new, |name| name.to_string_lossy().into_owned())

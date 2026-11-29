@@ -69,5 +69,13 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect, focused: bool) {
             .block(panel(&title, focused)),
         area,
     );
-    crate::ui::components::scroll::bar(frame, area, inner, focused, heights.iter().sum(), scroll);
+    crate::ui::components::scroll::bar(
+        frame,
+        area,
+        inner,
+        inner.height as usize,
+        focused,
+        heights.iter().sum(),
+        scroll,
+    );
 }

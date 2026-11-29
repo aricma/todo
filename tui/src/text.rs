@@ -20,6 +20,15 @@ pub const INDEX: &str = "index";
 pub const HISTORY: &str = "history";
 pub const TODOS: &str = "todos";
 
+/// A panel with nothing in it *yet*: the tree is being read, and saying so is the
+/// difference between "still coming" and "there is none" (RFC-032). The bracketed word
+/// is the shape a warning already uses — a line from the program about itself.
+pub const READING: &str = "[info] reading";
+
+/// The files panel's own line, in its footer: the list is a list, and a list that is
+/// still growing says so beside itself rather than in a row of it.
+pub const READING_FILES: &str = "[info] reading files";
+
 /// A panel's title: `[n] files`, the number being the key that jumps to it.
 ///
 /// Fixed numbers, not reading order: the layout changes between a folder session and

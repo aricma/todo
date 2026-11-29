@@ -28,7 +28,7 @@ pub fn app(sources: &[(&str, &str)]) -> (tempfile::TempDir, App) {
         fs::create_dir_all(path.parent().unwrap()).unwrap();
         fs::write(path, text).unwrap();
     }
-    let app = App::open(scratch.path()).unwrap();
+    let app = App::loaded(scratch.path()).unwrap();
     (scratch, app)
 }
 
@@ -44,7 +44,7 @@ pub fn single_named(name: &str, source: &str) -> (tempfile::TempDir, App) {
     let scratch = tempfile::tempdir().unwrap();
     let path = scratch.path().join(name);
     fs::write(&path, source).unwrap();
-    let app = App::open(&path).unwrap();
+    let app = App::loaded(&path).unwrap();
     (scratch, app)
 }
 

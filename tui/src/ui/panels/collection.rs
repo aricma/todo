@@ -105,7 +105,15 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect, focused: bool) {
         area,
     );
 
-    crate::ui::components::scroll::bar(frame, area, inner, focused, heights.iter().sum(), scroll);
+    crate::ui::components::scroll::bar(
+        frame,
+        area,
+        inner,
+        inner.height as usize,
+        focused,
+        heights.iter().sum(),
+        scroll,
+    );
 
     if let Some((x, y)) = cursor(app, inner, width, gutter, before_the_cursor, scroll) {
         frame.set_cursor_position((x, y));

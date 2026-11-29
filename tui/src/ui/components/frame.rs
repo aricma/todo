@@ -5,6 +5,8 @@ use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, BorderType, Padding};
 
+use aricma_todo_lib::model::Stats;
+
 use crate::state::App;
 use crate::ui::helpers::consts::{ACCENT, ASSIGNEE, PAD, TAG};
 
@@ -71,7 +73,8 @@ pub fn counts(app: &App, focused: bool) -> Line<'static> {
     let stats = if app.viewing().is_some() {
         app.collection_stats()
     } else {
-        app.current().stats
+        app.open_entry()
+            .map_or_else(Stats::default, |entry| entry.stats)
     };
     // the border's style, so the numbers read as the border's own writing
     let base = border_style(focused);

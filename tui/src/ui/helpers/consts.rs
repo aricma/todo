@@ -98,6 +98,9 @@ pub fn selection_name(colour: Color) -> Style {
 pub const WARNING: Color = Color::Rgb(255, 165, 0);
 /// Red is kept for a write that did not happen, and for nothing else.
 pub const ERROR: Color = Color::Red;
+/// The program talking about itself — a tree being read, a list still growing. The
+/// warning's brightness in blue: a note, not a highlight and not a failure.
+pub const INFO: Color = Color::Rgb(130, 200, 255);
 /// A soft green: read on a light terminal as well as a dark one, which `Green`
 /// alone is not.
 pub const SUCCESS: Color = Color::Rgb(80, 200, 120);
@@ -113,6 +116,12 @@ pub fn message_prefix(tone: Tone) -> &'static str {
         Tone::Info | Tone::Success => "",
         Tone::Warning | Tone::Error => "! ",
     }
+}
+
+/// A note about what the screen is doing, in the warning's own shape: bold, and
+/// coloured so it reads as the program speaking rather than as text.
+pub fn info_style() -> Style {
+    Style::default().add_modifier(Modifier::BOLD).fg(INFO)
 }
 
 pub fn message_style(tone: Tone) -> Style {

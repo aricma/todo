@@ -116,7 +116,7 @@ fn draw_conflict(frame: &mut Frame, app: &App) {
     let width = (screen.width / POPOVER_HALF)
         .clamp(POPOVER_MIN_WIDTH, ADD_MAX_WIDTH)
         .min(screen.width);
-    let path = app.display(&app.current().path);
+    let path = app.shown_file();
     let rows = wrap::lines(&format!("{path} changed on disk"), inner_width(width));
     let height = POPOVER_BORDER_ROWS + as_u16(rows.len().max(1)) + RULE_ROWS;
     let area = Rect {
@@ -150,7 +150,7 @@ fn draw_confirm(frame: &mut Frame, app: &App) {
     };
     let what = match confirm {
         Confirm::Todo => app.current_task().map(|task| task.body).unwrap_or_default(),
-        Confirm::File => app.display(&app.current().path),
+        Confirm::File => app.shown_file(),
     };
     let (title, keys) = match confirm {
         Confirm::Todo => (text::DELETE_TODO, text::CANCEL_DELETE_TODO),

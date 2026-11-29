@@ -9,6 +9,8 @@
 
 mod disk;
 mod helpers;
+#[cfg(test)]
+mod startup_tests;
 mod state;
 mod terminal;
 #[cfg(test)]

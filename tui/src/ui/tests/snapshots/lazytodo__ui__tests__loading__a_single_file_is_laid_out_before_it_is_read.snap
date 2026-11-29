@@ -1,0 +1,28 @@
+---
+source: tui/src/ui/tests/loading.rs
+expression: "masked(&app, &text)"
+---
+ ✅  lazytodo · …/<tree>/retry.rs
+╭ [3] history ───────────────╮  ╭ ● [0] retry.rs ──────────────────────────────╮
+│                            │  │                                              │
+│                            │  │                                              │
+│                            │  │                                              │
+│                            │  │                                              │
+│                            │  │                                              │
+│                            │  │                                              │
+│                            │  │                                              │
+│                            │  │                                              │
+│                            │  │                                              │
+│                            │  │                                              │
+│                            │  │                                              │
+│                            │  │                                              │
+│                            │  │                                              │
+│                            │  │                                              │
+│                            │  │                                              │
+│                            │  │                                              │
+│                            │  │                                              │
+│                            │  │                                              │
+│                            │  │ [info] reading                               │
+╰────────────────────────────╯  ╰───────────────────────────────────────── 0/0 ╯
+ ← files · f search · ? keys · q quit
+ ↑/↓ nav · c copy                                                        <version>

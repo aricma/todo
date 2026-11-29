@@ -33,7 +33,31 @@ pub(super) struct Rendered {
 
 pub fn draw(frame: &mut Frame, app: &App, area: Rect) {
     let focused = app.pane == Pane::FileView;
-    let title = text::titled(0, &app.display(&app.current().path));
+    // the panel wears the name of the file it shows; before one is open, a session on a
+    // single file already knows it, and a folder session is the place todos go
+    let title = text::titled(
+        0,
+        &match app.open_entry() {
+            Some(entry) => app.display(&entry.path),
+            None if app.single => app.display(&app.root),
+            None => text::TODOS.to_owned(),
+        },
+    );
+    if !app.ready() {
+        // no file open yet: the panel is here, its document is not, and the last row
+        // says so — the footer is where a panel talks about itself, and the body of a
+        // document that is not read yet is empty. No bar: a body that is not here
+        // would claim a length it does not know
+        let (block, inner) = frame::framed(app, focused, &title, area);
+        frame.render_widget(block, area);
+        let footer = Rect {
+            y: inner.bottom().saturating_sub(1),
+            height: inner.height.min(1),
+            ..inner
+        };
+        frame.render_widget(Paragraph::new(reading()), footer);
+        return;
+    }
     let (block, inner) = frame::framed(app, focused, &title, area);
     // the number column: the digits of the last line, and a space after it. The whole
     // document is numbered, prose included, so a todo is the same number here, in an
@@ -56,6 +80,7 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect) {
         frame,
         area,
         inner,
+        inner.height as usize,
         focused,
         rendered.heights.iter().sum(),
         rendered.scroll,
@@ -63,6 +88,15 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect) {
     if let Some((x, y)) = rendered.cursor {
         frame.set_cursor_position((x, y));
     }
+}
+
+/// What the panel says while the tree is being read: one row, in the colour and the
+/// shape of every other note the program makes about itself.
+fn reading() -> Vec<Line<'static>> {
+    vec![Line::from(ratatui::text::Span::styled(
+        text::READING,
+        crate::ui::helpers::consts::info_style(),
+    ))]
 }
 
 /// The rows of one todo: its body wrapped and banded when the cursor is on it, or the row

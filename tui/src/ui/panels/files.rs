@@ -12,7 +12,9 @@ use crate::state::App;
 use crate::text;
 use crate::ui::components::frame::panel;
 use crate::ui::helpers::consts::MIN_LIST_ROWS;
-use crate::ui::helpers::consts::{message_prefix, message_style, ASSIGNEE, TAG, WARNING};
+use crate::ui::helpers::consts::{
+    info_style, message_prefix, message_style, ASSIGNEE, TAG, WARNING,
+};
 use crate::ui::helpers::rows::offset_for;
 
 pub fn draw(frame: &mut Frame, app: &App, area: Rect, focused: bool) {
@@ -24,23 +26,25 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect, focused: bool) {
 
     // a warning about the walk belongs to the list it explains, not to the status
     // bar, where it would push out the keys
-    let (list, footer) = if app.warnings.is_empty() && app.panel_message().is_none() {
-        (inner, None)
-    } else {
-        let notes = Paragraph::new(notes(app)).wrap(Wrap { trim: true });
-        // never eat the list to say something about it
-        let height = footer_height(&notes, inner).min(inner.height.saturating_sub(MIN_LIST_ROWS));
-        let list = Rect {
-            height: inner.height.saturating_sub(height),
-            ..inner
+    let (list, footer) =
+        if app.warnings.is_empty() && app.panel_message().is_none() && !app.reading() {
+            (inner, None)
+        } else {
+            let notes = Paragraph::new(notes(app)).wrap(Wrap { trim: true });
+            // never eat the list to say something about it
+            let height =
+                footer_height(&notes, inner).min(inner.height.saturating_sub(MIN_LIST_ROWS));
+            let list = Rect {
+                height: inner.height.saturating_sub(height),
+                ..inner
+            };
+            let footer = Rect {
+                y: inner.y + list.height,
+                height,
+                ..inner
+            };
+            (list, Some((notes, footer)))
         };
-        let footer = Rect {
-            y: inner.y + list.height,
-            height,
-            ..inner
-        };
-        (list, Some((notes, footer)))
-    };
 
     // one row per line, so the list scrolls by the same rule as the file view: the
     // selection walks down its top third before the list moves at all. The blank
@@ -49,9 +53,22 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect, focused: bool) {
     let heights = vec![if app.roomy { 2 } else { 1 }; app.rows.len()];
     let (first, _) = offset_for(&heights, Some(app.row_idx), list.height as usize);
     let scroll: usize = heights.iter().take(first).sum();
-    let total = rows.len();
+    // the bar scrolls in the lines the paragraph does, so its total is the sum of
+    // the heights and not the number of rows: with the roomy rows on, one row is two
+    // lines, and a bar measured in rows moves half as far as the list
+    let total: usize = heights.iter().sum();
     frame.render_widget(Paragraph::new(rows).scroll((as_u16(scroll), 0)), list);
-    crate::ui::components::scroll::bar(frame, area, list, focused, total, scroll);
+    // the track is the whole panel, corner to corner, so the bar keeps its height when
+    // the footer takes rows from the list; the view is the list alone (RFC-028 rule 5)
+    crate::ui::components::scroll::bar(
+        frame,
+        area,
+        inner,
+        list.height as usize,
+        focused,
+        total,
+        scroll,
+    );
     if let Some((notes, area)) = footer {
         frame.render_widget(notes, area);
     }
@@ -174,6 +191,11 @@ fn footer_height(footer: &Paragraph, inner: Rect) -> u16 {
 /// What the walk stopped and what just failed, under the list they are about.
 fn notes(app: &App) -> Vec<Line<'static>> {
     let mut rows = Vec::new();
+    // the list is still growing: said here, beside the list, because a row of the
+    // panel would be a row that is not a file
+    if app.reading() {
+        rows.push(Line::from(Span::styled(text::READING_FILES, info_style())));
+    }
     if let Some(message) = app.panel_message() {
         rows.push(Line::from(Span::styled(
             format!("{}{}", message_prefix(message.tone), message.text),

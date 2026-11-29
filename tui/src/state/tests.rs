@@ -10,6 +10,50 @@ use crate::state::confirm::Confirm;
 use crate::state::prompt::{Mode, Prompt};
 use crate::testing::{app, press, press_with, save_text, screen, single, single_named, type_text};
 
+/// The walk hands files over as it reads them, so the order they arrive in is the
+/// disk's, not the panel's. Which file a session opens cannot depend on that: it is the
+/// file a whole scan would have opened (RFC-015, RFC-032).
+#[test]
+fn a_session_settles_on_the_file_a_whole_scan_would_open() {
+    let (tmp, finished) = app(&[
+        ("TASKS.md", "- [ ] a\n"),
+        ("task-last.md", "- [ ] b\n"),
+        ("notes/README.md", "- [ ] c\n"),
+    ]);
+    // the same files, in the wrong order: the last one read arrives first
+    let mut reading = crate::state::App::open(tmp.path()).unwrap();
+    for entry in finished.files.iter().rev().cloned() {
+        reading.absorb(crate::state::load::Arrived::Entry(Box::new(entry)));
+    }
+
+    assert!(reading.ready());
+    assert_eq!(
+        reading.shown_file(),
+        finished.shown_file(),
+        "both orders open the same file"
+    );
+}
+
+/// A key pressed while the screen is still empty cannot be about a file, so it must not
+/// decide which file opens: the walk still does.
+#[test]
+fn a_key_before_the_tree_is_read_does_not_take_the_choice() {
+    let (tmp, finished) = app(&[("a/TODOs.md", "- [ ] a\n")]);
+    let mut reading = crate::state::App::open(tmp.path()).unwrap();
+    // the keys page opens, and is opened with nothing read
+    press(&mut reading, KeyCode::Char('?'));
+    assert!(!reading.ready());
+
+    for entry in finished.files.iter().cloned() {
+        reading.absorb(crate::state::load::Arrived::Entry(Box::new(entry)));
+    }
+    assert!(
+        reading.ready(),
+        "the file the walk found is still opened after a key"
+    );
+    assert_eq!(reading.shown_file(), finished.shown_file());
+}
+
 #[test]
 fn j_and_k_move_and_clamp_inside_the_focused_pane() {
     let (_tmp, mut app) = app(&[(
@@ -79,7 +123,7 @@ fn a_session_on_a_file_says_what_it_cannot_read() {
     let scratch = tempfile::tempdir().unwrap();
     let code = scratch.path().join("main.rs");
     std::fs::write(&code, "fn main() {}\n").unwrap();
-    let Err(error) = crate::state::App::open(&code) else {
+    let Err(error) = crate::state::App::loaded(&code) else {
         panic!("a file with no todos opened a session");
     };
     assert!(
@@ -91,7 +135,7 @@ fn a_session_on_a_file_says_what_it_cannot_read() {
     std::fs::write(&code, "fn main() {} // TODO: check this\n").unwrap();
     let (_tmp, app) = (
         scratch,
-        crate::state::App::open(&code).expect("a comment todo"),
+        crate::state::App::loaded(&code).expect("a comment todo"),
     );
     assert!(app.single);
     assert_eq!(app.tasks().len(), 1);
@@ -99,7 +143,7 @@ fn a_session_on_a_file_says_what_it_cannot_read() {
     // and a markdown file with no todos is still a place to write one
     let notes = std::env::temp_dir().join("aricma-empty-notes.md");
     std::fs::write(&notes, "# notes\n").unwrap();
-    let app = crate::state::App::open(&notes).expect("an empty document");
+    let app = crate::state::App::loaded(&notes).expect("an empty document");
     assert!(app.single);
     let _ = std::fs::remove_file(&notes);
 }
@@ -107,7 +151,7 @@ fn a_session_on_a_file_says_what_it_cannot_read() {
 #[test]
 fn an_empty_folder_gets_a_todo_file_instead_of_an_error() {
     let scratch = tempfile::tempdir().unwrap();
-    let app = crate::state::App::open(scratch.path()).expect("an empty folder opens");
+    let app = crate::state::App::loaded(scratch.path()).expect("an empty folder opens");
     // `open` resolves the path, and on macOS `/var` is a symlink to `/private/var`
     let path = scratch.path().canonicalize().unwrap().join("TODOs.md");
     let title = scratch
@@ -1273,7 +1317,7 @@ fn an_external_write_is_picked_up_without_leaving_a_note() {
     let tmp = tempfile::tempdir().unwrap();
     let path = tmp.path().join("TODOs.md");
     std::fs::write(&path, "- [ ] a\n").unwrap();
-    let mut app = crate::state::App::open(&path).unwrap();
+    let mut app = crate::state::App::loaded(&path).unwrap();
 
     std::fs::write(&path, "- [ ] a\n- [ ] written elsewhere\n").unwrap();
     app.refresh_from_disk().unwrap();
@@ -1288,7 +1332,7 @@ fn our_own_save_is_not_an_external_write() {
     let tmp = tempfile::tempdir().unwrap();
     let path = tmp.path().join("TODOs.md");
     std::fs::write(&path, "- [ ] a\n").unwrap();
-    let mut app = crate::state::App::open(&path).unwrap();
+    let mut app = crate::state::App::loaded(&path).unwrap();
     app.pane = Pane::FileView;
 
     let text = save_text(app.press(KeyCode::Char('x')));
@@ -1305,7 +1349,7 @@ fn a_refresh_waits_while_something_is_being_typed() {
     let tmp = tempfile::tempdir().unwrap();
     let path = tmp.path().join("TODOs.md");
     std::fs::write(&path, "- [ ] a\n").unwrap();
-    let mut app = crate::state::App::open(&path).unwrap();
+    let mut app = crate::state::App::loaded(&path).unwrap();
     app.pane = Pane::FileView;
     app.press(KeyCode::Char('n'));
     type_text(&mut app, "half typed");

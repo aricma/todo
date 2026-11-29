@@ -314,7 +314,7 @@ fn nav(app: &App, binding: &Binding) -> Option<String> {
         "→" if !app.crossing() => {
             let what = match app.selected_row().and_then(Row::collection) {
                 Some(collection) => collection.to_string(),
-                None => shorten(&app.display(&app.current().path), SHORT_PATH),
+                None => shorten(&app.shown_file(), SHORT_PATH),
             };
             format!("→ {what}")
         }

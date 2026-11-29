@@ -32,7 +32,7 @@ fn a_blocked_file_is_stepped_over_not_stopped_on() {
         ("TASKS.md", MAX_LINES + 1),
         ("TODOs.md", 1),
     ]);
-    let mut app = App::open(tmp.path()).unwrap();
+    let mut app = App::loaded(tmp.path()).unwrap();
     assert_eq!(shown(&app), "README.md");
 
     app.select_file(1).unwrap();
@@ -45,7 +45,7 @@ fn a_blocked_file_is_stepped_over_not_stopped_on() {
 #[test]
 fn the_end_of_the_list_that_is_blocked_says_why() {
     let tmp = folder(&[("TASKS.md", 1), ("TODOs.md", MAX_LINES + 1)]);
-    let mut app = App::open(tmp.path()).unwrap();
+    let mut app = App::loaded(tmp.path()).unwrap();
     app.select_file(1).unwrap();
     assert_eq!(shown(&app), "TASKS.md", "nowhere to go");
     assert!(
@@ -62,7 +62,7 @@ fn the_end_of_the_list_that_is_blocked_says_why() {
 #[test]
 fn a_folder_of_only_blocked_files_refuses_to_open() {
     let tmp = folder(&[("TODOs.md", MAX_LINES + 1)]);
-    let error = match App::open(tmp.path()) {
+    let error = match App::loaded(tmp.path()) {
         Ok(_) => panic!("a folder of blocked files should not open"),
         Err(error) => error.to_string(),
     };

@@ -40,17 +40,26 @@ pub fn thumb(track: usize, total: usize, view: usize, scroll: usize) -> Option<(
     Some((top, len))
 }
 
-/// The bar on `panel`'s right border, over `rows` — the track is those rows' height and the
-/// numbers are rows (RFC-026, RFC-028). Draw it after the panel, or the block paints over the
-/// thumb.
-pub fn bar(frame: &mut Frame, panel: Rect, rows: Rect, focused: bool, total: usize, scroll: usize) {
+/// The bar on `panel`'s right border. `track` is the rows it may be drawn over — the
+/// panel's own, corner to corner — and `view` is how many rows of the list are on screen,
+/// which is fewer when the panel keeps something under its list: the bar keeps the panel's
+/// height either way (RFC-026, RFC-028). Draw it after the panel, or the block paints over
+/// the thumb.
+pub fn bar(
+    frame: &mut Frame,
+    panel: Rect,
+    track: Rect,
+    view: usize,
+    focused: bool,
+    total: usize,
+    scroll: usize,
+) {
     let track = Rect {
         x: panel.right().saturating_sub(1),
         width: 1,
-        ..rows
+        ..track
     };
-    let view = usize::from(track.height);
-    let Some((top, len)) = thumb(view, total, view, scroll) else {
+    let Some((top, len)) = thumb(usize::from(track.height), total, view, scroll) else {
         return;
     };
     let style = bar_style(focused);

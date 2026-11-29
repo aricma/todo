@@ -13,6 +13,7 @@ pub mod create;
 pub mod entry;
 pub mod keys;
 pub mod label;
+pub mod load;
 pub mod message;
 pub mod prompt;
 pub mod retrace;

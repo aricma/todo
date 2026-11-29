@@ -9,6 +9,7 @@ mod files;
 mod frame;
 mod history;
 mod index;
+mod loading;
 mod popover;
 mod screen;
 mod scroll;

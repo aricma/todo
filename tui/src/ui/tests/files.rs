@@ -155,7 +155,7 @@ fn the_file_panel_scrolls_to_the_file_that_is_selected() {
         std::fs::create_dir_all(&folder).unwrap();
         std::fs::write(folder.join("TODOs.md"), "- [ ] a\n").unwrap();
     }
-    let mut app = crate::state::App::open(scratch.path()).unwrap();
+    let mut app = crate::state::App::loaded(scratch.path()).unwrap();
     app.pane = crate::state::action::Pane::Files;
 
     let lines = screen_at(&app, 80, 40);
@@ -264,7 +264,7 @@ fn the_scan_warnings_live_in_the_files_panel_not_the_status_bar() {
     let deep = tmp.path().join(too_deep.trim_end_matches('/'));
     std::fs::create_dir_all(&deep).unwrap();
     std::fs::write(deep.join("TODOs.md"), "- [ ] too deep\n").unwrap();
-    let app = crate::state::App::open(tmp.path()).unwrap();
+    let app = crate::state::App::loaded(tmp.path()).unwrap();
     assert_eq!(app.warnings.len(), 1, "{:?}", app.warnings);
 
     let lines = screen(&app);
@@ -316,7 +316,7 @@ fn a_too_long_file_is_marked_and_not_opened() {
         std::iter::repeat_n("- [ ] a line\n", aricma_todo_lib::limits::MAX_LINES + 1).collect();
     std::fs::write(tmp.path().join("TODOs.md"), &long).unwrap();
     std::fs::write(tmp.path().join("TASKS.md"), "- [ ] fine\n").unwrap();
-    let mut app = crate::state::App::open(tmp.path()).unwrap();
+    let mut app = crate::state::App::loaded(tmp.path()).unwrap();
 
     let text = screen(&app).join("\n");
     assert!(text.contains("too long"), "{text}");
@@ -330,8 +330,9 @@ fn a_too_long_file_is_marked_and_not_opened() {
 }
 
 #[test]
-fn the_files_bar_ends_above_the_footer_it_shares_the_frame_with() {
-    // the warning sits under the list, so the list is shorter than the panel
+fn the_files_bar_keeps_the_panels_corners_though_a_footer_shares_it() {
+    // the warning sits under the list, so the list is shorter than the panel — and the
+    // bar is the panel's height anyway, so it never reads as a panel that shrank
     let mut files: Vec<(String, &str)> = (1..=30)
         .map(|n| (format!("d{n}/TODOs.md"), "- [ ] a\n"))
         .collect();
@@ -364,10 +365,21 @@ fn the_files_bar_ends_above_the_footer_it_shares_the_frame_with() {
     }
     let last = last.unwrap_or_else(|| panic!("no thumb:\n{text}"));
     let warning = warning.unwrap_or_else(|| panic!("no warning in the footer:\n{text}"));
+    // the panel's own bottom border: the first row below the bar that closes its frame
+    let border = (last + 1..HEIGHT)
+        .find(|y| {
+            let row: String = (0..30).map(|x| buffer[(x, *y)].symbol()).collect();
+            row.contains('╰')
+        })
+        .unwrap_or_else(|| panic!("no bottom border:\n{text}"));
     assert_eq!(
         last + 1,
-        warning,
-        "the thumb ends on the row above the footer, not on the panel's bottom:\n{text}"
+        border,
+        "the thumb stops short of the panel's own frame:\n{text}"
+    );
+    assert!(
+        last >= warning,
+        "the thumb ends at the panel's bottom, beside the footer's last row:\n{text}"
     );
 }
 
@@ -427,5 +439,73 @@ fn an_overflowing_files_bar_is_a_share_of_the_list_and_moves_with_it() {
         at_end.last().copied(),
         Some(bottom - 1),
         "the thumb ends on the list's last row:\n{text}"
+    );
+}
+
+/// The warning under the list is not a row of it, but it is a row of the panel: the bar
+/// runs corner to corner, and the last file is on screen exactly when it reaches the end.
+#[test]
+fn the_bar_is_the_panel_and_the_list_is_what_it_measures() {
+    let names: Vec<String> = (0..40).map(|n| format!("f{n:02}.md")).collect();
+    let sources: Vec<(&str, &str)> = names
+        .iter()
+        .map(|name| (name.as_str(), "- [ ] a\n"))
+        .collect();
+    let (_tmp, mut app) = app(&sources);
+    app.warnings = vec!["[warn] 20000 files is the limit; the walk stopped there".to_owned()];
+    app.pane = crate::state::action::Pane::Files;
+
+    press(&mut app, ratatui::crossterm::event::KeyCode::Char('G'));
+    let panel = super::support::files_panel(&app);
+    let warning = panel
+        .iter()
+        .position(|row| row.contains("[warn]"))
+        .expect("the warning has its own rows");
+    assert!(
+        panel[warning - 1].contains("f39.md"),
+        "the last file is above the warning, not under it: {panel:#?}"
+    );
+    // the panel starts on screen row 1, so its inner rows are 2 .. panel.len() + 1
+    let thumb = super::support::thumb_rows_in(&app, 0, 30);
+    assert_eq!(
+        thumb.last().copied(),
+        Some(panel.len() + 1),
+        "the bar ended on the list's last row instead of the panel's corner: {thumb:?}"
+    );
+    assert!(
+        thumb.last().copied().unwrap_or(0) > warning + 2,
+        "the bar stopped above the footer: {thumb:?}, footer at {}",
+        warning + 2
+    );
+}
+
+/// `t` gives every row two lines, and the bar scrolls in the lines the paragraph does:
+/// measured in rows it moved half as far, and never reached the bottom at all.
+#[test]
+fn a_roomy_list_moves_its_bar_by_lines() {
+    let names: Vec<String> = (0..40).map(|n| format!("f{n:02}.md")).collect();
+    let sources: Vec<(&str, &str)> = names
+        .iter()
+        .map(|name| (name.as_str(), "- [ ] a\n"))
+        .collect();
+    let (_tmp, mut app) = app(&sources);
+    app.pane = crate::state::action::Pane::Files;
+    press(&mut app, ratatui::crossterm::event::KeyCode::Char('t'));
+    assert!(app.roomy);
+
+    let top = super::support::thumb_rows_in(&app, 0, 30);
+    press(&mut app, ratatui::crossterm::event::KeyCode::Char('G'));
+    let end = super::support::thumb_rows_in(&app, 0, 30);
+    let panel = super::support::files_panel(&app);
+    assert!(panel.iter().any(|row| row.contains("f39.md")), "{panel:#?}");
+    assert!(
+        end.first().copied().unwrap_or(0) > top.last().copied().unwrap_or(0),
+        "the bar never moved: {top:?} then {end:?}"
+    );
+    // the panel's last inner row: the border is the row after the rows it holds
+    assert_eq!(
+        end.last().copied(),
+        Some(1 + panel.iter().filter(|row| !row.trim().is_empty()).count()),
+        "the bar stopped short of the panel's last row: {end:?}\n{panel:#?}"
     );
 }
