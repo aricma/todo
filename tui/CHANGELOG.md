@@ -23,6 +23,8 @@ like an open todo.
 
 ## Changed
 
+A code file is drawn the same way whether the session was opened on its folder or on the file itself.
+
 `--version` answers to `-v` now, in both binaries; the short used to be `-V`. A version
 flag is the most-asked question a script has, and one spelling of it is enough.
 
