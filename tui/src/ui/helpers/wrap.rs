@@ -22,10 +22,18 @@ pub fn lines(text: &str, width: usize) -> Vec<String> {
         let candidate = format!("{current}{word}");
         if UnicodeWidthStr::width(candidate.as_str()) <= width || current.is_empty() {
             if current.is_empty() && UnicodeWidthStr::width(word) > width {
-                // a single word wider than the panel: split it by cells
-                let (head, tail) = split(word, width);
-                chunks.push(head);
-                current.clone_from(&tail);
+                // a single word wider than the panel: split it by cells, as many times as
+                // it takes — a 200-cell word is 200 cells however many rows it is given
+                let mut rest = word.to_owned();
+                while UnicodeWidthStr::width(rest.as_str()) > width {
+                    let (head, tail) = split(&rest, width);
+                    if head.is_empty() {
+                        break;
+                    }
+                    chunks.push(head);
+                    rest = tail;
+                }
+                rest.clone_into(&mut current);
                 continue;
             }
             current = candidate;
@@ -87,6 +95,19 @@ mod tests {
                 "{chunk:?}"
             );
         }
+    }
+
+    #[test]
+    fn a_word_much_wider_than_the_panel_takes_as_many_rows_as_it_needs() {
+        let chunks = lines(&"a".repeat(30), 7);
+        assert_eq!(chunks.len(), 5, "{chunks:?}");
+        for chunk in &chunks {
+            assert!(
+                unicode_width::UnicodeWidthStr::width(chunk.as_str()) <= 7,
+                "{chunk:?}"
+            );
+        }
+        assert_eq!(chunks.concat().len(), 30);
     }
 
     #[test]

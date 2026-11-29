@@ -7,7 +7,7 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::{Paragraph, Widget, Wrap};
 use ratatui::Frame;
 
-use crate::helpers::{as_u16, split_path};
+use crate::helpers::{as_u16, shorten, split_path, truncate};
 use crate::state::App;
 use crate::text;
 use crate::ui::components::frame::panel;
@@ -16,10 +16,11 @@ use crate::ui::helpers::consts::{
     info_style, message_prefix, message_style, ASSIGNEE, TAG, WARNING,
 };
 use crate::ui::helpers::rows::offset_for;
+use crate::ui::helpers::wrap;
+use unicode_width::UnicodeWidthStr;
 
 pub fn draw(frame: &mut Frame, app: &App, area: Rect, focused: bool) {
     let title = text::titled(1, text::FILES);
-    let rows = rows(app, panel(&title, focused).inner(area).width as usize);
     let block = panel(&title, focused);
     let inner = block.inner(area);
     frame.render_widget(block, area);
@@ -46,11 +47,13 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect, focused: bool) {
             (list, Some((notes, footer)))
         };
 
-    // one row per line, so the list scrolls by the same rule as the file view: the
-    // selection walks down its top third before the list moves at all. The blank
-    // row belongs to the row above it, and collections are rows too — `file_idx`
-    // would keep looking at the open file while the cursor walked past it.
-    let heights = vec![if app.roomy { 2 } else { 1 }; app.rows.len()];
+    // one row per file, and a row may be more than one line — the path under the cursor
+    // wraps, and a roomy list gives every row two. The heights come from the rows
+    // themselves, so the scroll and the bar count what is on screen.
+    // The scroll is the file view's rule too: the selection walks down its top third
+    // before the list moves at all. Collections are rows as well — `file_idx` would
+    // keep looking at the open file while the cursor walked past it.
+    let (rows, heights) = rows(app, inner.width as usize, list.height as usize);
     let (first, _) = offset_for(&heights, Some(app.row_idx), list.height as usize);
     let scroll: usize = heights.iter().take(first).sum();
     // the bar scrolls in the lines the paragraph does, so its total is the sum of
@@ -81,24 +84,31 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect, focused: bool) {
 /// where a file is, not a thing you can do anything with.
 /// One row per file, then one per collection: a tag or a person is a place todos
 /// live, and the panel is where places are listed.
-fn rows(app: &App, width: usize) -> Vec<Line<'static>> {
+fn rows(app: &App, width: usize, height: usize) -> (Vec<Line<'static>>, Vec<usize>) {
     let mut rows = Vec::with_capacity(app.rows.len());
+    let mut heights = Vec::with_capacity(app.rows.len());
     for (at, row) in app.rows.iter().enumerate() {
+        let before = rows.len();
         let selected = at == app.row_idx;
-        let line = match row {
-            crate::state::row::Row::File(index) => file_row(app, *index, width),
-            crate::state::row::Row::Collection(collection) => collection_row(collection, width),
-        };
-        rows.push(if selected {
-            crate::ui::helpers::rows::banded(line, width)
-        } else {
-            line
-        });
+        match row {
+            crate::state::row::Row::File(index) => {
+                rows.extend(file_rows(app, *index, width, selected, height));
+            }
+            crate::state::row::Row::Collection(collection) => {
+                let line = collection_row(collection, width);
+                rows.push(if selected {
+                    crate::ui::helpers::rows::banded(line, width)
+                } else {
+                    line
+                });
+            }
+        }
         if app.roomy && at + 1 < app.rows.len() {
             rows.push(Line::from(""));
         }
+        heights.push(rows.len() - before);
     }
-    rows
+    (rows, heights)
 }
 
 /// `#home  2/5`: the name in the colour the todo panel gives it, and how much of it
@@ -122,15 +132,115 @@ fn collection_row(collection: &aricma_todo_lib::model::Collection, width: usize)
     line
 }
 
-fn file_row(app: &App, index: usize, _width: usize) -> Line<'static> {
+/// The file's own row: the path, then everything about it. A path longer than its room
+/// loses its **front** — the folders it is buried in — because the end of a path is the
+/// file's name, and that is the part that says which file this is. The row under the
+/// cursor is the one being read, so it wraps instead of losing anything.
+fn file_rows(
+    app: &App,
+    index: usize,
+    width: usize,
+    selected: bool,
+    height: usize,
+) -> Vec<Line<'static>> {
     let file = &app.files[index];
-    // a file over the line limit is listed, marked, and never opened
-    let numbers = if file.too_long {
-        "  too long".to_owned()
+    let shown = app.display(&file.path);
+    let mut pieces = tail_spans(app, file);
+    let mut rows: Vec<Vec<Span<'static>>>;
+    if selected {
+        // the row under the cursor is the one being read: its path wraps at its own
+        // separators, and the numbers follow the path onto whichever row it ends on —
+        // a file is its path and its numbers, so the row is the two of them wrapped
+        // one row of the panel is kept for the numbers: a path taller than the panel is
+        // cut at its own end with an `…`, because a file the reader cannot see the
+        // numbers of is worse than a path they cannot read to the end
+        // one row is kept for the numbers: they are the row's point, and a file whose
+        // numbers are not on screen is a file the panel has failed to describe
+        let most = height.saturating_sub(1).max(1);
+        // a path too tall for the panel is front-cut *before* it is wrapped: what the
+        // rows show is then the end of it — the file's name — and a cell per row is
+        // kept back for the gaps a break at a separator leaves
+        let budget = (most * width).saturating_sub(most);
+        let path = if UnicodeWidthStr::width(shown.as_str()) > budget {
+            shorten(&shown, budget)
+        } else {
+            shown.clone()
+        };
+        let mut chunks = path_rows(&path, width);
+        // whatever the panel could not hold is marked: a row that lost something says so
+        // with an `…`, at the front when the folders went and at the end when the tail did
+        if chunks.len() > most {
+            chunks.truncate(most);
+        }
+        let drawn: usize = chunks
+            .iter()
+            .map(|chunk| UnicodeWidthStr::width(chunk.as_str()))
+            .sum();
+        if drawn < UnicodeWidthStr::width(path.as_str()) {
+            let last = chunks.last_mut().expect("a path has at least one row");
+            *last = truncate(&format!("{last}…"), width);
+        }
+        rows = chunks.iter().map(|chunk| path_spans(chunk)).collect();
+        let mut pieces = tail_spans(app, file).into_iter();
+        // the numbers are the row's point, so they get a row of their own when the path
+        // has filled its last one; the writing rides along after them and is dropped if
+        // there is no room left for it
+        if let Some(numbers) = pieces.next() {
+            let last = rows.len() - 1;
+            let room = width.saturating_sub(Line::from(rows[last].clone()).width());
+            if numbers.width() <= room {
+                rows[last].push(numbers);
+            } else {
+                rows.push(vec![numbers]);
+            }
+        }
+        for piece in pieces {
+            let last = rows.len() - 1;
+            let room = width.saturating_sub(Line::from(rows[last].clone()).width());
+            if piece.width() <= room {
+                rows[last].push(piece);
+            }
+        }
     } else {
-        format!("  {}/{}", file.stats.done, file.stats.all)
-    };
-    let (folders, name) = split_path(&app.display(&file.path));
+        // one row: what gives way is the front of the path, because the end of a path is
+        // the file's name, and then the writing — the numbers stay to the last
+        while pieces.len() > 1
+            && UnicodeWidthStr::width(shown.as_str()) + Line::from(pieces.clone()).width() > width
+        {
+            pieces.pop();
+        }
+        // a panel too narrow for even the numbers loses them: the path is the row then,
+        // and a row that runs past the panel is worse than a row without numbers
+        if Line::from(pieces.clone()).width() + 1 > width {
+            pieces.clear();
+        }
+        let tail = Line::from(pieces);
+        // the path takes what the numbers leave, one cell at the very least: the floor is
+        // not `MIN_WRAP` here, because a floor that overflows is not a floor
+        let room = width.saturating_sub(tail.width()).max(1);
+        let mut spans = path_spans(&shorten(&shown, room));
+        spans.extend(tail.spans);
+        rows = vec![spans];
+    }
+    rows.into_iter()
+        .map(|spans| {
+            let mut line = Line::from(spans);
+            if file.too_long {
+                line = line.style(Style::default().add_modifier(Modifier::DIM));
+            }
+            if selected {
+                crate::ui::helpers::rows::banded(line, width)
+            } else {
+                line
+            }
+        })
+        .collect()
+}
+
+/// The path's own spans: the folders grey, the name white — so a row is read the same way
+/// however much of the front it lost.
+fn path_spans(chunk: &str) -> Vec<Span<'static>> {
+    let (folders, name) = split_path(chunk);
     let mut spans = Vec::new();
     if !folders.is_empty() {
         spans.push(Span::styled(
@@ -138,11 +248,60 @@ fn file_row(app: &App, index: usize, _width: usize) -> Line<'static> {
             Style::default().add_modifier(Modifier::DIM),
         ));
     }
-    spans.push(Span::raw(name));
-    spans.push(Span::styled(
+    if !name.is_empty() {
+        spans.push(Span::raw(name));
+    }
+    spans
+}
+
+/// A path on one row, or broken into rows at its own separators: a row ends after a `/`
+/// when the next segment does not fit, so a wrapped path still reads as one path. A
+/// segment wider than the row is split by cells, which is the only place a row can break
+/// anywhere but a separator.
+fn path_rows(path: &str, width: usize) -> Vec<String> {
+    let width = width.max(1);
+    let cells = |text: &str| UnicodeWidthStr::width(text);
+    let mut rows: Vec<String> = Vec::new();
+    let mut current = String::new();
+    for segment in path.split_inclusive('/') {
+        if cells(&current) + cells(segment) <= width {
+            current.push_str(segment);
+            continue;
+        }
+        if !current.is_empty() {
+            rows.push(std::mem::take(&mut current));
+        }
+        if cells(segment) > width {
+            // one segment wider than the row: it is split by cells, the only place a row
+            // can break anywhere but a separator
+            let mut chunks = wrap::lines(segment, width);
+            current = chunks.pop().unwrap_or_default();
+            rows.extend(chunks);
+        } else {
+            current.push_str(segment);
+        }
+    }
+    if !current.is_empty() {
+        rows.push(current);
+    }
+    if rows.is_empty() {
+        rows.push(String::new());
+    }
+    rows
+}
+
+/// Everything a file row says that is not its path.
+fn tail_spans(app: &App, file: &aricma_todo_lib::discover::Entry) -> Vec<Span<'static>> {
+    // a file over the line limit is listed, marked, and never opened
+    let numbers = if file.too_long {
+        "  too long".to_owned()
+    } else {
+        format!("  {}/{}", file.stats.done, file.stats.all)
+    };
+    let mut spans = vec![Span::styled(
         numbers,
         Style::default().add_modifier(Modifier::DIM),
-    ));
+    )];
     // how many distinct tags and people the file mentions, in the colours the todo
     // panel gives them, so a file can be recognised by what it is about
     if file.stats.tags > 0 {
@@ -168,11 +327,7 @@ fn file_row(app: &App, index: usize, _width: usize) -> Line<'static> {
             Style::default().fg(WARNING),
         ));
     }
-    let mut line = Line::from(spans);
-    if file.too_long {
-        line = line.style(Style::default().add_modifier(Modifier::DIM));
-    }
-    line
+    spans
 }
 
 /// How many rows the footer takes once wrapped: measured by rendering it, because

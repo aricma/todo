@@ -502,10 +502,268 @@ fn a_roomy_list_moves_its_bar_by_lines() {
         end.first().copied().unwrap_or(0) > top.last().copied().unwrap_or(0),
         "the bar never moved: {top:?} then {end:?}"
     );
-    // the panel's last inner row: the border is the row after the rows it holds
+    // the panel's last inner row: the border closes it one row below the bar's end
+    let text = screen(&app).join("\n");
+    let border = screen(&app)
+        .iter()
+        .position(|line| line.starts_with('╰'))
+        .unwrap_or_else(|| panic!("no bottom border:\n{text}"));
     assert_eq!(
         end.last().copied(),
-        Some(1 + panel.iter().filter(|row| !row.trim().is_empty()).count()),
+        Some(border - 1),
         "the bar stopped short of the panel's last row: {end:?}\n{panel:#?}"
     );
+}
+
+/// A path longer than its row loses its **front**: the end of a path is the file's own
+/// name, and that is the part that says which file this is.
+#[test]
+fn a_long_path_loses_its_front_and_keeps_its_name() {
+    let (_tmp, mut app) = app(&[
+        ("a/deeply/nested/place/where/TODOs.md", "- [ ] a\n"),
+        ("b/TASKS.md", "- [ ] b\n"),
+    ]);
+    app.row_idx = 1; // the cursor is on the other file, so this one is not being read
+
+    let panel = super::support::files_panel(&app);
+    let row = panel
+        .iter()
+        .find(|row| row.contains("TODOs.md"))
+        .unwrap_or_else(|| panic!("{panel:#?}"));
+    assert!(row.starts_with('…'), "the front went: {row}");
+    assert!(
+        !row.contains("deeply"),
+        "the folders above the cut are still there: {row}"
+    );
+}
+
+/// The row under the cursor is the one being read, so its path wraps and the whole thing
+/// is on screen — which is how a long path is seen in full, not guessed at.
+#[test]
+fn the_path_under_the_cursor_wraps_so_it_reads_in_full() {
+    let (_tmp, mut app) = app(&[
+        ("a/deeply/nested/place/where/TODOs.md", "- [ ] a\n"),
+        ("b/TASKS.md", "- [ ] b\n"),
+    ]);
+    app.row_idx = 0; // the cursor is on the long one
+
+    let panel = super::support::files_panel(&app);
+    let shown = panel.join("\n");
+    for part in ["deeply", "nested", "place", "where", "TODOs.md"] {
+        assert!(shown.contains(part), "{part} is missing:\n{shown}");
+    }
+    assert!(
+        !shown.contains('…'),
+        "the path was cut even though it wraps:\n{shown}"
+    );
+    // the row is the path *and* its numbers, wrapped: the numbers end the last line of it
+    let last = panel.iter().rfind(|row| !row.is_empty()).unwrap();
+    assert!(
+        last.contains("0/1"),
+        "the numbers are not on the path's last row: {last:?}\n{shown}"
+    );
+}
+
+/// A path that fits is drawn as it is, numbers on the same row.
+#[test]
+fn a_short_path_is_drawn_as_it_is() {
+    let (_tmp, mut app) = app(&[("a/TODOs.md", "- [ ] a\n"), ("b/TASKS.md", "- [ ] b\n")]);
+    app.row_idx = 0;
+
+    let panel = super::support::files_panel(&app);
+    let row = panel
+        .iter()
+        .find(|row| row.contains("a/TODOs.md"))
+        .unwrap_or_else(|| panic!("{panel:#?}"));
+    assert!(!row.contains('…'), "nothing was cut: {row}");
+    assert!(row.contains("0/1"), "the numbers stay on the row: {row}");
+}
+
+/// The rows of the files panel at a given screen width, and how wide the panel is inside
+/// its border: a row that is wider than that is a row something was cropped off.
+fn panel_rows_at(app: &crate::state::App, width: u16) -> (Vec<String>, usize) {
+    let mut rows = Vec::new();
+    let mut inner = 0;
+    let mut inside = false;
+    for line in screen_at(app, width, HEIGHT) {
+        if line.contains("[1] files") {
+            inside = true;
+            // the title's far corner is one column past the panel's inner width
+            inner = line
+                .find('╮')
+                .map_or(0, |at| line[..at].chars().count())
+                .saturating_sub(1);
+            continue;
+        }
+        if !inside {
+            continue;
+        }
+        if line.starts_with('╰') {
+            break;
+        }
+        // the bar sits on the border, so it ends the row like the border does
+        rows.push(
+            line.chars()
+                .skip(2)
+                .take_while(|character| *character != '│' && *character != '▐')
+                .collect::<String>()
+                .trim_end()
+                .to_owned(),
+        );
+    }
+    (rows, inner)
+}
+
+/// The numbers are what the row is for: they are counted before the path is drawn, so no
+/// row is ever wider than the panel and `0/2` never comes out as `0/`.
+#[test]
+fn a_row_never_runs_past_its_panel_and_keeps_its_numbers() {
+    let long = "a/deeply/nested/place/where/TODOs.md";
+    let (_tmp, mut app) = app(&[(long, "- [ ] a #home @sam\n"), ("b/TASKS.md", "- [ ] b\n")]);
+    for width in [120, 80, 60, 50, 40] {
+        for row_idx in [0, 1] {
+            app.row_idx = row_idx;
+            let (rows, inner) = panel_rows_at(&app, width);
+            // a path may take two rows; the numbers ride on the first of them
+            for row in rows.iter().filter(|row| !row.is_empty()) {
+                assert!(
+                    unicode_width::UnicodeWidthStr::width(row.as_str()) <= inner,
+                    "{width} wide: {row:?} is wider than the {inner} columns it has"
+                );
+            }
+            assert!(
+                rows.iter().any(|row| row.contains("0/1")),
+                "{width} wide: the numbers went missing: {rows:#?}"
+            );
+        }
+    }
+}
+
+/// On a narrow panel the row gives up what it can spare, in order: the tags and people
+/// first, the numbers never.
+#[test]
+fn a_narrow_row_drops_the_names_before_the_numbers() {
+    let (_tmp, mut app) = app(&[
+        ("a/TODOs.md", "- [ ] a #home @sam\n"),
+        ("b/TASKS.md", "- [ ] b\n"),
+    ]);
+    app.row_idx = 1;
+
+    let (wide, _) = panel_rows_at(&app, 120);
+    let row = wide
+        .iter()
+        .find(|row| row.contains("TODOs.md"))
+        .unwrap_or_else(|| panic!("{wide:#?}"));
+    assert!(row.contains("0/1"), "{row:?}");
+    assert!(
+        row.contains("#1"),
+        "the tag count is there when there is room: {row:?}"
+    );
+    assert!(row.contains("@1"), "the people count too: {row:?}");
+
+    let (narrow, _) = panel_rows_at(&app, 50);
+    let row = narrow
+        .iter()
+        .find(|row| row.contains("TODOs.md"))
+        .unwrap_or_else(|| panic!("{narrow:#?}"));
+    assert!(row.contains("0/1"), "the numbers stayed: {row:?}");
+    assert!(
+        !row.contains('#'),
+        "the tags should have gone first: {row:?}"
+    );
+    assert!(!row.contains('@'), "and the people: {row:?}");
+}
+
+/// A file name wider than the panel is split by cells, as many rows as it takes: the row
+/// under the cursor reads in full, name and extension included.
+#[test]
+fn a_file_name_wider_than_the_panel_wraps_by_cells() {
+    let name = "a-rather-long-file-name-with-lots-of-words.rs";
+    let (_tmp, mut app) = app(&[
+        (&format!("a/{name}"), "// TODO: a\n"),
+        ("b/TASKS.md", "- [ ] b\n"),
+    ]);
+    app.row_idx = 0;
+
+    let (rows, inner) = panel_rows_at(&app, 80);
+    let shown = rows.join("\n");
+    assert!(
+        shown.contains("lots-of-words.rs"),
+        "the name's end is there:\n{shown}"
+    );
+    assert!(shown.contains("a-rather-long"), "and its start:\n{shown}");
+    for row in rows.iter().filter(|row| !row.is_empty()) {
+        assert!(
+            unicode_width::UnicodeWidthStr::width(row.as_str()) <= inner,
+            "{row:?} is wider than the {inner} columns it has"
+        );
+    }
+    assert!(
+        shown.contains("0/1"),
+        "the numbers are on the row:\n{shown}"
+    );
+}
+
+/// The same name with the cursor elsewhere is one row: the front goes, the extension stays.
+#[test]
+fn a_long_file_name_off_the_cursor_keeps_its_extension() {
+    let name = "a-rather-long-file-name-with-lots-of-words.rs";
+    let (_tmp, mut app) = app(&[
+        (&format!("a/{name}"), "// TODO: a\n"),
+        ("b/TASKS.md", "- [ ] b\n"),
+    ]);
+    app.row_idx = 1;
+
+    let (rows, _) = panel_rows_at(&app, 80);
+    let row = rows
+        .iter()
+        .find(|row| row.contains(".rs"))
+        .unwrap_or_else(|| panic!("{rows:#?}"));
+    assert!(row.starts_with('…'), "the front was cut: {row:?}");
+    assert!(row.contains("0/1"), "one row, numbers and all: {row:?}");
+}
+
+/// Both too long: the folders break at their separators and the name splits only after
+/// that, so the wrap still says where the file is.
+#[test]
+fn a_long_path_and_a_long_name_wrap_the_folders_first() {
+    let long = "a/deeply/nested/place/where/a-rather-long-file-name-with-lots-of-words.rs";
+    let (_tmp, mut app) = app(&[(long, "// TODO: a\n"), ("b/TASKS.md", "- [ ] b\n")]);
+    app.row_idx = 0;
+
+    let (rows, _) = panel_rows_at(&app, 80);
+    // every folder keeps the separator that ends it, so the rows read as one path
+    for folder in ["a/deeply/", "nested/", "place/"] {
+        assert!(
+            rows.iter().any(|row| row.contains(folder)),
+            "{folder} is missing: {rows:#?}"
+        );
+    }
+    // and a row that is not the last never ends mid-name unless it has to
+    let joined = rows.join("\n");
+    assert!(joined.contains("words.rs"), "the name is whole: {rows:#?}");
+}
+
+/// A path that needs more rows than the panel has is cut, and the cut is shown: nothing
+/// is dropped silently, and the numbers keep their row.
+#[test]
+fn a_path_too_tall_for_the_panel_marks_its_cut_and_keeps_the_numbers() {
+    let long = "a/deeply/nested/place/where/the/file/sits/a-rather-long-file-name.rs";
+    let (_tmp, mut app) = app(&[(long, "// TODO: a\n"), ("b/TASKS.md", "- [ ] b\n")]);
+    app.row_idx = 0;
+
+    // a screen narrow enough that the path cannot fit in the panel's rows
+    let (rows, inner) = panel_rows_at(&app, 40);
+    let shown = rows.join("\n");
+    assert!(shown.contains('…'), "a cut went unmarked:\n{shown}");
+    assert!(
+        shown.contains("0/1"),
+        "the numbers kept their row:\n{shown}"
+    );
+    for row in rows.iter().filter(|row| !row.is_empty()) {
+        assert!(
+            unicode_width::UnicodeWidthStr::width(row.as_str()) <= inner,
+            "{row:?} is wider than the {inner} columns it has"
+        );
+    }
 }
