@@ -13,9 +13,10 @@ use crate::state::action::Action;
 use crate::state::app::App;
 use crate::ui;
 
-/// The screen the tests render at, unless a test asks for another size.
-pub const WIDTH: u16 = 80;
-pub const HEIGHT: u16 = 24;
+/// The screen the tests render at, unless a test asks for another size: the smallest
+/// terminal the program is drawn for, so every test is also a test at the minimum.
+pub const WIDTH: u16 = ui::MIN_WIDTH;
+pub const HEIGHT: u16 = ui::MIN_HEIGHT;
 
 /// An app opened on a scratch directory holding `sources` as files.
 ///

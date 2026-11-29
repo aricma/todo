@@ -51,3 +51,45 @@ fn the_version_answers_to_a_lowercase_v() {
         stdout(&short)
     );
 }
+
+/// A terminal under the minimum is refused, not drawn into: the two numbers are said on
+/// the way out and the exit is a failure. Each axis is tried on its own, so a check that
+/// only measured one of them fails here.
+#[test]
+fn the_tui_refuses_a_terminal_smaller_than_80x24() {
+    use portable_pty::{native_pty_system, CommandBuilder, PtySize};
+    use std::io::Read as _;
+
+    for (cols, rows) in [(79_u16, 24_u16), (80, 23)] {
+        let tmp = tempfile::tempdir().unwrap();
+        fs::write(tmp.path().join("TODOs.md"), "- [ ] a\n").unwrap();
+
+        let pair = native_pty_system()
+            .openpty(PtySize {
+                rows,
+                cols,
+                pixel_width: 0,
+                pixel_height: 0,
+            })
+            .unwrap();
+        let mut command = CommandBuilder::new(BIN);
+        command.arg(tmp.path().to_str().unwrap());
+        let mut child = pair.slave.spawn_command(command).unwrap();
+        drop(pair.slave);
+
+        let mut reader = pair.master.try_clone_reader().unwrap();
+        let mut text = String::new();
+        reader.read_to_string(&mut text).unwrap();
+        let status = child.wait().unwrap();
+
+        assert_eq!(status.exit_code(), 1, "{cols}x{rows} was accepted: {text}");
+        assert!(
+            text.contains("the minimum is 80x24"),
+            "{cols}x{rows}: {text}"
+        );
+        assert!(
+            text.contains(&format!("{cols}x{rows}")),
+            "the size it found is said too: {text}"
+        );
+    }
+}

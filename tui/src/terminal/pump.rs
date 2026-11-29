@@ -6,11 +6,22 @@ use super::consts::{READING_TICK, TICK};
 use super::perform::perform;
 use crate::state::App;
 use crate::ui;
+use crate::ui::{MIN_HEIGHT, MIN_WIDTH};
 
 pub fn pump(terminal: &mut ratatui::DefaultTerminal, app: &mut App) -> Result<(), Error> {
     use ratatui::crossterm::event::{self, Event, KeyEventKind};
 
     while !app.quit {
+        // a viewport under the minimum has no layout to give: say the two numbers and
+        // stop, rather than draw a screen that is a cropped version of a real one. The
+        // terminal is restored and the message printed on stderr on the way out.
+        let size = terminal.size()?;
+        if size.width < MIN_WIDTH || size.height < MIN_HEIGHT {
+            return Err(Error::Ops(format!(
+                "the terminal is {}x{}; the minimum is {MIN_WIDTH}x{MIN_HEIGHT}",
+                size.width, size.height
+            )));
+        }
         // what the walk said since the last frame, then the frame: a row that arrived
         // is drawn in the same turn it arrived
         app.absorb_arrivals();

@@ -12,6 +12,8 @@ mod panels;
 
 pub use components::cursor::cursor_in;
 pub use draw::draw;
+// what the screen needs to be laid out: the terminal layer asks before it draws
+pub use helpers::consts::{MIN_HEIGHT, MIN_WIDTH};
 // the bar's second row, for the tests that assert what a file kind offers
 #[cfg(test)]
 pub use helpers::hints::section_keys;

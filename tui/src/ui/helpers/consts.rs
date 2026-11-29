@@ -7,6 +7,11 @@ use ratatui::style::{Color, Modifier, Style};
 
 use crate::state::message::Tone;
 
+/// The smallest viewport the screen is laid out for: 80x24, the size every use case and
+/// the whole-screen snapshot run at, and the width the keys page needs for its three
+/// columns. Below it there is no layout to draw, only a smaller broken one (RFC-033).
+pub const MIN_WIDTH: u16 = 80;
+pub const MIN_HEIGHT: u16 = 24;
 /// The line at the top: the app's name and the tree it is open on.
 pub const HEADER_ROWS: u16 = 1;
 /// Status bar rows: the general keys, then whoever has the keyboard.
