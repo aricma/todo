@@ -93,3 +93,59 @@ fn the_tui_refuses_a_terminal_smaller_than_80x24() {
         );
     }
 }
+
+/// The terminal keeps its own scrolling while the TUI runs — a tmux pane drops into
+/// copy-mode, a terminal scrolls its scrollback — and the only thing that stops it is
+/// asking for the wheel. The program has no mouse bindings, so what it asks for is events
+/// it drops; the terminal is given its wheel back on the way out, and from the panic hook
+/// too. The sequences are what the terminal obeys, so they are what this reads.
+#[test]
+fn the_terminal_does_not_scroll_while_the_tui_runs() {
+    use portable_pty::{native_pty_system, CommandBuilder, PtySize};
+    use std::io::{Read as _, Write as _};
+
+    let tmp = tempfile::tempdir().unwrap();
+    fs::write(tmp.path().join("TODOs.md"), "- [ ] a\n").unwrap();
+    let pair = native_pty_system()
+        .openpty(PtySize {
+            rows: 24,
+            cols: 80,
+            pixel_width: 0,
+            pixel_height: 0,
+        })
+        .unwrap();
+    let mut command = CommandBuilder::new(BIN);
+    command.arg(tmp.path().to_str().unwrap());
+    let mut child = pair.slave.spawn_command(command).unwrap();
+    drop(pair.slave);
+    // quit as soon as the frame is drawn: the key waits in the queue for the loop
+    let mut writer = pair.master.take_writer().unwrap();
+    writer.write_all(b"q").unwrap();
+    writer.flush().unwrap();
+    let mut reader = pair.master.try_clone_reader().unwrap();
+    let mut text = String::new();
+    reader.read_to_string(&mut text).unwrap();
+    child.wait().unwrap();
+
+    // button events and SGR coordinates: the two that make the wheel ours. Motion
+    // reporting is not asked for — it would be an event per cell crossed, and nothing
+    // here reads one
+    let on = text
+        .find("\x1b[?1000h")
+        .unwrap_or_else(|| panic!("the wheel is the terminal's: {text:?}"));
+    assert!(
+        text.contains("\x1b[?1006h"),
+        "SGR coordinates too: {text:?}"
+    );
+    assert!(
+        !text.contains("\x1b[?1003h"),
+        "no motion reporting, nothing reads a pointer: {text:?}"
+    );
+    let off = text
+        .find("\x1b[?1000l")
+        .unwrap_or_else(|| panic!("the terminal is handed back: {text:?}"));
+    assert!(
+        on < off,
+        "the wheel is only ours while the screen is: {text:?}"
+    );
+}
