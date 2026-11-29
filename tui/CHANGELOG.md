@@ -27,7 +27,8 @@ Opening a large repository no longer makes you wait: the screen is drawn before 
 is read, and the files arrive in the background while you can already type. While the files
 arrive the panels say `[info] reading` in their footer, and `q` quits at any point.
 
-Long headings in the index are truncated with `…`; the highlighted one wraps instead.
+Long headings in the index, and long tag and person names in the files panel, are
+truncated at the end; the highlighted one wraps instead.
 
 Long paths in the file list are truncated at the front; the highlighted one wraps instead.
 
