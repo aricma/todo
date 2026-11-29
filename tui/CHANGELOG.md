@@ -27,6 +27,9 @@ Opening a large repository no longer makes you wait: the screen is drawn before 
 is read, and the files arrive in the background while you can already type. While the files
 arrive the panels say `[info] reading` in their footer, and `q` quits at any point.
 
+A terminal smaller than 80x24 is refused with both numbers — the one it found and the one
+it needs — instead of a screen cut down to fit.
+
 Long headings in the index, and long tag and person names in the files panel, are
 truncated at the end; the highlighted one wraps instead.
 
