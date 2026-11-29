@@ -22,22 +22,30 @@ bar that is not working.
    says there is more; a bar as long as its track says "this is all of it".
 4. It **MUST NOT** depend on the scroll: the length comes from the track, the rows and the
    viewport only, or the bar changes size while the list moves.
-5. The **track MUST** be the rows' own rows, never the panel's height. A panel that keeps
-   something under its list — the files panel, whose warnings sit in its footer — draws a
-   bar as tall as the list, so the thumb ends where the list ends and never points at the
-   footer.
+5. The **track MUST** be the panel's own inner height, corner to corner, and the **view
+   MUST** be the rows the list itself shows. They are two different numbers when a panel
+   keeps something under its list — the files panel's warnings, its reading line — and
+   keeping them apart is what stops the bar from changing length when a footer appears:
+   the bar runs beside the footer, and reaches the panel's corners at the top and at the
+   end of the list. The footer is never *measured* as content; it is only passed on the
+   way.
 6. All four numbers **MUST** be **rows**: the track's height, the rows there are, the rows
    that fit, and the row the view starts at. A line index handed in where a row was meant
    is a thumb that stops short of the bottom, which is what the file view did while a todo
-   could wrap onto two rows.
+   could wrap onto two rows. A row that is drawn as two lines — the roomy list, a wrapped
+   heading — makes every one of the four a line as well: they are one unit, whichever the
+   list scrolls in, and the files list once counted its items where it scrolled in lines.
 7. That arithmetic **MUST** be written once, in one place, and answer with two numbers —
    the thumb's first row and its height — not with a drawn bar. A rule that has to be
    repeated per panel is a bar per panel.
 
 ## Consequences
 
-- Every panel that scrolls hands the same four numbers in rows, and gets the same thumb
-  for the same shape of list. No panel has an opinion about its own bar.
+- Every panel that scrolls hands the same numbers in rows — the track, the view, the rows
+  there are and the row the view starts at — and gets the same thumb for the same shape of
+  list. No panel has an opinion about its own bar.
+- A panel with a footer has a bar of constant length: what the footer takes comes off the
+  list, not off the frame.
 - A list one row too long for its panel fills the track's share by rule 1, and rule 3 caps
   it one row short: the bar is as tall as the track allows and still travels. Where the two
   rules meet, rule 3 wins — a bar that cannot move would say the list fits.

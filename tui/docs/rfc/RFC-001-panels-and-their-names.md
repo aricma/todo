@@ -91,6 +91,12 @@ job, done worse.
 - The glossary is now load-bearing: code that names a panel differently from the
   glossary is a bug, not a style choice.
 
+12. A panel that is still waiting for its content **MUST** say so in its **footer** —
+    the last row of the panel, where the panel talks about itself — and never in its
+    body: a row of the list is a file, and a line that cannot be selected, banded or
+    counted is not one. The files panel's footer already holds its warnings; the file
+    view's body stays empty while the document it shows is not read yet (RFC-032).
+
 ## Open questions
 
 - Should the todos panel take the file view's place in a folder session (so `→` on a

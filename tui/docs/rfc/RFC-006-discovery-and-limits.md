@@ -50,6 +50,11 @@ walks the same tree and the two must never disagree about what "the files" means
    empty panel and nothing to type into. Being **shown** in a listing (rule 7) and being
    **opened as a session** are two different promises, and only the second is broken here.
 
+10. The walk **MUST** run after the first frame, not in front of it: opening a path
+    settles only what the argument says, and the files arrive while the screen is up
+    (RFC-032). The limits are unchanged and still apply to that walk, and a session
+    **MUST** open on the file a whole scan would have opened, whenever it arrives.
+
 ## Why not the alternative
 
 **Every markdown file by default** was rejected: a large repository has a hundred files

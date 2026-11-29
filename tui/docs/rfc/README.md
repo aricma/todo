@@ -68,6 +68,7 @@ Everything a person reads on screen has a name, and the names are in
 | 029 | [Scrollbar ends](RFC-029-scrollbar-ends.md) | the ends are exact, the middle is proportional, and one hidden row already moves it |
 | 030 | [Mouse](RFC-030-mouse.md) | no mouse reporting: the keys are the whole interface, and the terminal keeps its selection |
 | 031 | [Panel navigation](RFC-031-panel-navigation.md) | panels ranked by use, the ranking spent on keys: the right panel is one arrow, the sidebar a walk, everything also one number |
+| 032 | [The loading state](RFC-032-the-loading-state.md) | the frame is drawn before the tree is read, and the panels say what they are waiting for |
 
 ### Next
 
