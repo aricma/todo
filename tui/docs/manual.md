@@ -172,9 +172,11 @@ described it, which is the quickest way to find out which column you are in.
 ### One popover at a time
 
 A popover owns the keyboard: while one is open — a field, the search, a question, the
-keys page — nothing else is bound. `esc` closes it and the keys come back as they were.
-`q` never closes anything: it quits, and whatever was open is gone with it. Inside a
-text field `q` is the letter `q`.
+keys page — nothing else is bound, and the screen behind it is dimmed to say so. A key
+that is neither the popover's own nor one of the keys that work everywhere does nothing;
+it never reaches the panel under the popover, `shift+↑` and `alt+↓` included. `esc`
+closes the popover and the keys come back as they were. `q` never closes anything: it
+quits, and whatever was open is gone with it. Inside a text field `q` is the letter `q`.
 
 ### Inside a field
 
