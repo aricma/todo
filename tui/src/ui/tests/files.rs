@@ -767,3 +767,85 @@ fn a_path_too_tall_for_the_panel_marks_its_cut_and_keeps_the_numbers() {
         );
     }
 }
+
+fn collection_row_index(app: &crate::state::App) -> usize {
+    app.rows
+        .iter()
+        .position(|row| matches!(row, crate::state::row::Row::Collection(_)))
+        .expect("a collection row in the files panel")
+}
+
+/// A collection's name is read start-first, so what it loses when it does not fit is its
+/// end — and never its numbers.
+#[test]
+fn a_long_tag_or_assignee_is_cut_at_its_end_and_keeps_its_numbers() {
+    let tag = "a-very-long-tag-name-that-no-sidebar-could-ever-hold";
+    let person = "a-very-long-person-name-that-no-sidebar-could-hold";
+    let (_tmp, mut app) = app(&[("TODOs.md", &format!("- [ ] pay rent #{tag} @{person}\n"))]);
+    app.row_idx = 0;
+
+    let (rows, inner) = panel_rows_at(&app, 80);
+    for (sigil, name) in [('#', tag), ('@', person)] {
+        let row = rows
+            .iter()
+            .find(|row| row.trim_start().starts_with(sigil))
+            .unwrap_or_else(|| panic!("no {sigil} row in {rows:#?}"));
+        assert!(
+            row.contains(&format!("{sigil}{}", &name[..4])),
+            "the name keeps its start: {row:?}"
+        );
+        assert!(row.contains('…'), "the cut is marked: {row:?}");
+        assert!(!row.contains(name), "the whole name cannot fit: {row:?}");
+        assert!(row.trim_end().ends_with("0/1"), "the numbers stay: {row:?}");
+        assert!(
+            unicode_width::UnicodeWidthStr::width(row.trim_end()) <= inner,
+            "{row:?} is wider than the {inner} columns it has"
+        );
+    }
+}
+
+/// The row under the cursor is the one being read: its name wraps instead of being cut,
+/// so a tag or a person can be read in full however long it is.
+#[test]
+fn the_tag_under_the_cursor_wraps_and_reads_in_full() {
+    let tag = "a-very-long-tag-name-that-no-sidebar-could-ever-hold";
+    let (_tmp, mut app) = app(&[("TODOs.md", &format!("- [ ] pay rent #{tag}\n"))]);
+    app.row_idx = collection_row_index(&app);
+
+    let (rows, inner) = panel_rows_at(&app, 60);
+    let shown: String = rows.join("").split_whitespace().collect();
+    assert!(shown.contains(tag), "the name reads in full: {rows:#?}");
+    assert!(
+        shown.contains("0/1"),
+        "the numbers are still there: {rows:#?}"
+    );
+    for row in &rows {
+        assert!(
+            unicode_width::UnicodeWidthStr::width(row.trim_end()) <= inner,
+            "{row:?} is wider than the {inner} columns it has"
+        );
+    }
+}
+
+/// A name taller than the panel is cut, and the cut is shown: the row keeps its numbers
+/// and nothing is dropped silently.
+#[test]
+fn a_name_too_tall_for_the_panel_marks_its_cut() {
+    let tag = "a-very-long-tag-name-that-no-sidebar-could-ever-hold";
+    let (_tmp, mut app) = app(&[("TODOs.md", &format!("- [ ] pay rent #{tag}\n"))]);
+    app.row_idx = collection_row_index(&app);
+
+    let (rows, inner) = panel_rows_at(&app, 40);
+    let shown: String = rows.join(" ").split_whitespace().collect();
+    assert!(shown.contains('…'), "the cut is marked: {rows:#?}");
+    assert!(
+        shown.contains("0/1"),
+        "the numbers kept their row: {rows:#?}"
+    );
+    for row in &rows {
+        assert!(
+            unicode_width::UnicodeWidthStr::width(row.trim_end()) <= inner,
+            "{row:?} is wider than the {inner} columns it has"
+        );
+    }
+}

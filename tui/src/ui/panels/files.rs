@@ -95,12 +95,17 @@ fn rows(app: &App, width: usize, height: usize) -> (Vec<Line<'static>>, Vec<usiz
                 rows.extend(file_rows(app, *index, width, selected, height));
             }
             crate::state::row::Row::Collection(collection) => {
-                let line = collection_row(collection, width);
-                rows.push(if selected {
-                    crate::ui::helpers::rows::banded(line, width)
-                } else {
-                    line
-                });
+                rows.extend(
+                    collection_rows(collection, width, height, selected)
+                        .into_iter()
+                        .map(|line| {
+                            if selected {
+                                crate::ui::helpers::rows::banded(line, width)
+                            } else {
+                                line
+                            }
+                        }),
+                );
             }
         }
         if app.roomy && at + 1 < app.rows.len() {
@@ -113,23 +118,53 @@ fn rows(app: &App, width: usize, height: usize) -> (Vec<Line<'static>>, Vec<usiz
 
 /// `#home  2/5`: the name in the colour the todo panel gives it, and how much of it
 /// is done — the same shape as a file row, because it is the same question.
-fn collection_row(collection: &aricma_todo_lib::model::Collection, width: usize) -> Line<'static> {
+///
+/// A name is read start-first, unlike a path, so a name longer than its room loses its
+/// **end**: `#very-long-tag-name…`. The row under the cursor is the one being read, so
+/// it wraps instead and the numbers follow the name onto the row it ends on.
+fn collection_rows(
+    collection: &aricma_todo_lib::model::Collection,
+    width: usize,
+    height: usize,
+    selected: bool,
+) -> Vec<Line<'static>> {
     let colour = match collection.kind {
         aricma_todo_lib::model::Kind::Tag => TAG,
         aricma_todo_lib::model::Kind::Assignee => ASSIGNEE,
     };
-    let line = Line::from(vec![
-        Span::styled(
-            format!("{}{}", collection.kind.sigil(), collection.name),
-            Style::default().fg(colour),
-        ),
-        Span::styled(
-            format!("  {}/{}", collection.done, collection.count),
-            Style::default().add_modifier(Modifier::DIM),
-        ),
-    ]);
-    let _ = width;
-    line
+    let name = format!("{}{}", collection.kind.sigil(), collection.name);
+    let numbers = Span::styled(
+        format!("  {}/{}", collection.done, collection.count),
+        Style::default().add_modifier(Modifier::DIM),
+    );
+    let numbers_width = Line::from(vec![numbers.clone()]).width();
+    let mut chunks = if selected {
+        wrap::lines(&name, width.max(1))
+    } else {
+        // the name gives way at its end, and only as far as the numbers need
+        vec![truncate(&name, width.saturating_sub(numbers_width).max(1))]
+    };
+    if selected {
+        // one row is kept for the numbers, and whatever else the panel could not hold is
+        // marked with an `…` at the end — a name cut short says so
+        let most = height.saturating_sub(1).max(1);
+        if chunks.len() > most {
+            chunks.truncate(most);
+            let last = chunks.last_mut().expect("a name has at least one row");
+            *last = truncate(&format!("{last}…"), width);
+        }
+    }
+    let mut rows: Vec<Line<'static>> = chunks
+        .into_iter()
+        .map(|chunk| Line::from(Span::styled(chunk, Style::default().fg(colour))))
+        .collect();
+    let last = rows.len() - 1;
+    if rows[last].width() + numbers_width <= width {
+        rows[last].spans.push(numbers);
+    } else {
+        rows.push(Line::from(numbers));
+    }
+    rows
 }
 
 /// The file's own row: the path, then everything about it. A path longer than its room
