@@ -70,6 +70,20 @@ fn blank(path: &Path, source: Source) -> Entry {
 
 /// The same, over the files `scope` names.
 pub fn scan_scope(path: &Path, scope: Scope) -> Result<Scan, Error> {
+    scan_scope_with(path, scope, &mut |_| {})
+}
+
+/// The same, and each entry is handed to `found` as it is read.
+///
+/// For a caller that draws while the walk runs: the returned [`Scan`] is the same
+/// one `scan_scope` gives, so nothing about the walk depends on being watched.
+/// Entries arrive in the order they are read, which is not the sorted order of the
+/// result — a reader that shows them as they come sorts them itself.
+pub fn scan_scope_with(
+    path: &Path,
+    scope: Scope,
+    found: &mut dyn FnMut(&Entry),
+) -> Result<Scan, Error> {
     if !path.exists() {
         return Err(Error::Io(std::io::Error::new(
             std::io::ErrorKind::NotFound,
@@ -79,6 +93,7 @@ pub fn scan_scope(path: &Path, scope: Scope) -> Result<Scan, Error> {
     let mut scan = Scan::default();
     if path.is_file() {
         let (entry, _) = entry(path, true)?;
+        found(&entry);
         scan.entries.push(entry);
         return Ok(scan);
     }
@@ -88,8 +103,8 @@ pub fn scan_scope(path: &Path, scope: Scope) -> Result<Scan, Error> {
     // with the folders every project agrees on.
     let mut deeper = Vec::new();
     match included(path) {
-        Some(files) => walk_listed(path, &files, scope, &mut scan, &mut deeper),
-        None => walk(path, 0, scope, &mut scan, &mut deeper, &mut 0),
+        Some(files) => walk_listed(path, &files, scope, &mut scan, &mut deeper, found),
+        None => walk(path, 0, scope, &mut scan, &mut deeper, &mut 0, found),
     }
     // what a file viewer shows: folders first, then files, without regard to case
     scan.entries
@@ -158,6 +173,7 @@ fn walk_listed(
     scope: Scope,
     scan: &mut Scan,
     deeper: &mut Vec<PathBuf>,
+    found: &mut dyn FnMut(&Entry),
 ) {
     let mut seen = 0;
     for path in files {
@@ -199,6 +215,7 @@ fn walk_listed(
         }
         if let Ok((entry, worth_showing)) = entry(path, false) {
             if worth_showing {
+                found(&entry);
                 scan.entries.push(entry);
             }
         }
@@ -212,6 +229,7 @@ fn walk(
     scan: &mut Scan,
     deeper: &mut Vec<PathBuf>,
     seen: &mut usize,
+    found: &mut dyn FnMut(&Entry),
 ) {
     if scan.entries.len() >= limits::MAX_FILES {
         return;
@@ -235,7 +253,7 @@ fn walk(
         }
         if path.is_dir() {
             if depth < limits::MAX_DEPTH {
-                walk(&path, depth + 1, scope, scan, deeper, seen);
+                walk(&path, depth + 1, scope, scan, deeper, seen, found);
             } else {
                 deeper.push(path);
             }
@@ -250,6 +268,7 @@ fn walk(
             *seen += 1;
             if let Ok((entry, worth_showing)) = entry(&path, false) {
                 if worth_showing {
+                    found(&entry);
                     scan.entries.push(entry);
                 }
             }
@@ -340,6 +359,34 @@ mod tests {
             .into_iter()
             .map(|entry| shown(root, &entry.path))
             .collect()
+    }
+
+    /// A caller that draws while the walk runs hears about each file as it is read,
+    /// and the walk is otherwise the one it would have got.
+    #[test]
+    fn a_watcher_hears_each_file_once_as_it_is_read() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        write(root, "TODOs.md", "- [ ] a\n");
+        write(root, "later.md", "- [ ] b\n");
+        write(root, "code.rs", "// TODO: (A) c\n");
+        write(root, "README.md", "just prose\n");
+        let mut heard: Vec<String> = Vec::new();
+        let scan = super::scan_scope_with(root, super::Scope::EveryMarkdown, &mut |entry| {
+            heard.push(shown(root, &entry.path))
+        })
+        .unwrap();
+        let mut listed: Vec<String> = scan
+            .entries
+            .iter()
+            .map(|entry| shown(root, &entry.path))
+            .collect();
+        heard.sort();
+        listed.sort();
+        // a file worth showing is announced, and the ones that are not (prose, no
+        // todo) are not: the panel never learns about a file it will not hold
+        assert_eq!(heard, ["TODOs.md", "code.rs", "later.md"]);
+        assert_eq!(heard, listed);
     }
 
     #[test]
