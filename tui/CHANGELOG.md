@@ -29,6 +29,8 @@ arrive the panels say `[info] reading` in their footer, and `q` quits at any poi
 
 Long headings in the index are truncated with `…`; the highlighted one wraps instead.
 
+Long paths in the file list are truncated at the front; the highlighted one wraps instead.
+
 A code file is drawn the same way whether the session was opened on its folder or on the file itself.
 
 `--version` answers to `-v` now, in both binaries; the short used to be `-V`. A version
