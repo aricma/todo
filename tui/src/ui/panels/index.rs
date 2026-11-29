@@ -6,7 +6,7 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::Paragraph;
 use ratatui::Frame;
 
-use crate::helpers::as_u16;
+use crate::helpers::{as_u16, truncate};
 use crate::state::App;
 use crate::text;
 use crate::ui::components::frame::panel;
@@ -25,12 +25,17 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect, focused: bool) {
         let hashes = format!("{} ", "#".repeat(usize::from(heading.level)));
         let pad = " ".repeat(indent.len() + hashes.len());
         let room = width.saturating_sub(pad.len());
-        // a heading wraps under its own text: the hashes and the indent stay on the
-        // first row, so the shape of the index is still readable
-        for (line, chunk) in wrap::lines(&heading.text, room.max(MIN_WRAP))
-            .into_iter()
-            .enumerate()
-        {
+        // the index is an index: one row a heading, so the shape of the document is what
+        // the panel shows. The one the cursor is on is the one being read, so it wraps —
+        // under its own text, the hashes and the indent staying on the first row — while
+        // the rest end in an `…` (RFC-002's wrap, one row's worth of it)
+        let selected = index == app.outline_idx;
+        let chunks: Vec<String> = if selected {
+            wrap::lines(&heading.text, room.max(MIN_WRAP))
+        } else {
+            vec![truncate(&heading.text, room.max(MIN_WRAP))]
+        };
+        for (line, chunk) in chunks.into_iter().enumerate() {
             let prefix = if line == 0 {
                 vec![
                     Span::raw(indent.clone()),
@@ -42,7 +47,7 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect, focused: bool) {
             // the indent and the `#`s are the heading's level, drawn dim like a line
             // number, so the band starts at the text: a highlight over a level mark reads
             // as a highlighted number
-            rows.push(if index == app.outline_idx {
+            rows.push(if selected {
                 row_helpers::banded_after(Line::from(prefix), &chunk, width)
             } else {
                 let mut spans = prefix;
