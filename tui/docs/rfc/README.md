@@ -66,7 +66,7 @@ Everything a person reads on screen has a name, and the names are in
 | 027 | [Scrollbar character](RFC-027-scrollbar-character.md) | `▐`, in the frame's own colour, one cell — the border made thick |
 | 028 | [Scrollbar length](RFC-028-scrollbar-length.md) | the thumb is the visible share of the track, in rows, and never fills it |
 | 029 | [Scrollbar ends](RFC-029-scrollbar-ends.md) | the ends are exact, the middle is proportional, and one hidden row already moves it |
-| 030 | [Mouse](RFC-030-mouse.md) | no mouse reporting: the keys are the whole interface, and the terminal keeps its selection |
+| 030 | [Mouse](RFC-030-mouse.md) | a TUI: one cursor, keys, nothing clickable — and no mouse input to give it |
 | 031 | [Panel navigation](RFC-031-panel-navigation.md) | panels ranked by use, the ranking spent on keys: the right panel is one arrow, the sidebar a walk, everything also one number |
 | 032 | [The loading state](RFC-032-the-loading-state.md) | the frame is drawn before the tree is read, and the panels say what they are waiting for |
 | 033 | [Minimal viewport dimensions](RFC-033-minimal-viewport-dimensions.md) | 80x24 is the floor; below it the tool says the two numbers and exits instead of drawing what fits |
