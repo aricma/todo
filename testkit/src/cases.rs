@@ -158,14 +158,17 @@ impl Cli {
 /// ```
 ///
 /// `open:` is the only directive that is not a step: `file` opens `TODOs.md`
-/// itself (single-file mode), `dir` — the default — opens the folder it sits in.
+/// itself (single-file mode), `file retry.rs` opens that file of the case, `dir` —
+/// the default — opens the folder they sit in.
 pub struct Tui {
     /// `key:`, `text:` and `wait:`, in the order they happen.
     pub steps: Vec<String>,
     /// `screen:` lines: text the finished screen must show.
     pub screens: Vec<String>,
-    /// Whether the case opens the file rather than its folder.
+    /// Whether the case opens a file rather than its folder.
     pub open_file: bool,
+    /// Which file, when the case names one; `TODOs.md` when it does not.
+    pub open_path: Option<String>,
 }
 
 impl Tui {
@@ -173,11 +176,17 @@ impl Tui {
         let mut steps = Vec::new();
         let mut screens = Vec::new();
         let mut open_file = false;
+        let mut open_path = None;
         for line in driver_lines(&fs::read_to_string(driver)?) {
             if let Some(value) = line.strip_prefix("screen:") {
                 screens.push(value.trim().to_owned());
             } else if let Some(value) = line.strip_prefix("open:") {
-                open_file = value.trim() == "file";
+                let value = value.trim();
+                // `file` alone is `TODOs.md`; `file <name>` is a file of the case
+                open_file = value == "file" || value.starts_with("file ");
+                if let Some(name) = value.strip_prefix("file ") {
+                    open_path = Some(name.trim().to_owned());
+                }
             } else {
                 steps.push(line);
             }
@@ -194,6 +203,7 @@ impl Tui {
             steps,
             screens,
             open_file,
+            open_path,
         })
     }
 }

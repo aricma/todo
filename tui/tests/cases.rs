@@ -54,10 +54,10 @@ const WAIT: Duration = Duration::from_secs(5);
 fn run(driver: &Path) -> CaseResult {
     let case = Case::open(driver)?;
     let tui = Tui::read(driver)?;
-    let opened = if tui.open_file {
-        case.target().to_path_buf()
-    } else {
-        case.scratch.path().to_path_buf()
+    let opened = match (&tui.open_file, &tui.open_path) {
+        (true, Some(name)) => case.scratch.path().join(name),
+        (true, None) => case.target().to_path_buf(),
+        _ => case.scratch.path().to_path_buf(),
     };
     let mut terminal = Terminal::spawn(&opened)?;
     let outcome = play(&mut terminal, &tui, &case);
