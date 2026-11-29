@@ -4,7 +4,7 @@ fn f3() {}
 fn f4() {}
 fn f5() {}
 fn f6() {}
-    // TODO: (A) back off before retry #infra
+// TODO: (A) back off before retry #infra
 fn f8() {}
 fn f9() {}
 fn f10() {}
