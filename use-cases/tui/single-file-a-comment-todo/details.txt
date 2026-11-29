@@ -1,0 +1,15 @@
+who: a developer who runs the TUI on one file — the one they are working in — and wants the
+note read where it sits.
+
+given: a small Rust file with one `TODO:` comment in the middle of it, opened as the single
+file of the session.
+
+expect: the file view on the right, titled with the file, the line above the note and the
+three below it, one `…` for the rest, the note as a todo row, and no index panel — a code
+file has no headings.
+
+why: a `TODO:` comment only means something next to the code it is about. Opening it by name
+is how a person reads that one file, and it has to look the same as it does in a folder
+session or the tool reads as two different programs.
+
+behaviour: RFC-015, RFC-016, RFC-018.

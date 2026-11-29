@@ -1,0 +1,7 @@
+open: file retry.rs
+wait: back off before retry
+screen: [0] retry.rs
+screen: fn f2() {}
+screen: fn f6() {}
+screen: …
+screen: e edit

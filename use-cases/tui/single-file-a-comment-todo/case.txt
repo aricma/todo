@@ -1,0 +1,2 @@
+A code file opened as the single file of a session shows its own text: the line above each
+note, three below, one `…` for the rest — the same view a folder session gives it.
