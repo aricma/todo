@@ -51,7 +51,8 @@ the record of how each one was decided.)
 - [ ] (D) maybe we need to add a $HOME/.aricma/todo/config.toml prefilled with default and docu so that a user can use todo config will output the config path and users can change basics like which todo comment patters we recognise
 - [ ] (D) maybe  to speed up initial indexing etc we need to use the  $HOME/.cache/aricma/todo dir keep already indexed files between reruns or reboots and then add a cache command to know where the cache dir is and a cache --clear flag to remove the cache for a fresh start in case we run into stale values and unexpected behaviour
 - [ ] (D) I want to allow shift+up and shift+down to switch panels next to the tab and shift+tab
-- [ ] need to look into sorting todos based on prio and alphanumeric, which might be the same :D
+- [ ] (C) need to look into sorting todos based on prio and alphanumeric, which might be the same :D
+- [ ] (D) code files with comment todos do not need a status of {done}/{total} todos since done todos are no longer tracked in the file so we should just make this stat as simple {total}
 
 ## Done ✅
 
