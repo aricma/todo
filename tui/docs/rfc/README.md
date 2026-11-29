@@ -67,6 +67,7 @@ Everything a person reads on screen has a name, and the names are in
 | 028 | [Scrollbar length](RFC-028-scrollbar-length.md) | the thumb is the visible share of the track, in rows, and never fills it |
 | 029 | [Scrollbar ends](RFC-029-scrollbar-ends.md) | the ends are exact, the middle is proportional, and one hidden row already moves it |
 | 030 | [Mouse](RFC-030-mouse.md) | no mouse reporting: the keys are the whole interface, and the terminal keeps its selection |
+| 031 | [Panel navigation](RFC-031-panel-navigation.md) | panels ranked by use, the ranking spent on keys: the right panel is one arrow, the sidebar a walk, everything also one number |
 
 ### Next
 

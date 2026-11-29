@@ -156,11 +156,12 @@ Point it at a **folder** and the left column is the file list, the document's
 **index** (its headings, for jumping around) and the session history, with the
 file's own text on the right — so you can see the prose a todo sits under.
 Point it at **one file** and it is the same window with one panel fewer: the
-header, the index over the history in the left column, the todos of that file down
-the right-hand side, the keys. Only the files panel is missing — there is one file,
-so there is nothing to choose between — and the right-hand panel is the todos of
-the file rather than a view of it, because a single file's prose is not what you
-opened it for.
+header, the index over the history in the left column, the file's own text down the
+right-hand side, the keys. Only the files panel is missing — there is one file, so
+there is nothing to choose between — and the right-hand panel is the same file view
+it would be in a folder session, prose and the lines around a note included. A code
+file has no headings and no way to make one, so it loses the index as well: the left
+column is the history alone.
 
 The index is always a section, even when the file has no headings at all: it is
 where a heading gets made (`n` in it), so hiding it would hide the only way to make
@@ -502,7 +503,7 @@ cells, so nothing wraps.
 | `→` | step into the view: the file, or the collection the cursor is on (the hint names it, and the panel already shows it) |
 | `←` | cross back to the section you left (the hint names it) |
 | `↓` / `↑` | move inside the focused panel: file, heading, todo, history entry |
-| `x` / `Space` | check the selected todo, in a todo panel (the view, the todos list, a collection). In the history `x` does nothing and `Space` alone undoes/redoes the entry: a write is not a todo and has no checkbox |
+| `x` / `Space` | check the selected todo, in a panel that shows todos (the file view, a collection's list). In the history `x` does nothing and `Space` alone undoes/redoes the entry: a write is not a todo and has no checkbox |
 | `d` | delete: the todo in a todo panel (then a capital `Y`; any other key cancels); the whole file in the file panel (the same capital, always asked); in the history, undo that write and forget the entry, without asking |
 | `enter` | a collection's row: open the file the todo lives in — its view, the cursor on that todo, the index on the heading over it, the file's own history. The same promise `enter` makes on a search hit |
 | `n` | new: in the file panel a todo file (type a folder, `TODOs.md` is made in it with a `# <folder> todos` heading and opened); in a todo panel a todo; in the index a heading (`## later` keeps its level, `later` becomes `# later`), added at the end of the file |

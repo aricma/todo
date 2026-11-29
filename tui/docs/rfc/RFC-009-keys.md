@@ -22,10 +22,11 @@ none, and the bar offers the spelling that always arrives.
 
 1. One key **MUST** mean one idea, and `n` is the model: a new todo where todos are
    edited, a new file where files are chosen, a new heading in the index.
-2. Navigation **MUST** be the same in every panel — `tab` / `shift+tab` between
-   sections, `→` into the view, `←` back out, `g`/`G`, `home`/`end`, `f`, `?`, `q`,
-   `ctrl+c` anywhere — because none of it is about the thing under the cursor.
-3. A panel **MUST** own its verbs: `n`, `d`, `x`, `e`, `A`–`D`, `0`, `K`/`J`, `c`,
+2. Navigation **MUST** be the same in every panel — `tab` / `shift+tab`, `→` / `←`,
+   `0`–`3`, `g`/`G`, `home`/`end`, `f`, `?`, `q`, `ctrl+c` anywhere — because none of
+   it is about the thing under the cursor. Which key each panel gets, and why, is
+   [RFC-031](RFC-031-panel-navigation.md)'s to answer.
+3. A panel **MUST** own its verbs: `n`, `d`, `x`, `e`, `A`–`D`, `K`/`J`, `c`,
    `v`, `h` act only where they make sense, and the status bar **MUST** offer only the
    ones that work here *and* have something under the cursor. A key that would do
    nothing is worse than a shorter line.
@@ -54,9 +55,9 @@ none, and the bar offers the spelling that always arrives.
 
 | where | key | does | why this key |
 | --- | --- | --- | --- |
-| anywhere | `tab` / `shift+tab` | next / prev section | the only key every terminal agrees on; the bar names the destination (`tab index`) because which section comes next is the thing a person cannot guess |
-| anywhere | `0`–`3` | that panel | the number is in the panel's title (`[3] history`), so the key is the label: a person reading the screen can already press it. `0` is the todos panel, as it is in lazygit, because that is the panel a person is in most. A panel that is not on screen takes no number — `1` in a single-file session does nothing |
-| anywhere | `→` / `←` | into the right-hand panel / back out | the two arrows that look like the two columns; the bar names what `→` would open — a file path, a `#home`, or `todos` in a single-file session, where the right-hand panel is the todos of the one file |
+| anywhere | `tab` / `shift+tab` | next / prev section | the only key every terminal agrees on; the bar names the destination (`tab index`), since which section comes next is the thing a person cannot guess. The order is the panels' rank ([RFC-031](RFC-031-panel-navigation.md)) |
+| anywhere | `0`–`3` | that panel | the number is in the panel's title (`[3] history`), so the key is the label: a person reading the screen can already press it. `0` is the right-hand panel ([RFC-031](RFC-031-panel-navigation.md) rule 4). A panel that is not on screen takes no number — `1` in a single-file session does nothing |
+| anywhere | `→` / `←` | into the right-hand panel / back out | the two arrows that look like the two columns, and that is the whole of it ([RFC-031](RFC-031-panel-navigation.md) rules 2 and 5); the bar names what `→` would open — a file path, or a `#home` |
 | anywhere | `g` / `G`, `home`/`end`, `shift+↑/↓` | first / last | three spellings of one jump, for the three kinds of terminal (letters, always-sent keys, modifier-reporting keys) |
 | anywhere | `f` | search | `cmd+f` and `ctrl+f` belong to the terminal or to scrolling; one letter is free and memorable |
 | anywhere | `?` | keys page | the one key everyone tries |

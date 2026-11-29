@@ -32,11 +32,13 @@ them "the todos panel" made every sentence about the screen ambiguous.
 | **files panel** | `files` | one row per file that holds todos, then one row per collection. It is the list of places, not of todos |
 | **index panel** | `index` | the headings of the open file, with the todos under them folded away. Where a heading is made |
 | **history panel** | `history` | what this session did, newest first, and the undo cursor — see **history** below |
-| **todos panel** | `todos`, or `<tag> todos` / `@<person> todos` | the todos of exactly one thing: a todos file in a single-file session, or a collection. Numbered, one row per todo, wrapping under its own body |
-| **file view** | the file's path | the whole document: prose, headings and todos, every line numbered. It is not a todos panel — it shows a file |
+| **todos panel** | `<tag> todos` / `@<person> todos` | the todos of one collection, gathered from the files they are in. Numbered, one row per todo, wrapping under its own body. A file's todos are read in the file view, not here |
+| **file view** | the file's path | the whole document: prose, headings and todos, every line numbered — in a folder session and in a session on one file alike |
 
 **files panel, index panel, history panel, todos panel, file view.** Never "the
 left panel", "the right side", "the middle" — the layout moves, the names do not.
+The right-hand column takes the file view, or a collection's todos panel while one
+is open.
 
 ## The document
 
@@ -65,7 +67,7 @@ left panel", "the right side", "the middle" — the layout moves, the names do n
 | **candidate file** | in the named scan, a file the walk reads: `TODO*`, `TASK*` or `README.md` ending in `.md`, or any other text file, which is read for todo comments (RFC-016) |
 | **listed file** | a candidate file that is worth a row: it holds a todo, a line that meant to be one, or nothing but headings |
 | **root** | the folder (or the one file) the session was opened on. The header shows it resolved |
-| **single-file session** | a session opened on one file. No files panel, no file view — the todos of that file are the right-hand column |
+| **single-file session** | a session opened on one file. No files panel; the file itself is the right-hand column, and the index is there only when the file is markdown |
 | **scan** | the walk that finds listed files: git's own file list when there is a work tree, the folder list otherwise, up to ten levels deep and never into what git ignores (RFC-017) |
 | **dependency** | a todo that names another todo. Drawn as a chain in the history panel's graph, not in the todos panel |
 | **todo document** | a `.md` file whose `- [ ]` lines are its todos. The original source, and the one the keys were written for |
