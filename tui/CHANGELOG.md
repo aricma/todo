@@ -54,6 +54,8 @@ finds nothing gets a `TODOs.md` named after it — the file `n` would have made.
 The search popover showed one hit fewer than it had room for: it always reserved a row
 for the "nothing found" line, even when there was nothing to say.
 
+Scrolling the terminal no longer slides the screen away from you.
+
 ## Removed
 
 `v` is gone from the file panel. It cycled which rows the panel listed — files and
