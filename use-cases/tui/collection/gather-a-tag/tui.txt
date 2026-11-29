@@ -1,4 +1,4 @@
-wait: files
+wait: [1] files
 # the collections are rows after the files, so two downs reach the tag
 key: down
 key: down

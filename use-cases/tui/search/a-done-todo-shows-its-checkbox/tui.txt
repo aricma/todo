@@ -1,3 +1,4 @@
+wait: [1] files
 key: f
 text: pay
 wait: TASKS.md:1  [x] pay the invoice

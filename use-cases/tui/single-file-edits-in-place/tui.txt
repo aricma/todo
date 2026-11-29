@@ -1,4 +1,4 @@
 open: file
-wait: [0] TODOs.md
+wait: pay rent
 key: x
 wait: [x] (A) pay rent

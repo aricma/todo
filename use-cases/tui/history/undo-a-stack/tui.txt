@@ -1,4 +1,4 @@
-wait: a
+wait: [1] files
 key: right
 key: x
 key: x

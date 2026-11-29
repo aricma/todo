@@ -81,6 +81,12 @@ settles, and the wait is what proves the last action landed before that. `screen
 lines come after the steps and are checked on the finished screen — the drawn
 expectation, which is the only thing a screen user can see.
 
+**A wait has to name something only a loaded session has.** The screen is drawn before
+the tree is read, so the panel titles and the status bar are already there while the
+file list is not: `wait: files` matches the `← files` of the bar, and the keys that
+follow land on a screen with nothing in it yet. Wait for a row — a file with its
+numbers, a todo, a heading — not for a word the first frame carries anyway.
+
 ## `cli.txt`
 
 One argv line, then what the run must print and return:

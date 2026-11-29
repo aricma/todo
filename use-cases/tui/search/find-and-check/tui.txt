@@ -1,4 +1,4 @@
-wait: files
+wait: [1] files
 key: f
 text: milk
 key: enter
