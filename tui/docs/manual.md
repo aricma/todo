@@ -226,7 +226,7 @@ easy to miss on a screen of framed panels, a dot is not — and the rest are dim
 ### What being selected looks like
 
 One idea, everywhere: the row under the cursor wears a **green band** — a dark
-green background (`Rgb(0, 45, 22)`, one constant in `ui/consts.rs`) running the full
+green background (`Rgb(0, 45, 22)`, one constant in `ui/helpers/consts.rs`) running the full
 width of the panel's text, with the text left as it is. A band that stopped at the last
 character would read as marked-up text; a filled row reads as "the cursor is on
 this line". A file, a heading, a history entry, a todo and a search result all
@@ -473,7 +473,7 @@ every panel shares and the ones a field takes, then `files`, `index` and `histor
 down the middle, then `todos` and `collection` for the panels that edit one. The panel
 you are in carries the same dot its frame does. `?`, `esc` and `q` close it.
 
-It is **one table** — `BINDINGS` in `ui/hints.rs` — and both the page and the status
+It is **one table** — `BINDINGS` in `ui/helpers/hints.rs` — and both the page and the status
 bar are drawn from it, so a key cannot be on the page and missing from the bar, or
 offered in the bar and unknown to the page. Each row says what it needs: the panels
 it works in (`Where`, as bits, because most keys work in several) and whether
