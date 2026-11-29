@@ -27,6 +27,8 @@ Opening a large repository no longer makes you wait: the screen is drawn before 
 is read, and the files arrive in the background while you can already type. While the files
 arrive the panels say `[info] reading` in their footer, and `q` quits at any point.
 
+Long headings in the index are truncated with `…`; the highlighted one wraps instead.
+
 A code file is drawn the same way whether the session was opened on its folder or on the file itself.
 
 `--version` answers to `-v` now, in both binaries; the short used to be `-V`. A version
