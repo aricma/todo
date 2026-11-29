@@ -524,7 +524,12 @@ impl App {
             },
             |relative| {
                 if relative.as_os_str().is_empty() {
-                    self.display(path.parent().unwrap_or(path))
+                    // the root itself: the one file the session was opened on, or the
+                    // folder it was opened in — either way, its own name
+                    path.file_name().map_or_else(
+                        || shown_path(path),
+                        |name| name.to_string_lossy().into_owned(),
+                    )
                 } else {
                     shown_path(relative)
                 }

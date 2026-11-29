@@ -1,4 +1,4 @@
-//! The numbers the screen is made of: sizes, weights, and its one accent colour.
+//! The numbers and colours the screen is made of: sizes, weights, the palette.
 //!
 //! Every value a layout or a renderer needs is named here, so "why 38?" has one
 //! answer in one place.
@@ -64,6 +64,10 @@ pub const MIN_WRAP: usize = 8;
 pub const PAD: u16 = 1;
 /// The accent: the frame of whatever has the cursor.
 pub const ACCENT: Color = Color::Cyan;
+/// The colours a body's pieces are drawn in: a priority, a tag, an assignee.
+pub const PRIO: Color = Color::Yellow;
+pub const TAG: Color = Color::Cyan;
+pub const ASSIGNEE: Color = Color::Magenta;
 /// The selection: a light band with dark text.
 ///
 /// A tinted band was tried and was not enough — on a dark terminal a dark green

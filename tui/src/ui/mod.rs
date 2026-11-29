@@ -1,30 +1,20 @@
-//! Drawing: the screen as a function of the state, one module per part of it.
+//! Drawing: the screen as a function of the state, and nothing else.
 //!
-//! Nothing here holds state and nothing here decides anything: a renderer reads
-//! the app and writes rows. `draw` is the whole screen; the section modules are
-//! its pieces.
+//! `helpers` computes and never draws. `panels` draws the five places a cursor can be.
+//! `components` draws everything else — the frame, the bar, the cursor, the status bar, the
+//! overlays — and all of them fill the space they are handed. `draw` is the shell: it alone
+//! knows where those spaces are. No function here holds state.
 
-mod body;
-mod collection;
-mod consts;
+mod components;
 mod draw;
-mod files;
-mod frame;
-mod hints;
-mod history;
-mod outline;
-mod popover;
-mod prompt;
-mod rows;
-mod scroll;
-mod status;
-mod wrap;
+mod helpers;
+mod panels;
 
+pub use components::cursor::cursor_in;
 pub use draw::draw;
 // the bar's second row, for the tests that assert what a file kind offers
 #[cfg(test)]
-pub use hints::section_keys;
-pub use rows::cursor_in;
+pub use helpers::hints::section_keys;
 
 #[cfg(test)]
 mod tests;

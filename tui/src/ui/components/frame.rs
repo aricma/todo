@@ -1,18 +1,27 @@
 //! Frames: the rounded box a section lives in, and the titles on its border.
 
-use ratatui::layout::Alignment;
+use ratatui::layout::{Alignment, Rect};
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, BorderType, Padding};
 
-use super::consts::{ACCENT, PAD};
 use crate::state::App;
+use crate::ui::helpers::consts::{ACCENT, ASSIGNEE, PAD, TAG};
+
+/// A panel and the space inside it: the title on top, the counts under it.
+///
+/// The one call a panel makes before it decides what to put in the middle.
+pub fn framed(app: &App, focused: bool, title: &str, area: Rect) -> (Block<'static>, Rect) {
+    let block = panel(title, focused).title_bottom(footer(app, focused));
+    let inner = block.inner(area);
+    (block, inner)
+}
 
 /// A section's frame: a rounded border, the title in it, and one column of
 /// padding so text does not touch the border. Bright when the section has the
 /// cursor, dim otherwise.
 pub fn panel(title: &str, focused: bool) -> Block<'static> {
-    framed(title, focused, focused)
+    boxed(title, focused, focused)
 }
 
 /// A title for the right end of a frame's bottom border: the counts, the keys of a
@@ -24,7 +33,7 @@ pub fn bottom_right(text: impl Into<String>) -> Line<'static> {
 /// A field over the screen: bright, but without the dot — it has the focus by
 /// definition, so a mark saying so is noise.
 pub fn floating(title: &str) -> Block<'static> {
-    framed(title, true, false)
+    boxed(title, true, false)
 }
 
 /// A panel frame's style: the accent when the section has the cursor, dim otherwise.
@@ -38,7 +47,7 @@ pub fn border_style(focused: bool) -> Style {
 
 /// `mark` is the dot in front of the title that says where the cursor is. A colour
 /// alone is easy to miss on a screen of framed panels; the dot is not.
-fn framed(title: &str, focused: bool, mark: bool) -> Block<'static> {
+fn boxed(title: &str, focused: bool, mark: bool) -> Block<'static> {
     let title = if mark {
         format!(" ● {title} ")
     } else {
@@ -74,13 +83,13 @@ pub fn counts(app: &App, focused: bool) -> Line<'static> {
     if stats.tags > 0 {
         spans.push(Span::styled(
             format!("  #{}", stats.tags),
-            Style::default().fg(super::prompt::TAG),
+            Style::default().fg(TAG),
         ));
     }
     if stats.assignees > 0 {
         spans.push(Span::styled(
             format!("  @{}", stats.assignees),
-            Style::default().fg(super::prompt::ASSIGNEE),
+            Style::default().fg(ASSIGNEE),
         ));
     }
     spans.push(Span::styled(" ", base));
@@ -98,7 +107,7 @@ pub fn footer(app: &App, focused: bool) -> Line<'static> {
             Span::raw(" "),
             Span::styled(
                 message.text.clone(),
-                super::consts::message_style(message.tone),
+                crate::ui::helpers::consts::message_style(message.tone),
             ),
             Span::raw(" "),
         ])

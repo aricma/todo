@@ -1,15 +1,15 @@
 ---
-source: tui/src/ui/tests.rs
+source: tui/src/ui/tests/todos.rs
 expression: "masked(&app, &screen(&app).join(\"\\n\"))"
 ---
  ✅  lazytodo · …/<tree>/TODOs.md
-╭ [2] index ─────────────────╮  ╭ ● [0] todos ─────────────────────────────────╮
-│ # inbox                    │  │ 3 - [ ] (A) pay rent #home @sam              │
-│   ## later                 │  │ 4 - [x] ship it                              │
-│                            │  │                                              │
-│                            │  │                                              │
-│                            │  │                                              │
-│                            │  │                                              │
+╭ [2] index ─────────────────╮  ╭ ● [0] TODOs.md ──────────────────────────────╮
+│ # inbox                    │  │ 1 # inbox                                    │
+│   ## later                 │  │ 2                                            │
+│                            │  │ 3 - [ ] (A) pay rent #home @sam              │
+│                            │  │ 4 - [x] ship it                              │
+│                            │  │ 5                                            │
+│                            │  │ 6 ## later                                   │
 │                            │  │                                              │
 │                            │  │                                              │
 │                            │  │                                              │

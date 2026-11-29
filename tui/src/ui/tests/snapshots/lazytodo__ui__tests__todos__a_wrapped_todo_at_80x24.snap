@@ -1,9 +1,9 @@
 ---
-source: tui/src/ui/tests.rs
+source: tui/src/ui/tests/todos.rs
 expression: "masked(&app, &screen(&app).join(\"\\n\"))"
 ---
  ✅  lazytodo · …/<tree>/TODOs.md
-╭ [2] index ─────────────────╮  ╭ ● [0] todos ─────────────────────────────────╮
+╭ [2] index ─────────────────╮  ╭ ● [0] TODOs.md ──────────────────────────────╮
 │                            │  │ 1 - [ ] (A) @dave fix the worst bug of the   │
 │                            │  │         century before the release #bug      │
 │                            │  │         #infra                               │

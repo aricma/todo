@@ -1,4 +1,4 @@
-//! The files section: one row per candidate file, where it lives, and its numbers.
+//! The files panel: one row per candidate file, where it lives, and its numbers.
 
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
@@ -7,13 +7,13 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::{Paragraph, Widget, Wrap};
 use ratatui::Frame;
 
-use super::consts::MIN_LIST_ROWS;
-use super::consts::{message_prefix, message_style, WARNING};
-use super::frame::panel;
-use super::rows::offset_for;
 use crate::helpers::{as_u16, split_path};
 use crate::state::App;
 use crate::text;
+use crate::ui::components::frame::panel;
+use crate::ui::helpers::consts::MIN_LIST_ROWS;
+use crate::ui::helpers::consts::{message_prefix, message_style, ASSIGNEE, TAG, WARNING};
+use crate::ui::helpers::rows::offset_for;
 
 pub fn draw(frame: &mut Frame, app: &App, area: Rect, focused: bool) {
     let title = text::titled(1, text::FILES);
@@ -51,7 +51,7 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect, focused: bool) {
     let scroll: usize = heights.iter().take(first).sum();
     let total = rows.len();
     frame.render_widget(Paragraph::new(rows).scroll((as_u16(scroll), 0)), list);
-    super::scroll::bar(frame, area, list, focused, total, scroll);
+    crate::ui::components::scroll::bar(frame, area, list, focused, total, scroll);
     if let Some((notes, area)) = footer {
         frame.render_widget(notes, area);
     }
@@ -73,7 +73,7 @@ fn rows(app: &App, width: usize) -> Vec<Line<'static>> {
             crate::state::row::Row::Collection(collection) => collection_row(collection, width),
         };
         rows.push(if selected {
-            super::rows::banded(line, width)
+            crate::ui::helpers::rows::banded(line, width)
         } else {
             line
         });
@@ -88,8 +88,8 @@ fn rows(app: &App, width: usize) -> Vec<Line<'static>> {
 /// is done — the same shape as a file row, because it is the same question.
 fn collection_row(collection: &aricma_todo_lib::model::Collection, width: usize) -> Line<'static> {
     let colour = match collection.kind {
-        aricma_todo_lib::model::Kind::Tag => super::prompt::TAG,
-        aricma_todo_lib::model::Kind::Assignee => super::prompt::ASSIGNEE,
+        aricma_todo_lib::model::Kind::Tag => TAG,
+        aricma_todo_lib::model::Kind::Assignee => ASSIGNEE,
     };
     let line = Line::from(vec![
         Span::styled(
@@ -131,13 +131,13 @@ fn file_row(app: &App, index: usize, _width: usize) -> Line<'static> {
     if file.stats.tags > 0 {
         spans.push(Span::styled(
             format!("  #{}", file.stats.tags),
-            Style::default().fg(super::prompt::TAG),
+            Style::default().fg(TAG),
         ));
     }
     if file.stats.assignees > 0 {
         spans.push(Span::styled(
             format!("  @{}", file.stats.assignees),
-            Style::default().fg(super::prompt::ASSIGNEE),
+            Style::default().fg(ASSIGNEE),
         ));
     }
     // how many writes this session holds for the file: they are still undoable,

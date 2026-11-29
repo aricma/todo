@@ -265,7 +265,11 @@ fn tab_loops_the_sidebar_and_the_arrows_cross_to_the_view() {
     press(&mut app, KeyCode::Right);
     assert_eq!(app.pane, Pane::FileView);
     press(&mut app, KeyCode::Tab);
-    assert_eq!(app.pane, Pane::FileView, "tab does not move out of the view");
+    assert_eq!(
+        app.pane,
+        Pane::FileView,
+        "tab does not move out of the view"
+    );
     press(&mut app, KeyCode::BackTab);
     assert_eq!(app.pane, Pane::FileView, "nor backwards");
     assert_eq!(app.focus_target(true), None);

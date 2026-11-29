@@ -1,4 +1,4 @@
-//! The index: the document's headings, as a way to jump around it.
+//! The index panel: the document's headings, as a way to jump around it.
 
 use ratatui::layout::Rect;
 use ratatui::style::{Modifier, Style};
@@ -6,11 +6,12 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::Paragraph;
 use ratatui::Frame;
 
-use super::frame::panel;
-use super::{rows as row_helpers, wrap};
 use crate::helpers::as_u16;
 use crate::state::App;
 use crate::text;
+use crate::ui::components::frame::panel;
+use crate::ui::helpers::consts::MIN_WRAP;
+use crate::ui::helpers::{rows as row_helpers, wrap};
 
 pub fn draw(frame: &mut Frame, app: &App, area: Rect, focused: bool) {
     let title = text::titled(2, text::INDEX);
@@ -26,7 +27,7 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect, focused: bool) {
         let room = width.saturating_sub(pad.len());
         // a heading wraps under its own text: the hashes and the indent stay on the
         // first row, so the shape of the index is still readable
-        for (line, chunk) in wrap::lines(&heading.text, room.max(super::consts::MIN_WRAP))
+        for (line, chunk) in wrap::lines(&heading.text, room.max(MIN_WRAP))
             .into_iter()
             .enumerate()
         {
@@ -68,5 +69,5 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect, focused: bool) {
             .block(panel(&title, focused)),
         area,
     );
-    super::scroll::bar(frame, area, inner, focused, heights.iter().sum(), scroll);
+    crate::ui::components::scroll::bar(frame, area, inner, focused, heights.iter().sum(), scroll);
 }

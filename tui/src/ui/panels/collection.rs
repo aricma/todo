@@ -1,4 +1,4 @@
-//! The collection view: every todo that carries one tag or one person, gathered
+//! The collection panel: every todo that carries one tag or one person, gathered
 //! from the files they live in.
 //!
 //! It is a *view*, not a document: the heading at the top is rendered and never
@@ -13,11 +13,11 @@ use ratatui::widgets::Paragraph;
 use ratatui::Frame;
 use unicode_width::UnicodeWidthStr;
 
-use super::frame::{footer, panel};
-use super::rows;
-use super::rows::{cursor_at, offset_for};
 use crate::state::App;
 use crate::text;
+use crate::ui::components::frame::{footer, panel};
+use crate::ui::helpers::rows;
+use crate::ui::helpers::rows::{cursor_at, offset_for};
 
 /// The collection heading and the blank row under it.
 const HEADING_ROWS: usize = 2;
@@ -105,7 +105,7 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect, focused: bool) {
         area,
     );
 
-    super::scroll::bar(frame, area, inner, focused, heights.iter().sum(), scroll);
+    crate::ui::components::scroll::bar(frame, area, inner, focused, heights.iter().sum(), scroll);
 
     if let Some((x, y)) = cursor(app, inner, width, gutter, before_the_cursor, scroll) {
         frame.set_cursor_position((x, y));

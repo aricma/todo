@@ -6,9 +6,9 @@ use ratatui::widgets::Paragraph;
 use ratatui::Frame;
 use unicode_width::UnicodeWidthStr;
 
-use super::hints;
 use crate::state::App;
 use crate::text;
+use crate::ui::helpers::hints;
 
 pub fn draw(frame: &mut Frame, app: &App, area: Rect) {
     // the version stands in the lower right corner in the text's own colour — white on

@@ -1,14 +1,12 @@
-//! A body as styled spans, and the colours that mean what.
+//! A body as styled spans: which piece is a priority, a tag, an assignee, and which
+//! is just words.
 
 use aricma_todo_lib::doc::spans;
 use aricma_todo_lib::model::Segment;
-use ratatui::style::{Color, Modifier, Style};
+use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 
-/// Priority, tag and assignee colours. Deliberately few: a title is uncoloured.
-pub const PRIO: Color = Color::Yellow;
-pub const TAG: Color = Color::Cyan;
-pub const ASSIGNEE: Color = Color::Magenta;
+use crate::ui::helpers::consts::{ASSIGNEE, PRIO, TAG};
 
 /// The style for one recognised piece.
 pub fn style(segment: Segment) -> Style {
@@ -63,7 +61,8 @@ pub fn pieces(body: &str) -> Vec<(Span<'static>, Segment)> {
 mod tests {
     use aricma_todo_lib::model::Segment;
 
-    use super::{line, style, ASSIGNEE, PRIO, TAG};
+    use super::{line, style};
+    use crate::ui::helpers::consts::{ASSIGNEE, PRIO, TAG};
 
     #[test]
     fn recognised_pieces_get_their_colour_and_title_does_not() {

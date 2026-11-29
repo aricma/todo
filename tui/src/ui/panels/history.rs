@@ -1,4 +1,4 @@
-//! The history section: this file's writes, newest first, with the lines that
+//! The history panel: this file's writes, newest first, with the lines that
 //! tie a write to the write it undoes.
 
 use ratatui::layout::Rect;
@@ -6,13 +6,14 @@ use ratatui::style::{Modifier, Style};
 use ratatui::text::Line;
 use ratatui::Frame;
 
-use super::consts::message_style;
-use super::consts::MIN_WRAP;
-use super::wrap;
 use crate::helpers::{as_u16, truncate};
 use crate::state::message::Message;
 use crate::state::App;
 use crate::text;
+use crate::ui::helpers::consts::message_style;
+use crate::ui::helpers::consts::MIN_WRAP;
+use crate::ui::helpers::rows::offset_for;
+use crate::ui::helpers::wrap;
 use unicode_width::UnicodeWidthStr;
 
 /// One lane of the graph: a dependency is a line running down the sidebar from
@@ -37,7 +38,9 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect, focused: bool) {
         || text::titled(3, text::HISTORY),
         |_| text::history_of(&app.display(&app.current().path)),
     );
-    let width = super::frame::panel(&title, focused).inner(area).width as usize;
+    let width = crate::ui::components::frame::panel(&title, focused)
+        .inner(area)
+        .width as usize;
     let mut rows = Vec::with_capacity(shown.len());
     // how many rows each entry takes, so a wrapped label can be scrolled to
     let mut heights = Vec::with_capacity(shown.len());
@@ -81,7 +84,7 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect, focused: bool) {
         for (line, chunk) in chunks.into_iter().enumerate() {
             let prefix = if line == 0 { lead.clone() } else { pad.clone() };
             rows.push(if here {
-                super::rows::banded_after(
+                crate::ui::helpers::rows::banded_after(
                     Line::from(ratatui::text::Span::styled(prefix, style)),
                     &chunk,
                     width,
@@ -102,17 +105,17 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect, focused: bool) {
     }
     // the cursor can land on a wrapped entry near the bottom, so the panel follows
     // it: one row per line, so the offset is counted in rows
-    let inner = super::frame::panel(&title, focused).inner(area);
+    let inner = crate::ui::components::frame::panel(&title, focused).inner(area);
     let height = inner.height as usize;
-    let (line, skip) = super::rows::offset_for(&heights, Some(app.history_idx), height);
+    let (line, skip) = offset_for(&heights, Some(app.history_idx), height);
     let scroll: usize = heights.iter().take(line).sum::<usize>() + skip;
     frame.render_widget(
         ratatui::widgets::Paragraph::new(rows)
             .scroll((as_u16(scroll), 0))
-            .block(super::frame::panel(&title, focused)),
+            .block(crate::ui::components::frame::panel(&title, focused)),
         area,
     );
-    super::scroll::bar(frame, area, inner, focused, heights.iter().sum(), scroll);
+    crate::ui::components::scroll::bar(frame, area, inner, focused, heights.iter().sum(), scroll);
 }
 
 /// A hint in the row's own gutter, so it reads as a note on that row.

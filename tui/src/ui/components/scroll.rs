@@ -9,7 +9,7 @@ use crate::helpers::as_u16;
 /// The frame's colour, undimmed: a dim bar on a dim border is invisible.
 fn bar_style(focused: bool) -> Style {
     if focused {
-        super::frame::border_style(true)
+        crate::ui::components::frame::border_style(true)
     } else {
         Style::default().add_modifier(Modifier::BOLD)
     }
@@ -22,7 +22,9 @@ pub fn thumb(track: usize, total: usize, view: usize, scroll: usize) -> Option<(
         return None;
     }
     let furthest = total - view;
-    let len = (track * view).div_ceil(total).clamp(1, track.saturating_sub(1).max(1));
+    let len = (track * view)
+        .div_ceil(total)
+        .clamp(1, track.saturating_sub(1).max(1));
     let travel = track - len;
     let scroll = scroll.min(furthest);
     let top = if scroll == 0 || travel == 0 {
@@ -41,14 +43,7 @@ pub fn thumb(track: usize, total: usize, view: usize, scroll: usize) -> Option<(
 /// The bar on `panel`'s right border, over `rows` — the track is those rows' height and the
 /// numbers are rows (RFC-026, RFC-028). Draw it after the panel, or the block paints over the
 /// thumb.
-pub fn bar(
-    frame: &mut Frame,
-    panel: Rect,
-    rows: Rect,
-    focused: bool,
-    total: usize,
-    scroll: usize,
-) {
+pub fn bar(frame: &mut Frame, panel: Rect, rows: Rect, focused: bool, total: usize, scroll: usize) {
     let track = Rect {
         x: panel.right().saturating_sub(1),
         width: 1,
@@ -103,7 +98,11 @@ mod tests {
     fn one_hidden_row_still_leaves_the_bar_room_to_move() {
         // six rows in a five-row panel: one hidden row must still leave travel
         assert_eq!(thumb(5, 6, 5, 0), Some((0, 4)));
-        assert_eq!(thumb(5, 6, 5, 1), Some((1, 4)), "it moves on the first hidden row");
+        assert_eq!(
+            thumb(5, 6, 5, 1),
+            Some((1, 4)),
+            "it moves on the first hidden row"
+        );
     }
 
     #[test]

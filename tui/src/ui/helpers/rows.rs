@@ -5,13 +5,12 @@ use aricma_todo_lib::model::{Segment, Task};
 use ratatui::layout::Rect;
 use ratatui::style::Style;
 use ratatui::text::{Line, Span};
-use ratatui::Frame;
 use unicode_width::UnicodeWidthStr;
 
-use super::consts::{SCROLL_MARGIN_DEN, SCROLL_MARGIN_NUM};
-use super::prompt;
-use super::wrap;
 use crate::helpers::as_u16;
+use crate::ui::helpers::consts::{self, ASSIGNEE, SCROLL_MARGIN_DEN, SCROLL_MARGIN_NUM, TAG};
+use crate::ui::helpers::spans;
+use crate::ui::helpers::wrap;
 /// Where the viewport starts: a document line, and how many of its first rows to
 /// skip.
 ///
@@ -57,12 +56,12 @@ pub fn banded(line: Line<'static>, width: usize) -> Line<'static> {
     let mut spans: Vec<ratatui::text::Span<'static>> = line
         .spans
         .into_iter()
-        .map(|span| ratatui::text::Span::styled(span.content, super::consts::selection()))
+        .map(|span| ratatui::text::Span::styled(span.content, consts::selection()))
         .collect();
     if used < width {
         spans.push(ratatui::text::Span::styled(
             " ".repeat(width - used),
-            super::consts::selection(),
+            crate::ui::helpers::consts::selection(),
         ));
     }
     ratatui::text::Line::from(spans)
@@ -131,12 +130,12 @@ pub fn line_rows(lead: &str, body: &str, selected: bool, width: usize) -> Vec<Li
             let mut spans = vec![Span::styled(
                 prefix,
                 if selected {
-                    super::consts::selection()
+                    crate::ui::helpers::consts::selection()
                 } else {
                     Style::default()
                 },
             )];
-            spans.extend(styled(prompt::pieces(&chunk), selected));
+            spans.extend(styled(spans::pieces(&chunk), selected));
             let line = Line::from(spans);
             if selected {
                 pad_with_band(line, width)
@@ -180,9 +179,9 @@ pub fn styled(pieces: Vec<(Span<'static>, Segment)>, selected: bool) -> Vec<Span
         .map(|(mut span, role)| {
             if selected {
                 span.style = match role {
-                    Segment::Tag => super::consts::selection_name(super::prompt::TAG),
-                    Segment::Assignee => super::consts::selection_name(super::prompt::ASSIGNEE),
-                    Segment::Title | Segment::Prio => super::consts::selection(),
+                    Segment::Tag => consts::selection_name(TAG),
+                    Segment::Assignee => consts::selection_name(ASSIGNEE),
+                    Segment::Title | Segment::Prio => crate::ui::helpers::consts::selection(),
                 };
             }
             span
@@ -197,19 +196,10 @@ pub fn pad_with_band(line: Line<'static>, width: usize) -> Line<'static> {
     if used < width {
         line.spans.push(Span::styled(
             " ".repeat(width - used),
-            super::consts::selection(),
+            crate::ui::helpers::consts::selection(),
         ));
     }
     line
-}
-
-/// Put the terminal cursor inside a field: `lead` columns in from the left of
-/// `inner`, then as far as the text typed in front of the cursor is wide. Clamped
-/// so it never escapes the frame it belongs to.
-pub fn cursor_in(frame: &mut Frame, inner: Rect, before_the_cursor: &str, lead: u16) {
-    let column = as_u16(UnicodeWidthStr::width(before_the_cursor));
-    let x = inner.x.saturating_add(lead).saturating_add(column);
-    frame.set_cursor_position((x.min(inner.right().saturating_sub(1)), inner.y));
 }
 
 /// Where the terminal cursor belongs inside an edited, wrapped todo.
@@ -231,4 +221,76 @@ pub fn cursor_at(
         x.min(inner.right().saturating_sub(1)),
         y.min(inner.bottom().saturating_sub(1)),
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::offset_for;
+
+    #[test]
+    fn the_top_third_is_a_margin_that_does_not_scroll() {
+        let heights = vec![1; 60];
+        // 24 rows, a margin of 7: the selection walks down the panel until row 7
+        for selected in 0..=7 {
+            assert_eq!(
+                offset_for(&heights, Some(selected), 24),
+                (0, 0),
+                "{selected}"
+            );
+        }
+        // past it the viewport follows and the selection stays on row 7
+        for selected in 8..40 {
+            assert_eq!(
+                offset_for(&heights, Some(selected), 24),
+                (selected - 7, 0),
+                "{selected}"
+            );
+        }
+        assert_eq!(offset_for(&heights, None, 24), (0, 0));
+        assert_eq!(offset_for(&heights, Some(5), 0), (0, 0));
+    }
+
+    #[test]
+    fn a_wrapped_neighbour_does_not_move_the_selection() {
+        // row heights: two one-row lines, a three-row todo, then the rest
+        let heights = [1, 1, 3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1];
+        let height = 10;
+        let margin = height * 3 / 10;
+        // the checkmark row is the margin for everything below it, no matter how
+        // tall the line above was — until the document clamps at its last page
+        let total: usize = heights.iter().sum();
+        let furthest = total - height;
+        for selected in 0..heights.len() {
+            let (line, skip) = offset_for(&heights, Some(selected), height);
+            let rendered_before: usize = heights[..line].iter().sum::<usize>() + skip;
+            let preceding: usize = heights[..selected].iter().sum();
+            let expected = preceding - preceding.saturating_sub(margin).min(furthest);
+            assert_eq!(preceding - rendered_before, expected, "selected {selected}");
+        }
+    }
+
+    #[test]
+    fn the_end_clamps_and_the_selection_walks_into_the_bottom() {
+        let heights = vec![1; 60];
+        // the last page is shown whole: no empty rows, and the selection ends up
+        // on the last one
+        assert_eq!(offset_for(&heights, Some(59), 24), (36, 0));
+        assert_eq!(
+            offset_for(&heights, Some(58), 24),
+            (36, 0),
+            "still the last page"
+        );
+        // far from the end the margin still wins
+        assert_eq!(offset_for(&heights, Some(40), 24), (33, 0));
+        // near it the clamp takes over and the selection walks down the panel
+        assert_eq!(offset_for(&heights, Some(50), 24), (36, 0));
+    }
+
+    #[test]
+    fn a_wrapped_todo_taller_than_the_panel_starts_at_itself() {
+        // a 3-row todo in a 2-row panel: no margin to spend, so it starts on it
+        assert_eq!(offset_for(&[1, 1, 3, 1], Some(2), 2), (2, 0));
+        // and when it does fit with its neighbours, the top is the answer
+        assert_eq!(offset_for(&[1, 3, 1, 1], Some(1), 4), (0, 0));
+    }
 }

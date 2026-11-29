@@ -7,14 +7,15 @@ use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::Paragraph;
 
-use super::consts::{
-    COLUMN_GAP, FILES_WEIGHT, HEADER_ROWS, SIDEBAR_PERCENT, SIDE_WEIGHT, STATUS_ROWS, TODOS_WEIGHT,
-    VIEW_PERCENT,
-};
-use super::{body, collection, files, history, outline, popover, status};
 use crate::helpers::{shorten, shown_path, truncate};
 use crate::state::{App, Pane};
 use crate::text;
+use crate::ui::components::{popover, status};
+use crate::ui::helpers::consts::{
+    COLUMN_GAP, FILES_WEIGHT, HEADER_ROWS, SIDEBAR_PERCENT, SIDE_WEIGHT, STATUS_ROWS, TODOS_WEIGHT,
+    VIEW_PERCENT,
+};
+use crate::ui::panels::{collection, files, history, index, todos};
 use unicode_width::UnicodeWidthStr;
 
 /// The whole screen: what this is and where it is, the sections, one status line.
@@ -43,7 +44,7 @@ pub fn draw(frame: &mut Frame, app: &App) {
     if app.viewing().is_some() {
         collection::draw(frame, app, view, app.pane == Pane::CollectionView);
     } else {
-        body::draw(frame, app, view);
+        todos::draw(frame, app, view);
     }
     status::draw(frame, app, status);
     popover::draw(frame, app);
@@ -84,7 +85,7 @@ fn header_line(frame: &mut Frame, app: &App, area: Rect) {
     if let Some(text) = success {
         let right = Paragraph::new(Line::from(Span::styled(
             format!("{text}{}", " ".repeat(MARGIN)),
-            super::consts::message_style(crate::state::message::Tone::Success),
+            crate::ui::helpers::consts::message_style(crate::state::message::Tone::Success),
         )))
         .alignment(Alignment::Right);
         frame.render_widget(right, area);
@@ -117,7 +118,7 @@ fn stack(frame: &mut Frame, app: &App, area: Rect, panes: &[Pane]) {
         let focused = app.pane == *pane;
         match pane {
             Pane::Files => files::draw(frame, app, *area, focused),
-            Pane::Outline => outline::draw(frame, app, *area, focused),
+            Pane::Outline => index::draw(frame, app, *area, focused),
             Pane::FileView | Pane::CollectionView => {}
             Pane::History => history::draw(frame, app, *area, focused),
         }

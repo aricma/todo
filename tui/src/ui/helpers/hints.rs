@@ -1,7 +1,6 @@
-//! The two rows of the status bar: the keys every panel shares, then the keys of
-//! whatever has the keyboard right now.
+//! The keymap, and the words for it: what the bar offers, what the keys page lists,
+//! and nothing drawn — the table is data, and the bar and the keys page ask it for rows.
 
-use super::consts::SHORT_PATH;
 use crate::helpers::shorten;
 use crate::state::action::Pane;
 use crate::state::confirm::Confirm;
@@ -9,6 +8,7 @@ use crate::state::prompt::Mode;
 use crate::state::row::Row;
 use crate::state::App;
 use crate::text;
+use crate::ui::helpers::consts::SHORT_PATH;
 
 /// What a modal adds, since a modal owns the keyboard while it is open. `None`
 /// when no modal is open and the panel's own keys are the answer.

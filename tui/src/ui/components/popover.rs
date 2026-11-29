@@ -1,4 +1,5 @@
-//! The search popover: a query line and the todos it found, over the screen.
+//! Whatever is up over the screen: the search and its hits, the question before a
+//! delete, a conflict, and the keys page — each one dimming what is under it.
 
 use ratatui::layout::{Constraint, Layout, Rect};
 use ratatui::style::{Modifier, Style};
@@ -6,21 +7,18 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::{Clear, Paragraph, Wrap};
 use ratatui::Frame;
 
-use super::consts::{message_prefix, message_style};
-use super::consts::{
+use crate::ui::cursor_in;
+use crate::ui::helpers::consts::{message_prefix, message_style};
+use crate::ui::helpers::consts::{
     ADD_MAX_WIDTH, KEYS_COLUMN_GAP, KEYS_MAX_WIDTH, KEYS_PAD_COLS, KEYS_PAD_ROWS, MIN_WRAP, PAD,
     POPOVER_BORDER_ROWS, POPOVER_HALF, POPOVER_MIN_WIDTH, POPOVER_THIRD, SEARCH_HEIGHT_DEN,
     SEARCH_HEIGHT_NUM, SEARCH_MIN_HEIGHT, SEARCH_MIN_WIDTH, SEARCH_WIDTH_DEN, SEARCH_WIDTH_NUM,
     TEXT_ROWS,
 };
-use super::cursor_in;
 
 /// The rule under the typed text, and the rows it takes.
 const RULE: &str = "─";
 const RULE_ROWS: u16 = 1;
-use super::frame::{bottom_right, floating};
-use super::hints::Where;
-use super::{hints, prompt, rows, wrap};
 use crate::helpers::as_u16;
 use crate::state::action::Pane;
 use crate::state::confirm::Confirm;
@@ -29,6 +27,10 @@ use crate::state::message;
 use crate::state::prompt::{Mode, Prompt};
 use crate::state::App;
 use crate::text;
+use crate::ui::components::frame::{bottom_right, floating};
+use crate::ui::helpers::hints::Where;
+use crate::ui::helpers::spans;
+use crate::ui::helpers::{hints, rows, wrap};
 
 /// How wide and tall the popover wants to be, inside the screen it is given.
 ///
@@ -161,7 +163,7 @@ fn draw_confirm(frame: &mut Frame, app: &App) {
     let room = usize::from(width.saturating_sub(2 * PAD + 2)).max(MIN_WRAP);
     let rows: Vec<Line<'static>> = wrap::lines(&what, room)
         .into_iter()
-        .map(|chunk| prompt::line(&chunk))
+        .map(|chunk| spans::line(&chunk))
         .collect();
     let height = as_u16(rows.len()).saturating_add(POPOVER_BORDER_ROWS);
     let area = Rect {
@@ -395,7 +397,7 @@ pub fn draw_create(frame: &mut Frame, app: &App) {
         ));
         if create.selected == Some(index) {
             // marked with the arrows: typing on takes it
-            line = super::rows::banded(line, inner.width as usize);
+            line = crate::ui::helpers::rows::banded(line, inner.width as usize);
         }
         rows.push(line);
     }
@@ -464,7 +466,7 @@ pub fn draw_add(frame: &mut Frame, app: &App) {
     let inner = block.inner(area);
     let rows: Vec<Line<'static>> = wrap::lines(prompt.text(), inner.width as usize)
         .into_iter()
-        .map(|chunk| prompt::line(&chunk))
+        .map(|chunk| spans::line(&chunk))
         .collect();
     let mut rows = rows;
     if let Some(message) = panel {
@@ -478,7 +480,7 @@ pub fn draw_add(frame: &mut Frame, app: &App) {
     // the cursor follows the text into the second and third row: a field that wraps
     // and then keeps its cursor on the first line looks broken
     let before: String = prompt.text().chars().take(prompt.cursor()).collect();
-    let (x, y) = super::rows::cursor_at(inner, 0, &before, inner.width as usize, 0);
+    let (x, y) = crate::ui::helpers::rows::cursor_at(inner, 0, &before, inner.width as usize, 0);
     frame.set_cursor_position((x, y));
 }
 
@@ -515,10 +517,10 @@ fn rows(app: &App, inner: Rect) -> Vec<Line<'static>> {
             Span::raw(format!("{}:{}  ", app.display(&hit.path), hit.line + 1)),
             Span::raw(marker),
         ];
-        spans.extend(prompt::line(&hit.body).spans);
+        spans.extend(spans::line(&hit.body).spans);
         let mut line = Line::from(spans);
         if index == app.search.selected {
-            line = super::rows::banded(line, inner.width as usize);
+            line = crate::ui::helpers::rows::banded(line, inner.width as usize);
         } else {
             line = line.style(Style::default().add_modifier(Modifier::DIM));
         }
@@ -529,6 +531,6 @@ fn rows(app: &App, inner: Rect) -> Vec<Line<'static>> {
 
 fn query_line(query: &Prompt) -> Line<'static> {
     let mut spans = vec![Span::raw("> ")];
-    spans.extend(prompt::line(query.text()).spans);
+    spans.extend(spans::line(query.text()).spans);
     Line::from(spans)
 }
