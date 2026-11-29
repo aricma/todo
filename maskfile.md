@@ -39,6 +39,22 @@ cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace --all-targets
 ```
 
+### perf
+
+> How long the screen takes, on a tree the size of a kernel.
+
+Clones `torvalds/linux` into `tmp/` (depth 1, skipped when it is already there) and
+runs the ignored measurements: the first frame against its one-millisecond budget, the
+whole tree, and the scan on its own.
+
+```sh
+LINUX="$MASKFILE_DIR/tmp/linux"
+if [ ! -d "$LINUX" ]; then
+    git clone --depth=1 --single-branch --quiet https://github.com/torvalds/linux "$LINUX" || exit 1
+fi
+cd "$MASKFILE_DIR/tui" && cargo test --release --bin lazytodo -- --ignored --nocapture --test-threads=1
+```
+
 ## build
 
 > Build `aricma-todo` and `lazytodo` into tmp/bin. `mask build lazytodo` or
@@ -107,5 +123,5 @@ exec "$MASKFILE_DIR/tmp/bin/lazytodo" ${file:+"$file"}
 ```sh
 set --
 [ "${fix:-}" = "true" ] && set -- "$@" -f
-$MASK format "$@" && $MASK lint && $MASK test && $MASK build && $MASK use
+$MASK format "$@" && $MASK lint && $MASK test && $MASK test perf && $MASK build && $MASK use
 ```
