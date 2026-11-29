@@ -40,6 +40,13 @@ impl App {
         if self.ready() {
             self.auto = false;
         }
+        // A popover owns the keyboard. It covers the panels, so a key that reached one
+        // of them would look like the popover answering it — a `shift+↑` that jumped the
+        // file list while a query was open reads as a search that jumped. Only the
+        // mode's own keys are heard, plus the ones that work in every mode.
+        if self.mode != Mode::Normal {
+            return self.modal_key(key);
+        }
         // the screen is drawn before the tree is read: until a file is open there is
         // nothing for a key to act on. Quitting still works, and so does the keys page
         if !self.ready()
@@ -98,6 +105,40 @@ impl App {
             }
             // every other modified key is the key it is: a terminal reports
             // `shift+tab` as a modifier on the same key
+        }
+        self.press(key.code)
+    }
+
+    /// A press while a popover is up: the popover's own keys and the ones that work in
+    /// every mode. Nothing else is passed down to the panels it covers, including the
+    /// modified arrows, which are panel keys everywhere else (RFC-009).
+    fn modal_key(&mut self, key: KeyEvent) -> Option<Action> {
+        // quitting, and the search's own two control keys: the only chords a popover
+        // knows, and quitting answers in every mode including a text field
+        if key
+            .modifiers
+            .intersects(KeyModifiers::CONTROL | KeyModifiers::SUPER)
+        {
+            return match key.code {
+                KeyCode::Char('c') => Some(Action::Quit),
+                KeyCode::Char('f') => {
+                    // it is already up, or something else is: one popover at a time
+                    self.open_search();
+                    None
+                }
+                KeyCode::Char('u') => {
+                    self.clear_search();
+                    None
+                }
+                _ => None,
+            };
+        }
+        // `shift` on a letter is how a capital arrives, and a capital is a letter the
+        // field takes. Every other modifier is a panel key that has no meaning here.
+        let capital =
+            key.modifiers.contains(KeyModifiers::SHIFT) && matches!(key.code, KeyCode::Char(_));
+        if !key.modifiers.is_empty() && !capital {
+            return None;
         }
         self.press(key.code)
     }

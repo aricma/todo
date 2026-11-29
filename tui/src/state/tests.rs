@@ -2190,3 +2190,149 @@ fn a_comment_todo_can_be_priced_and_deleted() {
     let action = press(&mut app, KeyCode::Char('Y'));
     assert_eq!(save_text(action), "let x = 1;\n");
 }
+
+/// Everything about the panels a key could change: where every cursor is, what is
+/// focused, what is open on the right, and the document itself.
+fn below(app: &crate::state::App) -> String {
+    format!(
+        "{:?} row={} file={} task={} outline={} history={} all={} roomy={} one={} items={} \
+         collection={:?} shown={:?} doc={:?}",
+        app.pane,
+        app.row_idx,
+        app.file_idx,
+        app.task_idx,
+        app.outline_idx,
+        app.history_idx,
+        app.show_all,
+        app.roomy,
+        app.history_one_line,
+        app.items.len(),
+        app.collection.as_ref().map(ToString::to_string),
+        app.shown_file(),
+        app.doc.render(),
+    )
+}
+
+/// A popover owns the keyboard: a key that is not one of its own changes nothing on the
+/// panels it covers. They are still drawn under it, so a key that leaked would look like
+/// the popover answering — a `g` that jumped the file list while a query was open reads
+/// as a search that jumped.
+#[test]
+fn a_popover_owns_every_key_the_panels_below_would_answer() {
+    // the keys the panels answer when no popover is up, and both spellings of the
+    // modified arrows — the keys `on_key` reads before the mode is even consulted
+    use KeyModifiers as M;
+    let keys = [
+        (KeyCode::Char('g'), M::NONE),
+        (KeyCode::Char('G'), M::NONE),
+        (KeyCode::Char('x'), M::NONE),
+        (KeyCode::Char('d'), M::NONE),
+        (KeyCode::Char('n'), M::NONE),
+        (KeyCode::Char('e'), M::NONE),
+        (KeyCode::Char('h'), M::NONE),
+        (KeyCode::Char('t'), M::NONE),
+        (KeyCode::Char('c'), M::NONE),
+        (KeyCode::Char('q'), M::NONE),
+        (KeyCode::Char('K'), M::NONE),
+        (KeyCode::Char('J'), M::NONE),
+        (KeyCode::Char('A'), M::NONE),
+        (KeyCode::Char('D'), M::NONE),
+        (KeyCode::Char(' '), M::NONE),
+        (KeyCode::Char('0'), M::NONE),
+        (KeyCode::Char('1'), M::NONE),
+        (KeyCode::Char('3'), M::NONE),
+        (KeyCode::Tab, M::NONE),
+        (KeyCode::BackTab, M::SHIFT),
+        (KeyCode::Up, M::SHIFT),
+        (KeyCode::Down, M::SHIFT),
+        (KeyCode::Up, M::CONTROL),
+        (KeyCode::Down, M::CONTROL),
+        (KeyCode::Up, M::ALT),
+        (KeyCode::Down, M::ALT),
+        (KeyCode::Left, M::ALT),
+        (KeyCode::Char('g'), M::ALT),
+    ];
+    let mut leaks = Vec::new();
+    for (code, modifiers) in keys {
+        let (_tmp, mut app) = app(&[
+            (
+                "a/TODOs.md",
+                "# inbox\n\n- [ ] (A) pay rent #home\n- [ ] second\n",
+            ),
+            ("b/TASKS.md", "- [ ] third\n"),
+        ]);
+        // one write, so the history has a row for `h` and `d` to be about
+        app.pane = Pane::FileView;
+        press(&mut app, KeyCode::Char('x'));
+        app.pane = Pane::Files;
+        app.row_idx = 1;
+        press(&mut app, KeyCode::Char('f'));
+        assert_eq!(app.mode, Mode::Searching, "the popover is open");
+
+        let before = below(&app);
+        press_with(&mut app, code, modifiers);
+        if app.mode != Mode::Searching {
+            leaks.push(format!("{code:?}+{modifiers:?} closed the popover"));
+        } else if below(&app) != before {
+            leaks.push(format!("{code:?}+{modifiers:?}"));
+        }
+    }
+    assert!(
+        leaks.is_empty(),
+        "these keys reached the panels under the popover: {leaks:#?}"
+    );
+}
+
+/// The same boundary in every popover, not just the search: a modified arrow is a panel
+/// key — first row, move the todo, next section — and while a popover is up it is not a
+/// key at all. `ctrl+↓` under a field used to move the todo the field was opened on.
+#[test]
+fn every_popover_owns_the_modified_arrows() {
+    use KeyModifiers as M;
+    let keys = [
+        (KeyCode::Up, M::SHIFT),
+        (KeyCode::Down, M::SHIFT),
+        (KeyCode::Down, M::CONTROL),
+        (KeyCode::Up, M::ALT),
+        (KeyCode::Down, M::ALT),
+    ];
+    // each mode, and the presses that open it
+    let modes: [(&str, &[KeyCode], Pane); 6] = [
+        ("a new todo's field", &[KeyCode::Char('n')], Pane::FileView),
+        ("the search", &[KeyCode::Char('f')], Pane::Files),
+        ("the keys page", &[KeyCode::Char('?')], Pane::FileView),
+        ("a delete question", &[KeyCode::Char('d')], Pane::FileView),
+        ("an edit row", &[KeyCode::Char('e')], Pane::FileView),
+        ("a new file's field", &[KeyCode::Char('n')], Pane::Files),
+    ];
+    let mut leaks = Vec::new();
+    for (what, opening, pane) in modes {
+        for (code, modifiers) in keys {
+            let (_tmp, mut app) = app(&[(
+                "TODOs.md",
+                "# inbox\n\n- [ ] (A) pay rent #home\n- [ ] second\n",
+            )]);
+            app.pane = pane;
+            if pane == Pane::FileView {
+                app.task_idx = 1;
+            }
+            for key in opening {
+                press(&mut app, *key);
+            }
+            let mode = app.mode.clone();
+            assert_ne!(mode, Mode::Normal, "{what} did not open");
+
+            let before = below(&app);
+            press_with(&mut app, code, modifiers);
+            if app.mode != mode {
+                leaks.push(format!("{what}: {code:?}+{modifiers:?} closed it"));
+            } else if below(&app) != before {
+                leaks.push(format!("{what}: {code:?}+{modifiers:?}"));
+            }
+        }
+    }
+    assert!(
+        leaks.is_empty(),
+        "these keys reached the panels under a popover: {leaks:#?}"
+    );
+}

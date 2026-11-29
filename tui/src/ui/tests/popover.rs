@@ -42,6 +42,15 @@ fn a_modal_dims_everything_behind_it() {
             .contains(Modifier::DIM),
         "the field's own border stays bright"
     );
+
+    // the search dims the panels too: it is the popover a person types in most, and the
+    // dimmed screen is how the screen says nothing under it is listening
+    let (_second, mut other) = crate::testing::app(&[("TODOs.md", "- [ ] a\n")]);
+    press(&mut other, ratatui::crossterm::event::KeyCode::Char('f'));
+    assert!(
+        cell(&other).modifier.contains(Modifier::DIM),
+        "the search has the keyboard, so the screen behind it is quiet"
+    );
 }
 
 #[test]
