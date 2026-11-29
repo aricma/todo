@@ -248,9 +248,7 @@ fn column_width(column: &[Line<'static>]) -> u16 {
 fn help_columns(app: &App) -> [Vec<Line<'static>>; 3] {
     // the panel the cursor is in says so, the way the panels themselves do
     let mark = |pane: Pane| {
-        let here = app.pane == pane
-            || (pane == Pane::Todos && app.pane == Pane::View)
-            || (pane == Pane::Collection && app.pane == Pane::Collection);
+        let here = app.pane == pane;
         if here {
             "● "
         } else {
@@ -263,7 +261,7 @@ fn help_columns(app: &App) -> [Vec<Line<'static>>; 3] {
     // is listed: the note says what is missing, which is shorter than the eight rows
     // that would say the same thing
     let mut collection = group(
-        &format!("{}{}", mark(Pane::Collection), text::COLLECTION),
+        &format!("{}{}", mark(Pane::CollectionView), text::COLLECTION),
         &hints::alone(Where::COLLECTION),
     );
     for note in text::COLLECTION_KEYS_NOTE {
@@ -288,7 +286,7 @@ fn help_columns(app: &App) -> [Vec<Line<'static>>; 3] {
             column(Pane::History),
         ]
         .concat(),
-        [column(Pane::Todos), collection].concat(),
+        [column(Pane::FileView), collection].concat(),
     ];
     for column in &mut columns {
         column.pop();
@@ -302,8 +300,8 @@ fn bindings(pane: Pane) -> Vec<&'static hints::Binding> {
     let panes = match pane {
         Pane::Files => vec![Where::FILES, Where::FILE_ROW],
         Pane::Outline => vec![Where::OUTLINE],
-        Pane::View | Pane::Todos => vec![Where::TODO],
-        Pane::Collection => vec![Where::COLLECTION],
+        Pane::FileView => vec![Where::TODO],
+        Pane::CollectionView => vec![Where::COLLECTION],
         Pane::History => vec![Where::HISTORY],
     };
     additions(&panes)

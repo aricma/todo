@@ -18,7 +18,6 @@ mod prompt;
 mod rows;
 mod scroll;
 mod status;
-mod todos;
 mod wrap;
 
 pub use draw::draw;

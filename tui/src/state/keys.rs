@@ -371,7 +371,7 @@ impl App {
             // `enter` takes you to what the row is about: a todo in a collection is
             // a line in a file, and this is how you get to that file with the cursor
             // on it. It is the promise `enter` already makes in the search popover
-            KeyCode::Enter if self.pane == Pane::Collection => {
+            KeyCode::Enter if self.pane == Pane::CollectionView => {
                 if let Some(item) = self.items.get(self.task_idx).cloned() {
                     if let Err(error) = self.jump_to(&item.path, item.line) {
                         self.set_warning(error.to_string());
@@ -408,10 +408,10 @@ impl App {
                         None
                     }
                 }
-                Pane::View | Pane::Todos => self.ask_add(),
+                Pane::FileView => self.ask_add(),
                 Pane::Outline => self.ask_heading(),
                 // a collection is a view of files: a new todo has no file to go in
-                Pane::Collection | Pane::History => None,
+                Pane::CollectionView | Pane::History => None,
             },
             // `f` finds: a plain letter, because the terminals that matter keep
             // `cmd+f` for their own search and a key nobody can press is not a key
@@ -499,11 +499,10 @@ impl App {
             '1' => Pane::Files,
             '2' => Pane::Outline,
             '3' => Pane::History,
-            // `0` is the right-hand column: the todos panel in a single-file session,
-            // a collection while one is open, the file view otherwise
-            _ if self.single => Pane::Todos,
-            _ if self.viewing().is_some() => Pane::Collection,
-            _ => Pane::View,
+            // `0` is the right-hand column: a collection while one is open, the
+            // file view otherwise
+            _ if self.viewing().is_some() => Pane::CollectionView,
+            _ => Pane::FileView,
         };
         if self.drawn(pane) {
             self.pane = pane;
@@ -523,7 +522,7 @@ impl App {
                 self.outline_idx = shift(self.outline_idx, delta, self.headings().len());
                 self.jump_from_outline();
             }
-            Pane::View | Pane::Todos | Pane::Collection => {
+            Pane::FileView | Pane::CollectionView => {
                 self.todo(delta);
             }
             Pane::History => {
@@ -599,7 +598,7 @@ impl App {
                 self.outline_idx = if last { count.saturating_sub(1) } else { 0 };
                 self.jump_from_outline();
             }
-            Pane::View | Pane::Todos | Pane::Collection => {
+            Pane::FileView | Pane::CollectionView => {
                 let count = if self.collection.is_some() {
                     self.items.len()
                 } else {
@@ -621,10 +620,10 @@ impl App {
 
     /// `x`: check a todo, or uncheck a history entry.
     ///
-    /// Checking belongs to the panel that shows the todo: the file view (or the
-    /// todos list of a single-file session) and nowhere else. In the files and
-    /// outline sections `x` does nothing, so a key pressed while picking a file
-    /// can never change a todo.
+    /// Checking belongs to the panel that shows the todo: the file view, or a
+    /// collection's todos panel, and nowhere else. In the files and outline sections
+    /// `x` does nothing, so a key pressed while picking a file can never change a
+    /// todo.
     fn toggle(&mut self) -> Option<Action> {
         // a comment has no checkbox to flip, and its only "done" is being deleted —
         // or copied into a todo file to be tracked there
@@ -634,7 +633,7 @@ impl App {
         }
         match self.pane {
             Pane::History => self.toggle_entry(),
-            Pane::View | Pane::Todos | Pane::Collection => {
+            Pane::FileView | Pane::CollectionView => {
                 let task = self.current_task()?;
                 let inverse = self.doc.check(task.line)?;
                 let after = self.task_at(task.line)?;
@@ -712,7 +711,7 @@ impl App {
                     (path.display().to_string(), shown)
                 }
             }
-            Pane::View | Pane::Todos | Pane::Collection => {
+            Pane::FileView | Pane::CollectionView => {
                 let task = self.current_task()?;
                 // the label is the line, which is what the person recognises; the
                 // clipboard gets the document
@@ -757,7 +756,7 @@ impl App {
             }
             return action;
         }
-        if !matches!(self.pane, Pane::View | Pane::Todos) || self.comment() {
+        if self.pane != Pane::FileView || self.comment() {
             self.set_warning(text::PASTE_NOT_HERE);
             return None;
         }
@@ -854,7 +853,7 @@ impl App {
     fn ask_delete(&mut self) -> Option<Action> {
         match self.pane {
             Pane::History => self.forget_entry(),
-            Pane::View | Pane::Todos | Pane::Collection => {
+            Pane::FileView | Pane::CollectionView => {
                 if self.current_task().is_some() {
                     self.mode = Mode::Confirming(Confirm::Todo);
                 }

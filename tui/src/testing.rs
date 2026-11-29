@@ -35,8 +35,14 @@ pub fn app(sources: &[(&str, &str)]) -> (tempfile::TempDir, App) {
 /// An app opened on a single file rather than a folder: no file list, no file
 /// pane.
 pub fn single(source: &str) -> (tempfile::TempDir, App) {
+    single_named("TODOs.md", source)
+}
+
+/// The same, on a file with a name of its own: a `.rs` opens as a comment todo
+/// file, which is the other kind of single-file session.
+pub fn single_named(name: &str, source: &str) -> (tempfile::TempDir, App) {
     let scratch = tempfile::tempdir().unwrap();
-    let path = scratch.path().join("TODOs.md");
+    let path = scratch.path().join(name);
     fs::write(&path, source).unwrap();
     let app = App::open(&path).unwrap();
     (scratch, app)

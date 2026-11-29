@@ -157,6 +157,7 @@ impl App {
         }
         let path_of_entry = &scan.entries[index].path;
         let baseline = store::load(path_of_entry)?;
+        let comment = scan.entries[index].source == Source::Comment;
         let collections = collections::list(&scan.entries);
         let rows = Self::rows_for(&scan.entries, &collections);
         // the cursor starts on the open file, not on the first row
@@ -178,9 +179,16 @@ impl App {
             single,
             show_all: widened,
             // where `←` goes back to: the sidebar, which in a single-file session is
-            // the index and the history
-            last_sidebar: if single { Pane::Outline } else { Pane::Files },
-            pane: if single { Pane::Todos } else { Pane::Files },
+            // the index and the history — or the history alone when the file is not
+            // markdown and has no headings to index
+            last_sidebar: if !single {
+                Pane::Files
+            } else if comment {
+                Pane::History
+            } else {
+                Pane::Outline
+            },
+            pane: if single { Pane::FileView } else { Pane::Files },
             baseline,
             history: Vec::new(),
             mode: Mode::Normal,
@@ -301,8 +309,10 @@ impl App {
         // a collection is not a document: it has no headings of its own, and the
         // outline on screen would be the *open file's* — scrolling it would move
         // the collection's cursor through some other file's sections. So it goes
-        // away while one is being read, and comes back with the file
-        if self.collection.is_none() {
+        // away while one is being read, and comes back with the file. A code file
+        // has no headings either, and no way to make one, so the index is not there
+        // for it at all
+        if self.collection.is_none() && !self.comment() {
             // always otherwise: an empty outline is where a heading gets made
             sections.push(Pane::Outline);
         }
@@ -313,13 +323,12 @@ impl App {
     /// Whether a panel is on screen at all.
     ///
     /// The sidebar's sections are `sections()`; the right-hand column is not a section
-    /// — it is the todos panel in a single-file session, a collection while one is open,
-    /// the file view otherwise — so a key that jumps by number asks this, not the list.
+    /// — it is the file view, or a collection while one is open — so a key that jumps
+    /// by number asks this, not the list.
     pub fn drawn(&self, pane: Pane) -> bool {
         match pane {
-            Pane::View => !self.single && self.collection.is_none(),
-            Pane::Collection => self.viewing().is_some(),
-            Pane::Todos => self.single,
+            Pane::FileView => self.collection.is_none(),
+            Pane::CollectionView => self.viewing().is_some(),
             _ => self.sections().contains(&pane),
         }
     }
@@ -351,7 +360,7 @@ impl App {
             self.last_sidebar = Pane::Files;
             // it is loaded by the preview; `→` only hands it the keyboard
             self.preview_row()?;
-            self.pane = Pane::Collection;
+            self.pane = Pane::CollectionView;
             return Ok(());
         }
         // the outline hands its heading's todo to whichever panel is on the right, so
@@ -360,17 +369,13 @@ impl App {
             self.jump_from_outline();
         }
         self.last_sidebar = self.pane;
-        // a single-file session's right-hand panel is the todos of the one file; a
-        // folder session's is the file view (RFC-001)
-        self.pane = if self.single { Pane::Todos } else { Pane::View };
+        self.pane = Pane::FileView;
         Ok(())
     }
 
-    /// Whether the cursor is in the right-hand panel: the file view, a collection, or
-    /// the todos panel of a single-file session.
+    /// Whether the cursor is in the right-hand panel: the file view, or a collection.
     pub fn crossing(&self) -> bool {
-        matches!(self.pane, Pane::View | Pane::Collection)
-            || (self.single && self.pane == Pane::Todos)
+        matches!(self.pane, Pane::FileView | Pane::CollectionView)
     }
 
     /// Cross back out of the right-hand panel.
@@ -421,7 +426,7 @@ impl App {
     /// `None` means "nowhere": the file view is not part of the sidebar, so from
     /// there `tab` does nothing and `←` is the way out.
     pub fn focus_target(&self, forward: bool) -> Option<Pane> {
-        if self.pane == Pane::View {
+        if self.pane == Pane::FileView {
             return None;
         }
         let sections = self.sections();
@@ -697,7 +702,7 @@ impl App {
             .position(|task| task.line == line)
             .unwrap_or(0);
         self.sync_outline();
-        self.pane = if self.single { Pane::Todos } else { Pane::View };
+        self.pane = Pane::FileView;
         Ok(())
     }
 

@@ -61,7 +61,7 @@ impl Where {
     /// neither made nor deleted
     pub const FILE_ROW: Self = Self(1 << 1);
     pub const OUTLINE: Self = Self(1 << 2);
-    /// a panel showing the open file's todos: the view and the todos list
+    /// a panel showing the open file's todos: the view, or a collection's list
     pub const TODO: Self = Self(1 << 3);
     /// the todos a collection gathered, which live in other files
     pub const COLLECTION: Self = Self(1 << 4);
@@ -261,8 +261,8 @@ fn here(app: &App) -> Where {
     let mut here = match app.pane {
         Pane::Files => Where::FILES,
         Pane::Outline => Where::OUTLINE,
-        Pane::View | Pane::Todos => Where::TODO,
-        Pane::Collection => Where::COLLECTION,
+        Pane::FileView => Where::TODO,
+        Pane::CollectionView => Where::COLLECTION,
         Pane::History => Where::HISTORY,
     };
     if app.pane == Pane::Files && app.selected_file().is_some() {
@@ -270,7 +270,7 @@ fn here(app: &App) -> Where {
     }
     // the kind of file decides what can be done to its todos, and it is the open
     // file that is being edited — a collection's rows open their own files
-    if matches!(app.pane, Pane::View | Pane::Todos | Pane::Collection) && app.comment() {
+    if matches!(app.pane, Pane::FileView | Pane::CollectionView) && app.comment() {
         here = here.or(Where::COMMENT);
     }
     here
@@ -281,8 +281,8 @@ fn something(app: &App) -> bool {
     match app.pane {
         Pane::Files => app.selected_row().is_some(),
         Pane::Outline => app.outline_idx < app.headings().len(),
-        Pane::View | Pane::Todos => app.current_task().is_some(),
-        Pane::Collection => app.task_idx < app.items.len(),
+        Pane::FileView => app.current_task().is_some(),
+        Pane::CollectionView => app.task_idx < app.items.len(),
         Pane::History => app.history_idx < app.file_history().len(),
     }
 }
@@ -311,9 +311,6 @@ fn nav(app: &App, binding: &Binding) -> Option<String> {
         "←" if app.crossing() => format!("← {}", app.last_sidebar.name()),
         // what the arrow would put you in — a file, or the collection the cursor is
         // on — rather than the word "view"
-        // in a single-file session the right-hand panel is the todos of the one file,
-        // so the arrow names the panel rather than a file or a collection
-        "→" if !app.crossing() && app.single => format!("→ {}", text::TODOS),
         "→" if !app.crossing() => {
             let what = match app.selected_row().and_then(Row::collection) {
                 Some(collection) => collection.to_string(),
@@ -410,11 +407,11 @@ mod tests {
 
         // the collection panel is for reading todos: the scan's switch belongs to
         // the panel that lists the files
-        app.pane = Pane::Collection;
+        app.pane = Pane::CollectionView;
         assert!(!super::section_keys(&app).join(" · ").contains("hide"));
 
         // and in a panel about one document there is no hint at all
-        app.pane = Pane::View;
+        app.pane = Pane::FileView;
         let elsewhere = super::section_keys(&app).join(" · ");
         assert!(!elsewhere.contains("hide"), "{elsewhere}");
     }
@@ -451,7 +448,7 @@ mod tests {
         assert!(line.contains("tab history"), "{line}");
         assert!(line.contains("shift+tab files"), "{line}");
 
-        app.pane = Pane::View;
+        app.pane = Pane::FileView;
         let line = super::general_keys(&app);
         assert!(line.contains("← files"), "{line}");
         assert!(!line.contains("→ "), "{line}");
@@ -491,13 +488,7 @@ mod tests {
     #[test]
     fn navigation_and_quit_are_not_repeated_per_section() {
         let (_tmp, mut app) = crate::testing::app(&[("TODOs.md", "- [ ] a\n")]);
-        for pane in [
-            Pane::Files,
-            Pane::Outline,
-            Pane::View,
-            Pane::Todos,
-            Pane::History,
-        ] {
+        for pane in [Pane::Files, Pane::Outline, Pane::FileView, Pane::History] {
             app.pane = pane;
             let hints = super::section_keys(&app);
             assert!(
@@ -518,7 +509,7 @@ mod tests {
         assert_eq!(super::section_keys(&app), ["↑/↓ nav", "h unhide"]);
 
         // one check, and there is something to undo
-        app.pane = Pane::Todos;
+        app.pane = Pane::FileView;
         let _ = app.press(ratatui::crossterm::event::KeyCode::Char('x'));
         app.pane = Pane::History;
         let hints = super::section_keys(&app);
@@ -537,14 +528,14 @@ mod tests {
         // a file that no longer holds a todo: the panels that edit todos have nothing
         // to edit, so the bar says only what still works
         let (_tmp, mut app) = crate::testing::app(&[("TODOs.md", "# empty\n\n- [ ] gone\n")]);
-        app.pane = Pane::View;
+        app.pane = Pane::FileView;
         let _ = app.press(ratatui::crossterm::event::KeyCode::Char('d'));
         let _ = app.press(ratatui::crossterm::event::KeyCode::Char('Y'));
         let hints = super::section_keys(&app);
         assert_eq!(hints, ["↑/↓ nav", "n add", "c copy"], "{hints:?}");
 
         // a collection's `enter` is about the row the cursor is on, and there is none
-        app.pane = Pane::Collection;
+        app.pane = Pane::CollectionView;
         assert!(super::section_keys(&app)
             .iter()
             .all(|hint| !hint.contains("enter")));

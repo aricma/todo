@@ -11,7 +11,7 @@ use super::consts::{
     COLUMN_GAP, FILES_WEIGHT, HEADER_ROWS, SIDEBAR_PERCENT, SIDE_WEIGHT, STATUS_ROWS, TODOS_WEIGHT,
     VIEW_PERCENT,
 };
-use super::{body, collection, files, history, outline, popover, status, todos};
+use super::{body, collection, files, history, outline, popover, status};
 use crate::helpers::{shorten, shown_path, truncate};
 use crate::state::{App, Pane};
 use crate::text;
@@ -37,13 +37,11 @@ pub fn draw(frame: &mut Frame, app: &App) {
     .areas(panes);
     // The same window either way: the sections down the left column, one panel on the
     // right. A single-file session only loses the files panel — there is one file, so
-    // there is nothing to choose between — and the right-hand panel is the todos of that
-    // file instead of a file view of it.
+    // there is nothing to choose between — and the right-hand panel is the same file
+    // view it would be in a folder session, prose and context included.
     stack(frame, app, sidebar, &app.sections());
-    if app.single {
-        todos::draw(frame, app, view, app.pane == Pane::Todos);
-    } else if app.viewing().is_some() {
-        collection::draw(frame, app, view, app.pane == Pane::Collection);
+    if app.viewing().is_some() {
+        collection::draw(frame, app, view, app.pane == Pane::CollectionView);
     } else {
         body::draw(frame, app, view);
     }
@@ -99,7 +97,7 @@ fn weight(pane: Pane) -> u32 {
     match pane {
         Pane::Files => FILES_WEIGHT,
         // the collection is the whole right-hand side, like the file view
-        Pane::Todos | Pane::View | Pane::Collection => TODOS_WEIGHT,
+        Pane::FileView | Pane::CollectionView => TODOS_WEIGHT,
         Pane::Outline | Pane::History => SIDE_WEIGHT,
     }
 }
@@ -120,8 +118,7 @@ fn stack(frame: &mut Frame, app: &App, area: Rect, panes: &[Pane]) {
         match pane {
             Pane::Files => files::draw(frame, app, *area, focused),
             Pane::Outline => outline::draw(frame, app, *area, focused),
-            Pane::View | Pane::Collection => {}
-            Pane::Todos => todos::draw(frame, app, *area, focused),
+            Pane::FileView | Pane::CollectionView => {}
             Pane::History => history::draw(frame, app, *area, focused),
         }
     }

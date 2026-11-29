@@ -8,7 +8,8 @@ use ratatui::style::Modifier;
 
 use crate::state::prompt::{Mode, Prompt};
 use crate::testing::{
-    app, press, press_with, row, screen, screen_at, single, terminal, type_text, HEIGHT, WIDTH,
+    app, press, press_with, row, screen, screen_at, single, single_named, terminal, type_text,
+    HEIGHT, WIDTH,
 };
 
 fn texts(app: &crate::state::App) -> String {
@@ -91,7 +92,7 @@ fn the_file_view_numbers_every_line_prose_included() {
             .position(|line| line.contains(needle))
             .unwrap_or_else(|| panic!("{needle} is on screen"))
     };
-    // the same number the todos panel and the editor use, so a line found in one is
+    // the same number the editor uses, so a line found in one is
     // the line found in the other; prose and headings are numbered with the todos
     assert!(
         lines[at("just some prose")].contains("3 just some prose"),
@@ -183,7 +184,7 @@ fn numbers_style(app: &crate::state::App) -> ratatui::style::Style {
 fn the_numbers_on_a_border_brighten_with_it() {
     let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] a\n")]);
     // the panel has the cursor: its numbers are the border's own colour
-    app.pane = crate::state::action::Pane::View;
+    app.pane = crate::state::action::Pane::FileView;
     let focused = numbers_style(&app);
     assert_eq!(
         focused.fg,
@@ -250,10 +251,12 @@ fn the_outline_shows_headings_and_no_todos() {
     assert!(text.contains("index"), "{text}");
     assert!(text.contains("inbox"), "{text}");
     assert!(text.contains("later"), "{text}");
+    // the index panel's own rows, from its title to its bottom border: the todo is in
+    // the file view on the right, which is where it belongs
     let outline_rows: Vec<&str> = text
         .lines()
         .skip_while(|line| !line.contains("index"))
-        .take_while(|line| !line.contains("todos"))
+        .take_while(|line| !line.starts_with('╰'))
         .collect();
     assert!(
         !outline_rows
@@ -314,27 +317,22 @@ fn a_folder_shows_the_file_pane_titled_with_the_path() {
 }
 
 #[test]
-fn a_single_file_hides_the_list_and_the_file_view() {
+fn a_single_file_shows_the_file_itself_and_no_file_list() {
     let (_tmp, app) = single("# a heading\n- [ ] one\n");
     let lines = screen(&app);
     assert!(
         !lines.iter().any(|line| line.contains("files")),
         "no file list"
     );
-    // no panel is titled with the file, which is how the file view announces
-    // itself; the heading still appears, in the outline
+    // the right-hand panel is the file view in both layouts, titled with the file
     assert!(
-        !lines
+        lines
             .iter()
             .any(|line| line.starts_with('╭') && line.contains("TODOs.md")),
-        "no raw file view:\n{}",
+        "the file view:\n{}",
         lines.join("\n")
     );
-    assert!(
-        lines.iter().any(|line| line.contains("todos")),
-        "the todos list is the main section:\n{}",
-        lines.join("\n")
-    );
+    assert!(row(&app, "one").is_some(), "the file's own text is shown");
 }
 
 #[test]
@@ -363,7 +361,7 @@ fn todo_rows_show_marker_and_coloured_body() {
 #[test]
 fn editing_happens_on_the_todo_row_not_in_the_status_line() {
     let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] (A) pay rent #home @sam\n")]);
-    app.pane = crate::state::action::Pane::Todos;
+    app.pane = crate::state::action::Pane::FileView;
     app.press(ratatui::crossterm::event::KeyCode::Char('e'));
     for character in "now".chars() {
         app.press(ratatui::crossterm::event::KeyCode::Char(character));
@@ -563,7 +561,7 @@ fn the_active_panel_says_so_with_a_dot_and_not_only_a_colour() {
 #[test]
 fn the_row_a_new_todo_waits_in_is_the_one_that_has_the_cursor() {
     let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] a\n")]);
-    app.pane = crate::state::action::Pane::View;
+    app.pane = crate::state::action::Pane::FileView;
     press(&mut app, ratatui::crossterm::event::KeyCode::Char('n'));
     let lines = screen(&app);
     let at = lines
@@ -601,7 +599,7 @@ fn a_modal_dims_everything_behind_it() {
         "the screen is at full brightness"
     );
 
-    app.pane = crate::state::action::Pane::View;
+    app.pane = crate::state::action::Pane::FileView;
     press(&mut app, ratatui::crossterm::event::KeyCode::Char('n'));
     assert!(
         cell(&app).modifier.contains(Modifier::DIM),
@@ -734,7 +732,7 @@ fn a_long_history_entry_wraps_under_its_own_label_when_it_is_told_to() {
         "TODOs.md",
         "- [ ] a todo with a title long enough to need two rows in this narrow sidebar\n",
     )]);
-    app.pane = crate::state::action::Pane::View;
+    app.pane = crate::state::action::Pane::FileView;
     press(&mut app, ratatui::crossterm::event::KeyCode::Char('x'));
     app.pane = crate::state::action::Pane::History;
     // `h` wraps: the panel is one line per entry by default
@@ -767,7 +765,7 @@ fn a_wrapped_history_entry_keeps_its_lane_running() {
         "TODOs.md",
         "- [ ] a todo with a title long enough to need two rows in this narrow sidebar\n",
     )]);
-    app.pane = crate::state::action::Pane::View;
+    app.pane = crate::state::action::Pane::FileView;
     // two writes to the same line: the second one depends on the first, so a lane
     // runs from the newer entry down to the older one
     press(&mut app, ratatui::crossterm::event::KeyCode::Char('x'));
@@ -839,7 +837,7 @@ fn the_files_read_like_a_file_viewer_and_the_pointer_follows() {
 #[test]
 fn a_fields_keys_are_on_the_bottom_border_esc_first_and_on_the_right() {
     let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] a\n")]);
-    app.pane = crate::state::action::Pane::View;
+    app.pane = crate::state::action::Pane::FileView;
     press(&mut app, ratatui::crossterm::event::KeyCode::Char('n'));
     let lines = screen(&app);
     let border = lines
@@ -976,7 +974,7 @@ fn the_selected_task_scrolls_into_view() {
         let _ = writeln!(source, "- [ ] task number {index}");
     }
     let (_tmp, mut app) = app(&[("TODOs.md", &source)]);
-    app.pane = crate::state::action::Pane::Todos;
+    app.pane = crate::state::action::Pane::FileView;
     app.task_idx = 39;
     let lines = screen_at(&app, WIDTH, HEIGHT);
     assert!(
@@ -1340,7 +1338,7 @@ fn a_file_with_no_tasks_renders() {
 #[test]
 fn a_tag_is_coloured_before_the_word_ends() {
     let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] a\n")]);
-    app.pane = crate::state::action::Pane::View;
+    app.pane = crate::state::action::Pane::FileView;
     press(&mut app, ratatui::crossterm::event::KeyCode::Char('n'));
     // typed character by character, and still in the middle of the tag
     type_text(&mut app, "ship #inf");
@@ -1361,7 +1359,7 @@ fn a_tag_is_coloured_before_the_word_ends() {
 #[test]
 fn the_prompt_colours_what_the_parser_sees() {
     let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] a\n")]);
-    app.pane = crate::state::action::Pane::Todos;
+    app.pane = crate::state::action::Pane::FileView;
     app.mode = Mode::Adding(Prompt::new("ship #x @y"));
     let terminal = terminal(&app, WIDTH, HEIGHT);
     let buffer = terminal.backend().buffer();
@@ -1383,7 +1381,7 @@ fn the_prompt_colours_what_the_parser_sees() {
 #[test]
 fn history_rows_are_dots_that_hollow_when_reverted() {
     let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] a\n")]);
-    app.pane = crate::state::action::Pane::Todos;
+    app.pane = crate::state::action::Pane::FileView;
     app.press(ratatui::crossterm::event::KeyCode::Char('x'));
     assert!(texts(&app).contains("● check todo · a"), "{}", texts(&app));
 
@@ -1396,7 +1394,7 @@ fn history_rows_are_dots_that_hollow_when_reverted() {
 #[test]
 fn a_dependency_line_runs_past_the_writes_between_it() {
     let (_tmp, mut app) = app(&[("TODOs.md", "# h\n\n- [ ] a\n- [ ] b\n")]);
-    app.pane = crate::state::action::Pane::View;
+    app.pane = crate::state::action::Pane::FileView;
     app.press(ratatui::crossterm::event::KeyCode::Char('x'));
     app.press(ratatui::crossterm::event::KeyCode::Down);
     app.press(ratatui::crossterm::event::KeyCode::Char('x'));
@@ -1414,7 +1412,7 @@ fn a_dependency_line_runs_past_the_writes_between_it() {
 #[test]
 fn the_graph_runs_a_line_from_each_write_down_to_the_one_it_undoes() {
     let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] (A) write the README\n")]);
-    app.pane = crate::state::action::Pane::View;
+    app.pane = crate::state::action::Pane::FileView;
     for key in ['x', 'B', 'x', 'B'] {
         app.press(ratatui::crossterm::event::KeyCode::Char(key));
     }
@@ -1454,7 +1452,7 @@ fn the_graph_runs_a_line_from_each_write_down_to_the_one_it_undoes() {
 #[test]
 fn a_row_that_cannot_be_toggled_says_why_under_itself() {
     let (_tmp, mut app) = app(&[("TODOs.md", "# h\n\n- [ ] a\n")]);
-    app.pane = crate::state::action::Pane::View;
+    app.pane = crate::state::action::Pane::FileView;
     for _ in 0..2 {
         app.press(ratatui::crossterm::event::KeyCode::Char('x'));
     }
@@ -1483,7 +1481,7 @@ fn a_row_that_cannot_be_toggled_says_why_under_itself() {
 #[test]
 fn a_write_and_the_undo_of_it_are_drawn_as_a_pair() {
     let (_tmp, mut app) = app(&[("TODOs.md", "# h\n\n- [ ] a\n")]);
-    app.pane = crate::state::action::Pane::View;
+    app.pane = crate::state::action::Pane::FileView;
     app.press(ratatui::crossterm::event::KeyCode::Char('x'));
     app.press(ratatui::crossterm::event::KeyCode::Char('x'));
 
@@ -1520,7 +1518,7 @@ fn only_a_file_with_history_shows_an_h() {
 
     // one check in `a`, and only that file says so
     app.file_idx = 0;
-    app.pane = crate::state::action::Pane::View;
+    app.pane = crate::state::action::Pane::FileView;
     press(&mut app, ratatui::crossterm::event::KeyCode::Char('x'));
     app.pane = crate::state::action::Pane::Files;
     let rows = files_panel(&app);
@@ -1547,7 +1545,7 @@ fn only_a_file_with_history_shows_an_h() {
 
     // a second write in the same file counts up
     app.file_idx = 1;
-    app.pane = crate::state::action::Pane::View;
+    app.pane = crate::state::action::Pane::FileView;
     press(&mut app, ratatui::crossterm::event::KeyCode::Char('x'));
     app.pane = crate::state::action::Pane::Files;
     let rows = files_panel(&app);
@@ -1657,7 +1655,7 @@ fn the_new_file_field_shows_the_whole_path_and_only_the_middle_is_typed() {
 #[test]
 fn the_conflict_question_is_a_modal_with_two_ways_out() {
     let (_tmp, mut app) = app(&[("web/TODOs.md", "- [ ] a\n")]);
-    app.pane = crate::state::action::Pane::View;
+    app.pane = crate::state::action::Pane::FileView;
     press(&mut app, ratatui::crossterm::event::KeyCode::Char('x'));
     app.conflict();
     let lines = screen(&app);
@@ -1678,7 +1676,7 @@ fn the_conflict_question_is_a_modal_with_two_ways_out() {
 #[test]
 fn the_delete_question_is_a_modal_and_the_bar_keeps_its_two_rows() {
     let (_tmp, mut app) = app(&[("TODOs.md", "# inbox\n\n- [ ] pay rent #home\n")]);
-    app.pane = crate::state::action::Pane::View;
+    app.pane = crate::state::action::Pane::FileView;
     press(&mut app, ratatui::crossterm::event::KeyCode::Char('d'));
     let lines = screen(&app);
     let text = lines.join("\n");
@@ -1900,7 +1898,7 @@ fn a_search_result_jumps_to_its_todo_and_its_heading() {
     assert!(!app.modal(), "and the popover closes");
     assert_eq!(
         app.pane,
-        crate::state::action::Pane::View,
+        crate::state::action::Pane::FileView,
         "with the todo in front"
     );
 }
@@ -1947,7 +1945,7 @@ fn the_whole_screen_at_80x24() {
         ),
         ("b/TASKS.md", "- [ ] (B) another #one\n"),
     ]);
-    app.pane = crate::state::action::Pane::Todos;
+    app.pane = crate::state::action::Pane::FileView;
     app.press(ratatui::crossterm::event::KeyCode::Char('x'));
     // one check, then undo it from the history: the screen shows a hollow dot and a
     // band on the row the cursor is on
@@ -1994,7 +1992,7 @@ fn a_single_file_at_80x24() {
 #[test]
 fn the_cursor_follows_the_text_into_the_next_row_of_the_field() {
     let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] a\n")]);
-    app.pane = crate::state::action::Pane::View;
+    app.pane = crate::state::action::Pane::FileView;
     press(&mut app, ratatui::crossterm::event::KeyCode::Char('n'));
     let cursor_of = |app: &crate::state::App| {
         let mut terminal = terminal(app, WIDTH, HEIGHT);
@@ -2030,7 +2028,7 @@ fn a_history_entry_is_one_line_with_an_ellipsis_until_h_wraps_it() {
         "TODOs.md",
         "- [ ] a todo with a title long enough to need two rows in this narrow sidebar\n",
     )]);
-    app.pane = crate::state::action::Pane::View;
+    app.pane = crate::state::action::Pane::FileView;
     press(&mut app, ratatui::crossterm::event::KeyCode::Char('x'));
     app.pane = crate::state::action::Pane::History;
 
@@ -2063,23 +2061,37 @@ fn a_single_file_names_the_panel_both_arrows_cross_to() {
     let (_tmp, mut app) = single("# h\n\n- [ ] a\n");
     press(&mut app, ratatui::crossterm::event::KeyCode::Char('2'));
     let bar = texts(&app);
-    // the arrow names where it goes: there is no file to name, so it names the panel
-    assert!(bar.contains("→ todos"), "{bar}");
+    // the arrow names where it goes: the file this session is on, as in a folder one
+    assert!(bar.contains("→ TODOs.md"), "{bar}");
 
     press(&mut app, ratatui::crossterm::event::KeyCode::Right);
     let bar = texts(&app);
     assert!(bar.contains("← index"), "{bar}");
-    assert!(!bar.contains("→ todos"), "{bar}");
+    assert!(!bar.contains("→ TODOs.md"), "{bar}");
 }
 
 #[test]
-fn a_single_file_scrolls_its_todos_like_every_other_panel() {
+fn a_single_file_on_a_code_file_shows_the_lines_around_the_note() {
+    let source = "fn f1() {}\nfn f2() {}\n    // TODO: back off before retry\nfn f4() {}\nfn f5() {}\nfn f6() {}\nfn f7() {}\n";
+    let (_tmp, app) = single_named("retry.rs", source);
+    let text = texts(&app);
+    // the file itself, not a list of its notes: the line above the note, the three
+    // below it, and one `…` for the rest (RFC-018)
+    assert!(text.contains("[0] retry.rs"), "{text}");
+    assert!(text.contains("fn f2() {}"), "the line above: {text}");
+    assert!(text.contains("fn f6() {}"), "the third line below: {text}");
+    assert!(text.contains('…'), "the rest is folded: {text}");
+    assert!(!text.contains("fn f7() {}"), "and not shown: {text}");
+}
+
+#[test]
+fn a_single_file_scrolls_its_file_like_every_other_panel() {
     let mut source = String::from("# many\n\n");
     for n in 1..=30 {
         let _ = writeln!(source, "- [ ] todo {n}");
     }
     let (_tmp, mut app) = single(&source);
-    assert_eq!(app.pane, crate::state::action::Pane::Todos);
+    assert_eq!(app.pane, crate::state::action::Pane::FileView);
     // the list is longer than the panel: the last todo is not on screen yet
     assert!(!texts(&app).contains("todo 30"), "{}", texts(&app));
 
@@ -2148,7 +2160,7 @@ fn the_views_bar_reaches_the_bottom_when_the_document_does() {
         .map(|n| format!("- [ ] todo {n} is long enough to wrap onto a second row\n"))
         .collect();
     let (_tmp, mut app) = app(&[("TODOs.md", &source)]);
-    app.pane = crate::state::action::Pane::View;
+    app.pane = crate::state::action::Pane::FileView;
     press(&mut app, ratatui::crossterm::event::KeyCode::Char('G'));
 
     let terminal = terminal(&app, WIDTH, HEIGHT);
@@ -2194,7 +2206,7 @@ fn no_panel_lets_its_band_paint_over_the_thumb() {
         press(&mut app, ratatui::crossterm::event::KeyCode::Down);
     }
     press(&mut app, ratatui::crossterm::event::KeyCode::Right);
-    assert_eq!(app.pane, crate::state::action::Pane::View);
+    assert_eq!(app.pane, crate::state::action::Pane::FileView);
 
     let terminal = terminal(&app, WIDTH, HEIGHT);
     let buffer = terminal.backend().buffer();
@@ -2265,7 +2277,7 @@ fn a_heading_band_starts_after_its_hashes() {
 #[test]
 fn the_history_band_is_on_the_label_and_not_on_the_dot() {
     let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] a\n")]);
-    app.pane = crate::state::action::Pane::View;
+    app.pane = crate::state::action::Pane::FileView;
     press(&mut app, ratatui::crossterm::event::KeyCode::Char('x'));
     app.pane = crate::state::action::Pane::History;
 
@@ -2450,7 +2462,7 @@ fn a_code_file_shows_a_line_above_a_todo_and_three_below() {
     source.push_str("fn below9() {}\n");
     source.push_str("fn below10() {}\n");
     let (_tmp, mut app) = app(&[("src/a.rs", &source)]);
-    app.pane = crate::state::action::Pane::View;
+    app.pane = crate::state::action::Pane::FileView;
     let text = screen(&app).join("\n");
     // the todo, the line it was written after, and the three it asks for
     assert!(text.contains("// TODO: wire it up"), "{text}");
@@ -2471,7 +2483,7 @@ fn a_single_line_outside_a_window_is_shown_and_two_are_folded() {
     // line stays. Two lines is a row saved, so they go behind the fold.
     let source = "// TODO: first\nfn a() {}\nfn b() {}\nfn c() {}\nfn d() {}\n";
     let (_tmp, mut one) = app(&[("src/a.rs", source)]);
-    one.pane = crate::state::action::Pane::View;
+    one.pane = crate::state::action::Pane::FileView;
     let text = screen(&one).join("\n");
     // the window is the todo and the three lines under it; `d` is the one left over
     assert!(text.contains("fn d"), "{text}");
@@ -2484,7 +2496,7 @@ fn a_single_line_outside_a_window_is_shown_and_two_are_folded() {
 
     let longer = "// TODO: first\nfn a() {}\nfn b() {}\nfn c() {}\nfn d() {}\nfn e() {}\n";
     let (_tmp, mut two) = app(&[("src/b.rs", longer)]);
-    two.pane = crate::state::action::Pane::View;
+    two.pane = crate::state::action::Pane::FileView;
     let text = screen(&two).join("\n");
     assert!(!text.contains("fn e"), "two lines are a row saved:\n{text}");
     assert!(body(&two).matches('…').count() >= 1, "no fold in:\n{text}");
@@ -2499,7 +2511,7 @@ fn a_file_does_not_open_on_the_code_before_its_first_todo() {
     }
     source.push_str("// TODO: wire it up\nfn below() {}\n");
     let (_tmp, mut app) = app(&[("src/a.rs", &source)]);
-    app.pane = crate::state::action::Pane::View;
+    app.pane = crate::state::action::Pane::FileView;
     let text = screen(&app).join("\n");
     assert!(text.contains("fn above10"), "{text}");
     assert!(!text.contains("fn above1("), "{text}");

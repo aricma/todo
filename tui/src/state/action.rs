@@ -10,12 +10,10 @@ pub enum Pane {
     Outline,
     /// The file's own text, on the right. Only the sideways arrows reach it;
     /// `Tab` never does.
-    View,
-    /// The todos list, which only a single-file session shows.
-    Todos,
+    FileView,
     /// The todos of one tag or person, gathered from every file they are in. Its
     /// keys are the ones that make sense for a todo with no file of its own.
-    Collection,
+    CollectionView,
     History,
 }
 
@@ -31,9 +29,8 @@ impl Pane {
         match self {
             Self::Files => text::FILES,
             Self::Outline => text::INDEX,
-            Self::View => text::VIEW,
-            Self::Todos => text::TODOS,
-            Self::Collection => text::COLLECTION,
+            Self::FileView => text::FILE_VIEW,
+            Self::CollectionView => text::COLLECTION,
             Self::History => text::HISTORY,
         }
     }

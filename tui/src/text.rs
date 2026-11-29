@@ -29,7 +29,7 @@ pub fn titled(number: u8, name: &str) -> String {
     format!("[{number}] {name}")
 }
 pub const COLLECTION: &str = "collection";
-pub const VIEW: &str = "view";
+pub const FILE_VIEW: &str = "file view";
 pub const GENERAL: &str = "general";
 /// The keys a field takes: a modal rather than a panel, but it is still a place the
 /// keyboard can be, and the page has to say what works there.

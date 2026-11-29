@@ -17,14 +17,14 @@ use crate::state::App;
 use crate::text;
 
 pub fn draw(frame: &mut Frame, app: &App, area: Rect) {
-    let focused = app.pane == crate::state::action::Pane::View;
+    let focused = app.pane == crate::state::action::Pane::FileView;
     let title = text::titled(0, &app.display(&app.current().path));
     let block = panel(&title, focused).title_bottom(footer(app, focused));
     let inner = block.inner(area);
     let height = inner.height as usize;
     // the number column: the digits of the last line, and a space after it. The
     // whole document is numbered, prose included, so a todo seen here is the same
-    // number it has in the editor and in the todos panel
+    // number it has in the editor and in a collection's todos panel
     let gutter = gutter(app.doc.lines().len());
     let width = (inner.width as usize).saturating_sub(gutter);
 
