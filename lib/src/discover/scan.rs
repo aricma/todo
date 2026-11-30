@@ -103,8 +103,8 @@ pub fn scan_scope_with(
     // with the folders every project agrees on.
     let mut deeper = Vec::new();
     match included(path) {
-        Some(files) => walk_listed(path, &files, scope, &mut scan, &mut deeper, found),
-        None => walk(path, 0, scope, &mut scan, &mut deeper, &mut 0, found),
+        Some(files) => walk_listed(path, files, scope, &mut scan, &mut deeper, found),
+        None => walk(path, scope, &mut scan, &mut deeper, &mut 0, found),
     }
     // what a file viewer shows: folders first, then files, without regard to case
     scan.entries
@@ -166,17 +166,25 @@ fn included(root: &Path) -> Option<Vec<PathBuf>> {
     Some(files)
 }
 
+/// The order a list of files is read in: by level, so a limit that stops the walk stops
+/// in the deep end.
+fn by_level(root: &Path, mut files: Vec<PathBuf>) -> Vec<PathBuf> {
+    // stable, so a level keeps the order it arrived in — for git, path order
+    files.sort_by_key(|path| path.strip_prefix(root).unwrap_or(path).components().count());
+    files
+}
+
 /// Walk the list git gave us, keeping the same limits the directory walk keeps.
 fn walk_listed(
     root: &Path,
-    files: &[PathBuf],
+    files: Vec<PathBuf>,
     scope: Scope,
     scan: &mut Scan,
     deeper: &mut Vec<PathBuf>,
     found: &mut dyn FnMut(&Entry),
 ) {
     let mut seen = 0;
-    for path in files {
+    for path in &by_level(root, files) {
         if seen >= limits::MAX_READ {
             scan.warnings.push(format!(
                 "[warn] {} files is the limit; the walk stopped there",
@@ -223,56 +231,65 @@ fn walk_listed(
 }
 
 fn walk(
-    directory: &Path,
-    depth: usize,
+    root: &Path,
     scope: Scope,
     scan: &mut Scan,
     deeper: &mut Vec<PathBuf>,
     seen: &mut usize,
     found: &mut dyn FnMut(&Entry),
 ) {
-    if scan.entries.len() >= limits::MAX_FILES {
-        return;
-    }
-    let Ok(read) = fs::read_dir(directory) else {
-        return;
-    };
-    for item in read.flatten() {
-        if scan.entries.len() >= limits::MAX_FILES {
-            scan.warnings.push(format!(
-                "[warn] {} files is the limit; {} was not searched",
-                limits::MAX_FILES,
-                directory.display()
-            ));
-            return;
-        }
-        let path = item.path();
-        let name = item.file_name().to_string_lossy().to_lowercase();
-        if name.starts_with('.') || SKIPPED.contains(&name.as_str()) {
-            continue;
-        }
-        if path.is_dir() {
-            if depth < limits::MAX_DEPTH {
-                walk(&path, depth + 1, scope, scan, deeper, seen, found);
-            } else {
-                deeper.push(path);
-            }
-        } else if scope.wants(&name) || Source::of(&path) == Source::Comment {
-            if *seen >= limits::MAX_READ {
-                scan.warnings.push(format!(
-                    "[warn] {} files is the limit; the walk stopped there",
-                    limits::MAX_READ
-                ));
-                return;
-            }
-            *seen += 1;
-            if let Ok((entry, worth_showing)) = entry(&path, false) {
-                if worth_showing {
-                    found(&entry);
-                    scan.entries.push(entry);
+    // Breadth first: every file of a level is read before any folder of it is entered, so
+    // a limit that stops the walk stops in the deepest level it reached instead of at the
+    // bottom of whichever branch it happened to walk first. A level is read in name order,
+    // because the order a disk lists a folder is not a fact anyone should see.
+    let mut level = vec![(root.to_path_buf(), 0_usize)];
+    while !level.is_empty() {
+        let mut below: Vec<(PathBuf, usize)> = Vec::new();
+        for (directory, depth) in level {
+            let Ok(read) = fs::read_dir(&directory) else {
+                continue;
+            };
+            let mut items: Vec<fs::DirEntry> = read.flatten().collect();
+            items.sort_by_key(fs::DirEntry::file_name);
+            for item in items {
+                if scan.entries.len() >= limits::MAX_FILES {
+                    scan.warnings.push(format!(
+                        "[warn] {} files is the limit; {} was not searched",
+                        limits::MAX_FILES,
+                        directory.display()
+                    ));
+                    return;
+                }
+                let path = item.path();
+                let name = item.file_name().to_string_lossy().to_lowercase();
+                if name.starts_with('.') || SKIPPED.contains(&name.as_str()) {
+                    continue;
+                }
+                if path.is_dir() {
+                    if depth < limits::MAX_DEPTH {
+                        below.push((path, depth + 1));
+                    } else {
+                        deeper.push(path);
+                    }
+                } else if scope.wants(&name) || Source::of(&path) == Source::Comment {
+                    if *seen >= limits::MAX_READ {
+                        scan.warnings.push(format!(
+                            "[warn] {} files is the limit; the walk stopped there",
+                            limits::MAX_READ
+                        ));
+                        return;
+                    }
+                    *seen += 1;
+                    if let Ok((entry, worth_showing)) = entry(&path, false) {
+                        if worth_showing {
+                            found(&entry);
+                            scan.entries.push(entry);
+                        }
+                    }
                 }
             }
         }
+        level = below;
     }
 }
 
@@ -332,7 +349,7 @@ fn entry(path: &Path, strict: bool) -> Result<(Entry, bool), Error> {
 #[cfg(test)]
 mod tests {
     use std::fs;
-    use std::path::Path;
+    use std::path::{Path, PathBuf};
 
     use super::scan;
     use crate::limits;
@@ -373,7 +390,7 @@ mod tests {
         write(root, "README.md", "just prose\n");
         let mut heard: Vec<String> = Vec::new();
         let scan = super::scan_scope_with(root, super::Scope::EveryMarkdown, &mut |entry| {
-            heard.push(shown(root, &entry.path))
+            heard.push(shown(root, &entry.path));
         })
         .unwrap();
         let mut listed: Vec<String> = scan
@@ -387,6 +404,85 @@ mod tests {
         // todo) are not: the panel never learns about a file it will not hold
         assert_eq!(heard, ["TODOs.md", "code.rs", "later.md"]);
         assert_eq!(heard, listed);
+    }
+
+    /// The walk goes by level: a folder's own files are read before anything inside its
+    /// folders. A limit that stops the walk then leaves the shallow files — the ones a
+    /// person is looking for — instead of a branch's buried tail.
+    #[test]
+    fn the_walk_reads_a_level_before_it_reads_the_level_below() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        for relative in [
+            "a/TODOs.md",
+            "a/deep/TODOs.md",
+            "b/TODOs.md",
+            "b/deep/TODOs.md",
+        ] {
+            write(root, relative, "- [ ] a\n");
+        }
+        let mut heard: Vec<String> = Vec::new();
+        super::scan_scope_with(root, super::Scope::Named, &mut |entry| {
+            heard.push(shown(root, &entry.path));
+        })
+        .unwrap();
+        assert_eq!(
+            heard,
+            [
+                "a/TODOs.md",
+                "b/TODOs.md",
+                "a/deep/TODOs.md",
+                "b/deep/TODOs.md"
+            ],
+            "level by level, not branch by branch"
+        );
+    }
+
+    /// git hands over one flat list in path order, which walks a branch to its bottom
+    /// before its neighbour: read by level instead, so the limit's cut falls on the
+    /// deepest files — and a level keeps git's own order inside it.
+    #[test]
+    fn the_list_git_gave_us_is_read_by_level() {
+        let root = Path::new("/r");
+        let listed: Vec<PathBuf> = ["a/deep/TODOs.md", "b/TODOs.md", "c/x/y/TODOs.md"]
+            .iter()
+            .map(|path| root.join(path))
+            .collect();
+        let ordered: Vec<String> = super::by_level(root, listed)
+            .iter()
+            .map(|path| shown(root, path))
+            .collect();
+        assert_eq!(ordered, ["b/TODOs.md", "a/deep/TODOs.md", "c/x/y/TODOs.md"]);
+    }
+
+    /// The limit falls on the deep files, not on the shallow ones: the walk reads a
+    /// level, so a root's own folders are read before anything under a folder of theirs.
+    #[test]
+    fn the_file_limit_keeps_the_shallow_files() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        // one folder whose files are two levels down, named first, and enough files one
+        // level down to be past the limit together
+        for index in 0..401 {
+            write(root, &format!("a-deep/d{index:03}/TODOs.md"), "- [ ] a\n");
+        }
+        for index in 0..600 {
+            write(root, &format!("b{index:03}/TODOs.md"), "- [ ] a\n");
+        }
+        let scan = scan(root).unwrap();
+        assert_eq!(scan.entries.len(), limits::MAX_FILES);
+        let listed: std::collections::HashSet<String> = scan
+            .entries
+            .iter()
+            .map(|entry| shown(root, &entry.path))
+            .collect();
+        for index in 0..600 {
+            let name = format!("b{index:03}/TODOs.md");
+            assert!(
+                listed.contains(&name),
+                "{name} was dropped, not the deep files"
+            );
+        }
     }
 
     #[test]
