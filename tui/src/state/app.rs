@@ -731,7 +731,10 @@ impl App {
                 other => other,
             });
         }
-        self.rescan(&file)
+        let scan = discover::scan_scope(&self.root, self.scope())?;
+        self.files = scan.entries;
+        self.warnings = scan.warnings;
+        self.keep_listed(&file)
     }
 
     /// The heading a new file starts with: the folder it lives in, which is what
@@ -787,7 +790,10 @@ impl App {
                     return Ok(());
                 }
                 self.file_idx = index;
-                self.open_current()
+                self.open_current()?;
+                // the file was read on the way here, so what it holds is what it says
+                self.refresh_open();
+                Ok(())
             }
             Some(Row::Collection(collection)) => {
                 // the same collection, already gathered: keep the place in it
@@ -877,6 +883,34 @@ impl App {
         self.task_idx = 0;
         self.outline_idx = 0;
         self.history_idx = 0;
+        // the file was just read, so its numbers and its names come from that read: a
+        // panel showing what the document no longer says is a panel about a file that is
+        // not on screen any more
+        self.refresh_entry();
+    }
+
+    /// The open file's entry — how much it holds and which tags and people it mentions —
+    /// read off the document in memory.
+    ///
+    /// The scan filled those fields when it read the file; a write of ours and a switch to
+    /// it both leave them behind. Both are free here: the document is already parsed, and
+    /// `Doc::stats` and `Doc::collections` are the two calls the scan itself makes, so the
+    /// two paths cannot disagree about what a file holds (RFC-005).
+    fn refresh_entry(&mut self) {
+        if let Some(entry) = self.files.get_mut(self.file_idx) {
+            entry.stats = self.doc.stats();
+            entry.collections = self.doc.collections();
+        }
+    }
+
+    /// The same, and the panel's rows with it: the collection rows are summed from the
+    /// entries, so a file that gained a name gained a row.
+    ///
+    /// Not inside `show`: a rebuild gathers the collection under the cursor, which reads
+    /// files, which opens them — a rebuild from an open would come back round to itself.
+    fn refresh_open(&mut self) {
+        self.refresh_entry();
+        self.rebuild_rows();
     }
 
     /// Read the file the cursor is on, as switching to it would.
@@ -886,19 +920,35 @@ impl App {
         Ok(())
     }
 
-    /// Scan the root again, as an outside change would, and open `focus`.
+    /// Scan the root again, as an outside change would, and open `focus` when the scan
+    /// still lists it.
+    ///
+    /// A file the scan no longer lists is not kept and not opened: the list is what the
+    /// scan found, and a scope a person narrowed is a scope a person meant (RFC-006).
     pub(crate) fn rescan(&mut self, focus: &Path) -> Result<(), Error> {
         let scan = discover::scan_scope(&self.root, self.scope())?;
         self.files = scan.entries;
         self.warnings = scan.warnings;
-        // the scan lists files that hold a todo, and a file just made holds none.
-        // It is listed here as `0/0` so the panel shows what was just created.
-        // shortcut: an empty file falls out of the list on the next rescan; remember
-        // the paths made this session if that ever bites.
-        if !self.files.iter().any(|entry| entry.path == focus) {
+        if let Some(index) = self.files.iter().position(|entry| entry.path == focus) {
+            self.file_idx = index;
+            self.rebuild_rows();
+            return self.open_current();
+        }
+        self.file_idx = self.file_idx.min(self.files.len().saturating_sub(1));
+        self.rebuild_rows();
+        self.open_current()
+    }
+
+    /// A file just made holds no todo, and the scan lists the files that hold one: it is
+    /// added as `0/0` so the panel shows what was created, and it drops out of the list on
+    /// the next scan.
+    ///
+    /// shortcut: remember the paths made this session if that ever bites.
+    fn keep_listed(&mut self, path: &Path) -> Result<(), Error> {
+        if !self.files.iter().any(|entry| entry.path == path) {
             self.files.push(FileEntry {
-                path: focus.to_path_buf(),
-                source: Source::of(focus),
+                path: path.to_path_buf(),
+                source: Source::of(path),
                 stats: Stats::default(),
                 too_long: false,
                 collections: Vec::new(),
@@ -907,10 +957,10 @@ impl App {
                 aricma_todo_lib::discover::order::compare(&left.path, &right.path)
             });
         }
-        let Some(index) = self.files.iter().position(|entry| entry.path == focus) else {
+        let Some(index) = self.files.iter().position(|entry| entry.path == path) else {
             return Err(Error::Ops(format!(
                 "{}: not found after creating it",
-                focus.display()
+                path.display()
             )));
         };
         self.file_idx = index;
@@ -1039,6 +1089,9 @@ impl App {
     /// The baseline a successful save establishes.
     pub fn saved(&mut self, loaded: Loaded) {
         self.baseline = loaded;
+        // what was just written is what the file holds now: the numbers follow it without
+        // a second read and without a walk
+        self.refresh_open();
     }
 
     /// Re-read the open file when something else wrote it, so the screen is
@@ -1062,6 +1115,7 @@ impl App {
     /// anchored to the text that is now gone.
     pub fn reload(&mut self) -> Result<(), Error> {
         self.open_current()?;
+        self.refresh_entry();
         // a reload drops the history: the lines every entry anchors to are gone
         self.history.clear();
         self.history_idx = 0;

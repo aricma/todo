@@ -2336,3 +2336,70 @@ fn every_popover_owns_the_modified_arrows() {
         "these keys reached the panels under a popover: {leaks:#?}"
     );
 }
+
+/// A tag typed into a todo is a tag in the files panel at once: the open file's counts and
+/// its collections are read off the document we just wrote, not off the scan that read the
+/// file earlier. Nothing is walked and nothing is read twice.
+#[test]
+fn a_tag_typed_into_a_todo_reaches_the_files_panel_at_once() {
+    let (_tmp, mut app) = app(&[
+        ("a/TODOs.md", "- [ ] pay rent #home\n"),
+        ("b/TODOs.md", "- [ ] something\n"),
+    ]);
+    app.pane = Pane::FileView;
+    // the cursor is on the first todo: add a tag to it, in place
+    press(&mut app, KeyCode::Char('e'));
+    type_text(&mut app, " #brand-new");
+    let action = press(&mut app, KeyCode::Enter);
+
+    // the caller writes it; the state is told how it went, as `perform` does
+    let text = save_text(action);
+    let loaded = aricma_todo_lib::store::save(&app.baseline, &text).unwrap();
+    app.saved(loaded);
+
+    let rows: Vec<String> = app
+        .rows
+        .iter()
+        .map(|row| match row {
+            crate::state::row::Row::File(index) => app.display(&app.files[*index].path),
+            crate::state::row::Row::Collection(collection) => collection.to_string(),
+        })
+        .collect();
+    assert!(
+        rows.contains(&"#brand-new".to_owned()),
+        "the collection is listed as soon as it exists: {rows:#?}"
+    );
+    let file = app
+        .files
+        .iter()
+        .find(|entry| entry.path.ends_with("a/TODOs.md"))
+        .expect("the file is listed");
+    assert_eq!(file.stats.tags, 2, "its own count moved too");
+}
+
+/// The same, for a file the cursor lands on: switching to it reads it, and the read is what
+/// the numbers are taken from. A file another session tagged is right on arrival.
+#[test]
+fn a_file_read_on_arrival_has_the_counts_it_now_holds() {
+    let (tmp, mut app) = app(&[("a/TODOs.md", "- [ ] one\n"), ("b/TODOs.md", "- [ ] two\n")]);
+    // someone else adds a tag to the second file, with the document closed
+    std::fs::write(tmp.path().join("b/TODOs.md"), "- [ ] two #late\n").unwrap();
+
+    app.pane = Pane::Files;
+    app.row_idx = 1;
+    app.preview_row().unwrap();
+
+    let file = app
+        .files
+        .iter()
+        .find(|entry| entry.path.ends_with("b/TODOs.md"))
+        .expect("the file is listed");
+    assert_eq!(file.stats.tags, 1, "the count came with the read");
+    assert!(
+        app.rows.iter().any(|row| matches!(
+            row,
+            crate::state::row::Row::Collection(collection) if collection.to_string() == "#late"
+        )),
+        "and the collection is on the panel"
+    );
+}
