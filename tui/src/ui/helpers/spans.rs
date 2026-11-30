@@ -45,6 +45,70 @@ pub fn name_style(colour: Color, highlighted: bool) -> Style {
     }
 }
 
+/// A comment todo's lead as spans: the code around the note, and the name its
+/// parenthesis carries — `// FIXME(@alice): `, `# FIXME(#542): ` — in the colour a name
+/// has. The parenthesis is read once, where the note is recognised (RFC-021), so the lead
+/// is the only place the name survives as text.
+pub fn lead(text: &str, highlighted: bool) -> Vec<Span<'static>> {
+    let mut spans = Vec::new();
+    let mut plain_from = 0;
+    for (start, end, colour) in names(text) {
+        if start > plain_from {
+            spans.push(Span::styled(
+                text[plain_from..start].to_owned(),
+                style(Segment::Title, highlighted),
+            ));
+        }
+        spans.push(name(text[start..end].to_owned(), colour, highlighted));
+        plain_from = end;
+    }
+    if plain_from < text.len() {
+        spans.push(Span::styled(
+            text[plain_from..].to_owned(),
+            style(Segment::Title, highlighted),
+        ));
+    }
+    spans
+}
+
+/// The `#name` and `@name` inside a parenthesis, with the byte range of the name itself —
+/// sigil and all, the parens left out — and the colour it wears. A parenthesis that holds
+/// anything else names nobody: the same rule the reading uses, so a `(bob)` is text here
+/// too.
+fn names(text: &str) -> Vec<(usize, usize, Color)> {
+    let mut found = Vec::new();
+    let mut from = 0;
+    while let Some(at) = text[from..].find('(') {
+        let open = from + at;
+        let sigil_at = open + 1;
+        let colour = match text[sigil_at..].chars().next() {
+            Some('#') => TAG,
+            Some('@') => ASSIGNEE,
+            _ => {
+                from = sigil_at;
+                continue;
+            }
+        };
+        let name_from = sigil_at + 1;
+        let Some(close) = text[name_from..].find(')') else {
+            break;
+        };
+        let name_to = name_from + close;
+        let word = &text[name_from..name_to];
+        let a_name = !word.is_empty()
+            && word.chars().all(|character| {
+                character.is_ascii_alphanumeric() || character == '_' || character == '-'
+            });
+        if a_name {
+            found.push((sigil_at, name_to, colour));
+            from = name_to;
+        } else {
+            from = sigil_at;
+        }
+    }
+    found
+}
+
 /// A body with its priority, tags and assignees coloured.
 ///
 /// The gaps between recognised pieces are plain, so rendering this line always

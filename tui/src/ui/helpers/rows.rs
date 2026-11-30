@@ -3,7 +3,6 @@
 
 use aricma_todo_lib::model::{Segment, Task};
 use ratatui::layout::Rect;
-use ratatui::style::Style;
 use ratatui::text::{Line, Span};
 use unicode_width::UnicodeWidthStr;
 
@@ -134,15 +133,9 @@ pub fn line_rows(lead: &str, body: &str, selected: bool, width: usize) -> Vec<Li
                 pad.clone()
             };
             // in a panel of the file's own todos the line *is* the todo, bullet and
-            // all, so the band covers it from the left edge
-            let mut spans = vec![Span::styled(
-                prefix,
-                if selected {
-                    crate::ui::helpers::consts::selection()
-                } else {
-                    Style::default()
-                },
-            )];
+            // all, so the band covers it from the left edge. A comment's lead may name a
+            // person or a tag in its parenthesis, and that name is a name here too.
+            let mut spans = spans::lead(&prefix, selected);
             spans.extend(styled(spans::pieces(&chunk), selected));
             let line = Line::from(spans);
             if selected {

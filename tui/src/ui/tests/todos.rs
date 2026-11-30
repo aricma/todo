@@ -532,3 +532,49 @@ fn a_file_does_not_open_on_the_code_before_its_first_todo() {
     assert!(!text.contains("fn above9("), "{text}");
     assert!(body(&app).matches('…').count() >= 1, "no fold in:\n{text}");
 }
+
+/// A comment's parenthesis names a person or a tag, and a name is a name on screen too:
+/// `// FIXME(#542): ` shows `#542` in the tag's colour, not as more grey code, and it keeps
+/// that colour under the band like every other name.
+#[test]
+fn a_name_in_a_comments_parenthesis_wears_its_colour() {
+    let (_tmp, app) = single_named(
+        "retry.rs",
+        "fn a() {\n    // FIXME(#542): the retry is wrong\n}\nfn b() {\n    // FIXME(@dave): and this one too\n}\n",
+    );
+    let lines = screen(&app);
+    let on = |needle: &str| {
+        lines
+            .iter()
+            .position(|line| line.contains(needle))
+            .unwrap_or_else(|| panic!("{needle} is not on screen:\n{}", lines.join("\n")))
+    };
+    let buffer = terminal(&app, WIDTH, HEIGHT).backend().buffer().clone();
+    let cell = |row: usize, text: &str, needle: &str| {
+        let at = text.find(needle).unwrap();
+        let column = u16::try_from(text[..at].chars().count()).unwrap();
+        buffer[(column, u16::try_from(row).unwrap())].clone()
+    };
+
+    // the first note has the cursor: the name wears its colour behind it, in the band's
+    // dark text, like a tag inside a body does
+    let first = on("FIXME(#542)");
+    let tag = cell(first, &lines[first], "#542");
+    assert_eq!(tag.bg, TAG, "the tag is a tag under the band");
+    assert_eq!(tag.fg, consts::SELECTED_TEXT, "in the band's text");
+
+    // the second is not selected, so the colour is the text
+    let second = on("FIXME(@dave)");
+    let person = cell(second, &lines[second], "@dave");
+    assert_eq!(person.fg, ASSIGNEE, "a person is a person");
+    assert_eq!(
+        person.bg,
+        ratatui::style::Color::Reset,
+        "and nothing behind it"
+    );
+    // the code around them is lead, not a name
+    assert_eq!(
+        cell(second, &lines[second], "FIXME").fg,
+        ratatui::style::Color::Reset
+    );
+}
