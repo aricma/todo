@@ -60,6 +60,9 @@ to every markdown file in the tree, so a tree that keeps its todos in `backlog.m
 opens on `backlog.md` with the `h` switch already on, and a folder where even that
 finds nothing gets a `TODOs.md` named after it — the file `n` would have made.
 
+We now update the app state for actions like add or change tag to get instant feedback
+in the files panel or in the panel stats.
+
 The search popover showed one hit fewer than it had room for: it always reserved a row
 for the "nothing found" line, even when there was nothing to say.
 
