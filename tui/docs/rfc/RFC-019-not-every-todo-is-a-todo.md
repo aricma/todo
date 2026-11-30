@@ -1,7 +1,7 @@
 # RFC-019: Not every line with a `TODO` in it is a todo
 
 - **Date:** 2026-10-16
-- **Related:** [RFC-007](RFC-007-search.md), [RFC-015](RFC-015-sources-and-kinds.md), [RFC-016](RFC-016-a-comment-todo.md), [RFC-017](RFC-017-the-tree-is-what-git-sees.md), [RFC-020](RFC-020-four-words-and-a-marker-per-language.md)
+- **Related:** [RFC-007](RFC-007-search.md), [RFC-015](RFC-015-sources-and-kinds.md), [RFC-016](RFC-016-a-comment-todo.md), [RFC-017](RFC-017-files-to-ignore.md), [RFC-020](RFC-020-four-words-and-a-marker-per-language.md)
 
 ## Context
 
@@ -57,7 +57,7 @@ comment marker without quoting it — is still there and is admitted below.
 4. The costs of each condition **MUST** be documented where a person will look for them,
    and the table in this RFC **MUST** be proven by a test, so a rule change fails the
    test before this document starts lying.
-5. A file with no hit **MUST NOT** be listed (RFC-017), so a file's absence from the tree
+5. A file with no hit **MUST NOT** be listed (RFC-006), so a file's absence from the tree
    is evidence of nothing but the rule's silence.
 
 ## The table

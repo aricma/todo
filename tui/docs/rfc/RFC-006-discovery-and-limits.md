@@ -32,17 +32,21 @@ walks the same tree and the two must never disagree about what "the files" means
    twice is two limits that will disagree.
 4. Reaching a limit **MUST** be reported, never silent: a line in the files panel's own
    footer, above the list's bottom, naming the folder or the count.
-5. A file over the line limit **MUST** be marked in its row and skipped by search and
+5. The walk **MUST** go by level, so a limit that stops it stops in the deepest level it
+   reached and the files kept are the shallowest — a folder's own `TODOs.md` rather than
+   one three levels down. How a walk reads, and why by level,
+   is [RFC-034](RFC-034-walking-the-tree.md)'s to answer.
+6. A file over the line limit **MUST** be marked in its row and skipped by search and
    by collection gathering — the program will not show half a document as if it were
    the document.
-6. `h` **MUST** widen the scan to every `*.md` in the tree, and back. Widening goes
+7. `h` **MUST** widen the scan to every `*.md` in the tree, and back. Widening goes
    through the same scan, so the files panel, the search and the collections widen
    together: one switch, one meaning.
-7. An explicit file argument **MUST** always be shown, whatever it holds and whatever
+8. An explicit file argument **MUST** always be shown, whatever it holds and whatever
    its name is — the person named it.
-8. The header **MUST** name the **resolved** root, not the argument, so two sessions on
+9. The header **MUST** name the **resolved** root, not the argument, so two sessions on
    two checkouts can be told apart.
-9. A **session opened on a file** — not a folder — **MUST** refuse a file it cannot read
+10. A **session opened on a file** — not a folder — **MUST** refuse a file it cannot read
    as one of the three sources: a `.md` file is a todo document wherever it lives, and any
    other file **MUST** hold at least one `TODO:` comment (RFC-016, RFC-019). Otherwise the
    session **MUST** fail with a sentence naming the file and what is missing — *neither a
@@ -50,7 +54,7 @@ walks the same tree and the two must never disagree about what "the files" means
    empty panel and nothing to type into. Being **shown** in a listing (rule 7) and being
    **opened as a session** are two different promises, and only the second is broken here.
 
-10. The walk **MUST** run after the first frame, not in front of it: opening a path
+11. The walk **MUST** run after the first frame, not in front of it: opening a path
     settles only what the argument says, and the files arrive while the screen is up
     (RFC-032). The limits are unchanged and still apply to that walk, and a session
     **MUST** open on the file a whole scan would have opened, whenever it arrives.

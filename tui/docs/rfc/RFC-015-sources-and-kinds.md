@@ -1,7 +1,7 @@
 # RFC-015: Three sources, and what each one allows
 
 - **Date:** 2026-10-16
-- **Related:** [RFC-005](RFC-005-collections.md), [RFC-009](RFC-009-keys.md), [RFC-016](RFC-016-a-comment-todo.md), [RFC-017](RFC-017-the-tree-is-what-git-sees.md)
+- **Related:** [RFC-005](RFC-005-collections.md), [RFC-009](RFC-009-keys.md), [RFC-016](RFC-016-a-comment-todo.md), [RFC-017](RFC-017-files-to-ignore.md)
 
 ## Context
 

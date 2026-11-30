@@ -56,7 +56,7 @@ Everything a person reads on screen has a name, and the names are in
 | 014 | [A copied todo is a document](RFC-014-a-copied-todo-is-a-document.md) | a todo leaves as OPS JSON and comes back as lines; paths, headings and tags stay strings |
 | 015 | [Three sources, and what each allows](RFC-015-sources-and-kinds.md) | a document, a comment todo file, a collection — and a key set that follows the file's kind |
 | 016 | [A comment todo is one line of code](RFC-016-a-comment-todo.md) | one line, the literal `TODO:`, `(A)` after the colon, and no check, add or move |
-| 017 | [The tree is what git does not ignore](RFC-017-the-tree-is-what-git-sees.md) | the scan asks git, and reads every text file it is given, within limits |
+| 017 | [Files to ignore](RFC-017-files-to-ignore.md) | the repository's own ignore list decides: your code, not `node_modules` or a build folder |
 | 018 | [Reading a comment todo file](RFC-018-reading-a-comment-todo-file.md) | a line above each todo, three below, one `…` for the rest, and nothing folded in a document |
 | 019 | [Not every line with a `TODO` in it is a todo](RFC-019-not-every-todo-is-a-todo.md) | the rule is a guess, it guesses narrow, and the table of what it misses is normative |
 | 020 | [Four words, and a marker each language uses](RFC-020-four-words-and-a-marker-per-language.md) | comments first, then todos in them; `TODO`/`FIXME`/`HACK`/`XXX`; the marker comes from the file's extension |
@@ -70,6 +70,7 @@ Everything a person reads on screen has a name, and the names are in
 | 031 | [Panel navigation](RFC-031-panel-navigation.md) | panels ranked by use, the ranking spent on keys: the right panel is one arrow, the sidebar a walk, everything also one number |
 | 032 | [The loading state](RFC-032-the-loading-state.md) | the frame is drawn before the tree is read, and the panels say what they are waiting for |
 | 033 | [Minimal viewport dimensions](RFC-033-minimal-viewport-dimensions.md) | 80x24 is the floor; below it the tool says the two numbers and exits instead of drawing what fits |
+| 034 | [Walking the tree](RFC-034-walking-the-tree.md) | a walk goes by level, like a person who cds and ls — the shallow files are the ones a limit must keep |
 
 ### Next
 
