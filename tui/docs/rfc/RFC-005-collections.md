@@ -36,12 +36,18 @@ todos as a **todos panel** (RFC-001).
    carry the line number it has in that file (RFC-002).
 7. An item **MUST** be edited through the file it lives in — check, edit, delete,
    priority — with the same one-write-per-action rule as the file's own todos.
-8. The index panel **MUST** be absent while a collection is open: it would be the open
+8. A file's counts and names **MUST** be taken from the document that is in hand: the one
+   just written, or the one just read when the cursor landed on it — never from the scan
+   that read the file earlier. `Doc::stats` and `Doc::collections` are the two calls the
+   scan makes, so the two paths cannot disagree. Nothing is read twice and nothing is
+   walked for it: a number in this panel **MUST NOT** be older than the keystroke that
+   changed it.
+9. The index panel **MUST** be absent while a collection is open: it would be the open
    file's headings, and moving in it would walk sections the collection is not made of.
-9. Reading a collection **MUST NOT** create or delete one. There is no key for either:
-   deleting would mean stripping `#tag` from every line that names it, across files,
-   and this program does not rewrite what it was not asked to change.
-10. A file that cannot be read **MUST** fail the whole gather with a message. Half a
+10. Reading a collection **MUST NOT** create or delete one. There is no key for either:
+    deleting would mean stripping `#tag` from every line that names it, across files,
+    and this program does not rewrite what it was not asked to change.
+11. A file that cannot be read **MUST** fail the whole gather with a message. Half a
     collection that looks whole is worse than an error.
 
 ## Why not the alternative
