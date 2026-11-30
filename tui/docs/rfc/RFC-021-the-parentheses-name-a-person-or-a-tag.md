@@ -44,7 +44,11 @@ where it was written: a parenthesis nobody recognises is not a reason to throw t
    priority is written after the colon, where the body is (RFC-016 rule 4), so
    `TODO(@alice): (A) pay rent` is a person and a priority.
 5. The text of the parentheses **MUST** be preserved in the line's lead and the tool **MUST
-   NOT** rewrite it: `task.lead()` is `    // FIXME(@alice): ` (RFC-016 rule 3).
+   NOT** rewrite it: `task.lead()` is `    // FIXME(@alice): ` (RFC-016 rule 3). The name
+   inside it **MUST** be drawn as the name it is — the tag's cyan, the person's magenta,
+   behind the text when the row carries the band (RFC-001) — because in a comment the
+   parenthesis is the only place that name survives as text: the body does not carry a
+   second copy of it, so a grey `(#542)` would be a tag the screen does not show.
 6. The limit, and there is one on purpose: `TODO (@alice): ` (space before the
    parenthesis), `TODO(): ` and `TODO(@alice: ` are **not** a todo's word. A space means the
    word is over, a parenthesis that closes on nothing holds nothing to read or carry, and one
