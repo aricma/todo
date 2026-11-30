@@ -35,6 +35,10 @@ truncated at the end; the highlighted one wraps instead.
 
 Long paths in the file list are truncated at the front; the highlighted one wraps instead.
 
+A `#tag` or an `@person` on the row under the cursor is now dark text on its own colour
+instead of white on it, and a tag on a file row or a collection row keeps its colour there
+too.
+
 A code file is drawn the same way whether the session was opened on its folder or on the file itself.
 
 `--version` answers to `-v` now, in both binaries; the short used to be `-V`. A version
