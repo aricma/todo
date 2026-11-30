@@ -35,6 +35,11 @@ truncated at the end; the highlighted one wraps instead.
 
 Long paths in the file list are truncated at the front; the highlighted one wraps instead.
 
+The walk goes breadth first instead of depth first, so a repository is read from its top
+levels down. A small repo's most useful files are read first: its `TODOs.md`, `TASKS.md`
+or `README.md`. A large repo is not spent on a deeply nested corner before the walk has
+even looked at the root.
+
 A `#tag` or an `@person` on the row under the cursor is now dark text on its own colour
 instead of white on it, and a tag on a file row or a collection row keeps its colour there
 too.
