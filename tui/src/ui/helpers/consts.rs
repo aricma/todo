@@ -88,16 +88,6 @@ pub fn selection() -> Style {
     Style::default().fg(SELECTED_TEXT).bg(SELECTED)
 }
 
-/// A name under the band: its own colour behind it and white on top, so a tag stays
-/// cyan and a person stays magenta even on the selected row.
-///
-/// Borrowed from the palette rather than chosen here: the highlight and the names
-/// must not disagree about what a tag looks like, and the sigil alone is too small a
-/// difference to find at a glance.
-pub fn selection_name(colour: Color) -> Style {
-    Style::default().fg(Color::White).bg(colour)
-}
-
 /// A rule being explained: not red, because nothing failed, and not yellow, which
 /// is the colour of a highlight.
 pub const WARNING: Color = Color::Rgb(255, 165, 0);

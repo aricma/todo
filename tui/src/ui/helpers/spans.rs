@@ -3,18 +3,45 @@
 
 use aricma_todo_lib::doc::spans;
 use aricma_todo_lib::model::Segment;
-use ratatui::style::{Modifier, Style};
+use ratatui::style::{Color, Modifier, Style};
 use ratatui::text::{Line, Span};
 
-use crate::ui::helpers::consts::{ASSIGNEE, PRIO, TAG};
+use crate::ui::helpers::consts::{ASSIGNEE, PRIO, SELECTED_TEXT, TAG};
 
-/// The style for one recognised piece.
-pub fn style(segment: Segment) -> Style {
+/// The style for one recognised piece, with the row's highlight in mind.
+pub fn style(segment: Segment, highlighted: bool) -> Style {
     match segment {
+        // the words and the priority are flattened into the band: yellow on the light
+        // band is the one pairing on this screen that cannot be read
+        Segment::Title | Segment::Prio if highlighted => crate::ui::helpers::consts::selection(),
         Segment::Prio => Style::default().fg(PRIO).add_modifier(Modifier::BOLD),
-        Segment::Tag => Style::default().fg(TAG),
-        Segment::Assignee => Style::default().fg(ASSIGNEE),
+        Segment::Tag => name_style(TAG, highlighted),
+        Segment::Assignee => name_style(ASSIGNEE, highlighted),
         Segment::Title => Style::default(),
+    }
+}
+
+/// A name — a `#tag` or an `@person`, or the count of them on a file row — in the colour
+/// that means it: on its own the colour is the text; on a row under the cursor the colour
+/// moves behind the text and the text goes dark, so the row still says what it is about.
+///
+/// The one place a name is rendered: a tag in a todo, a tag on a file row, a collection's
+/// own name and the tally in a panel's border all go through here, so they cannot disagree
+/// about what a tag looks like (RFC-001).
+pub fn name(
+    text: impl Into<std::borrow::Cow<'static, str>>,
+    colour: Color,
+    highlighted: bool,
+) -> Span<'static> {
+    Span::styled(text, name_style(colour, highlighted))
+}
+
+/// The same, without the text, for a caller that is styling a span it already has.
+pub fn name_style(colour: Color, highlighted: bool) -> Style {
+    if highlighted {
+        Style::default().fg(SELECTED_TEXT).bg(colour)
+    } else {
+        Style::default().fg(colour)
     }
 }
 
@@ -46,7 +73,7 @@ pub fn pieces(body: &str) -> Vec<(Span<'static>, Segment)> {
             ));
         }
         pieces.push((
-            Span::styled(body[range.clone()].to_owned(), style(segment)),
+            Span::styled(body[range.clone()].to_owned(), style(segment, false)),
             segment,
         ));
         cursor = range.end;
@@ -61,15 +88,36 @@ pub fn pieces(body: &str) -> Vec<(Span<'static>, Segment)> {
 mod tests {
     use aricma_todo_lib::model::Segment;
 
-    use super::{line, style};
-    use crate::ui::helpers::consts::{ASSIGNEE, PRIO, TAG};
+    use super::{line, name, style};
+    use crate::ui::helpers::consts::{ASSIGNEE, PRIO, SELECTED_TEXT, TAG};
 
     #[test]
     fn recognised_pieces_get_their_colour_and_title_does_not() {
-        assert_eq!(style(Segment::Prio).fg, Some(PRIO));
-        assert_eq!(style(Segment::Tag).fg, Some(TAG));
-        assert_eq!(style(Segment::Assignee).fg, Some(ASSIGNEE));
-        assert_eq!(style(Segment::Title).fg, None);
+        assert_eq!(style(Segment::Prio, false).fg, Some(PRIO));
+        assert_eq!(style(Segment::Tag, false).fg, Some(TAG));
+        assert_eq!(style(Segment::Assignee, false).fg, Some(ASSIGNEE));
+        assert_eq!(style(Segment::Title, false).fg, None);
+    }
+
+    /// One function, two renders: the colour is the text, or it is behind the text. The
+    /// dark text is the band's own, so a name on a selected row reads like the row does.
+    #[test]
+    fn a_name_is_its_colour_and_under_the_band_its_colour_goes_behind_it() {
+        let plain = name("#home", TAG, false);
+        assert_eq!(plain.style.fg, Some(TAG));
+        assert_eq!(
+            plain.style.bg, None,
+            "no box of its own when it is not selected"
+        );
+
+        let highlighted = name("#home", TAG, true);
+        assert_eq!(highlighted.style.bg, Some(TAG));
+        assert_eq!(
+            highlighted.style.fg,
+            Some(SELECTED_TEXT),
+            "dark text on the colour"
+        );
+        assert_eq!(highlighted.content, "#home", "the text is the text");
     }
 
     #[test]

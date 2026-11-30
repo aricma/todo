@@ -8,7 +8,7 @@ use ratatui::text::{Line, Span};
 use unicode_width::UnicodeWidthStr;
 
 use crate::helpers::as_u16;
-use crate::ui::helpers::consts::{self, ASSIGNEE, SCROLL_MARGIN_DEN, SCROLL_MARGIN_NUM, TAG};
+use crate::ui::helpers::consts::{self, SCROLL_MARGIN_DEN, SCROLL_MARGIN_NUM};
 use crate::ui::helpers::spans;
 use crate::ui::helpers::wrap;
 /// Where the viewport starts: a document line, and how many of its first rows to
@@ -51,12 +51,20 @@ pub fn offset_for(heights: &[usize], selected: Option<usize>, height: usize) -> 
 /// filled reads as "the cursor is on this line".
 pub fn banded(line: Line<'static>, width: usize) -> Line<'static> {
     let used = line.width();
-    // the band flattens the row: every span takes the dark text, so a dim folder
-    // name or a coloured tag does not end up unreadable on a light background
+    // the band flattens the row: every span takes the dark text, so a dim folder name
+    // does not end up unreadable on a light background. A span that already carries a
+    // background is a name wearing its own colour, and it keeps it — that is the one
+    // thing a banded row is still allowed to say.
     let mut spans: Vec<ratatui::text::Span<'static>> = line
         .spans
         .into_iter()
-        .map(|span| ratatui::text::Span::styled(span.content, consts::selection()))
+        .map(|span| {
+            if span.style.bg.is_some() {
+                span
+            } else {
+                ratatui::text::Span::styled(span.content, consts::selection())
+            }
+        })
         .collect();
     if used < width {
         spans.push(ratatui::text::Span::styled(
@@ -171,21 +179,12 @@ pub fn line_row_count(lead: &str, body: &str, width: usize) -> usize {
 /// The spans of one piece of a row.
 ///
 /// Under the cursor everything takes the band — except a tag or a person, which keep
-/// being the name they were: their own colour behind them and white on top, so a row
+/// being the name they were: their own colour behind them and dark text on top, so a row
 /// still says what a todo is about while the cursor sits on it.
 pub fn styled(pieces: Vec<(Span<'static>, Segment)>, selected: bool) -> Vec<Span<'static>> {
     pieces
         .into_iter()
-        .map(|(mut span, role)| {
-            if selected {
-                span.style = match role {
-                    Segment::Tag => consts::selection_name(TAG),
-                    Segment::Assignee => consts::selection_name(ASSIGNEE),
-                    Segment::Title | Segment::Prio => crate::ui::helpers::consts::selection(),
-                };
-            }
-            span
-        })
+        .map(|(span, role)| Span::styled(span.content, spans::style(role, selected)))
         .collect()
 }
 

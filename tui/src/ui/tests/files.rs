@@ -849,3 +849,35 @@ fn a_name_too_tall_for_the_panel_marks_its_cut() {
         );
     }
 }
+
+/// The cursor on a collection row: the name wears its own colour behind it and the rest of
+/// the row wears the band, so a selected row still says which tag it is — the same rule the
+/// todo panel follows for a name inside a todo.
+#[test]
+fn a_collection_row_under_the_cursor_keeps_its_colour_behind_the_name() {
+    let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] pay rent #home\n- [ ] buy milk #home\n")]);
+    app.row_idx = collection_row_index(&app);
+
+    // the row's own shape: a name and its tally. The file view on the right also draws a
+    // `#home` — the tag of a todo — on one of these lines, so the tally is what tells the
+    // two apart
+    let lines = screen(&app);
+    let at = lines
+        .iter()
+        .position(|line| line.contains("#home  0/2"))
+        .expect("the collection row is on screen");
+    let text = &lines[at];
+    let column =
+        |needle: &str| u16::try_from(text[..text.find(needle).unwrap()].chars().count()).unwrap();
+    let buffer = terminal(&app, WIDTH, HEIGHT).backend().buffer().clone();
+    let row = u16::try_from(at).unwrap();
+
+    let name = &buffer[(column("#home"), row)];
+    assert_eq!(name.bg, TAG, "the name's own colour is behind it");
+    assert_eq!(name.fg, consts::SELECTED_TEXT, "in the band's dark text");
+    assert_eq!(
+        buffer[(column("0/2"), row)].bg,
+        consts::SELECTED,
+        "and the rest of the row is the band"
+    );
+}

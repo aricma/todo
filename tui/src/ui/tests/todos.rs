@@ -291,12 +291,12 @@ fn a_highlighted_todo_keeps_its_tags_and_people_as_names() {
 
     // the words are on the light band
     assert_eq!(buffer[(column("pay"), row)].bg, consts::SELECTED);
-    // and a tag and a person keep their own colour, in white, so they still read as
-    // names instead of being flattened into the row
+    // and a tag and a person keep their own colour behind them, in the band's own dark
+    // text, so they still read as names instead of being flattened into the row
     for (needle, colour) in [("#home", TAG), ("@sam", ASSIGNEE)] {
         let cell = &buffer[(column(needle), row)];
         assert_eq!(cell.bg, colour, "{needle}");
-        assert_eq!(cell.fg, ratatui::style::Color::White, "{needle}");
+        assert_eq!(cell.fg, consts::SELECTED_TEXT, "{needle}");
     }
 }
 

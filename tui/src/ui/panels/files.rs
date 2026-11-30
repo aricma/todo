@@ -156,7 +156,7 @@ fn collection_rows(
     }
     let mut rows: Vec<Line<'static>> = chunks
         .into_iter()
-        .map(|chunk| Line::from(Span::styled(chunk, Style::default().fg(colour))))
+        .map(|chunk| Line::from(crate::ui::helpers::spans::name(chunk, colour, selected)))
         .collect();
     let last = rows.len() - 1;
     if rows[last].width() + numbers_width <= width {
@@ -180,7 +180,7 @@ fn file_rows(
 ) -> Vec<Line<'static>> {
     let file = &app.files[index];
     let shown = app.display(&file.path);
-    let mut pieces = tail_spans(app, file);
+    let mut pieces = tail_spans(app, file, selected);
     let mut rows: Vec<Vec<Span<'static>>>;
     if selected {
         // the row under the cursor is the one being read: its path wraps at its own
@@ -216,7 +216,7 @@ fn file_rows(
             *last = truncate(&format!("{last}…"), width);
         }
         rows = chunks.iter().map(|chunk| path_spans(chunk)).collect();
-        let mut pieces = tail_spans(app, file).into_iter();
+        let mut pieces = tail_spans(app, file, selected).into_iter();
         // the numbers are the row's point, so they get a row of their own when the path
         // has filled its last one; the writing rides along after them and is dropped if
         // there is no room left for it
@@ -325,8 +325,14 @@ fn path_rows(path: &str, width: usize) -> Vec<String> {
     rows
 }
 
-/// Everything a file row says that is not its path.
-fn tail_spans(app: &App, file: &aricma_todo_lib::discover::Entry) -> Vec<Span<'static>> {
+/// Everything a file row says that is not its path. The two counts are names — a tag and a
+/// person — so they are drawn by the function that draws every other name, with the row's
+/// own highlight in mind.
+fn tail_spans(
+    app: &App,
+    file: &aricma_todo_lib::discover::Entry,
+    selected: bool,
+) -> Vec<Span<'static>> {
     // a file over the line limit is listed, marked, and never opened
     let numbers = if file.too_long {
         "  too long".to_owned()
@@ -340,15 +346,17 @@ fn tail_spans(app: &App, file: &aricma_todo_lib::discover::Entry) -> Vec<Span<'s
     // how many distinct tags and people the file mentions, in the colours the todo
     // panel gives them, so a file can be recognised by what it is about
     if file.stats.tags > 0 {
-        spans.push(Span::styled(
+        spans.push(crate::ui::helpers::spans::name(
             format!("  #{}", file.stats.tags),
-            Style::default().fg(TAG),
+            TAG,
+            selected,
         ));
     }
     if file.stats.assignees > 0 {
-        spans.push(Span::styled(
+        spans.push(crate::ui::helpers::spans::name(
             format!("  @{}", file.stats.assignees),
-            Style::default().fg(ASSIGNEE),
+            ASSIGNEE,
+            selected,
         ));
     }
     // how many writes this session holds for the file: they are still undoable,

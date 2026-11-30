@@ -9,6 +9,7 @@ use aricma_todo_lib::model::Stats;
 
 use crate::state::App;
 use crate::ui::helpers::consts::{ACCENT, ASSIGNEE, PAD, TAG};
+use crate::ui::helpers::spans;
 
 /// A panel and the space inside it: the title on top, the counts under it.
 ///
@@ -84,15 +85,13 @@ pub fn counts(app: &App, focused: bool) -> Line<'static> {
     ];
     // a collection says nothing about tags and people: it *is* one
     if stats.tags > 0 {
-        spans.push(Span::styled(
-            format!("  #{}", stats.tags),
-            Style::default().fg(TAG),
-        ));
+        spans.push(spans::name(format!("  #{}", stats.tags), TAG, false));
     }
     if stats.assignees > 0 {
-        spans.push(Span::styled(
+        spans.push(spans::name(
             format!("  @{}", stats.assignees),
-            Style::default().fg(ASSIGNEE),
+            ASSIGNEE,
+            false,
         ));
     }
     spans.push(Span::styled(" ", base));
