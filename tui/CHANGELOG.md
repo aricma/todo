@@ -63,6 +63,9 @@ finds nothing gets a `TODOs.md` named after it — the file `n` would have made.
 The search popover showed one hit fewer than it had room for: it always reserved a row
 for the "nothing found" line, even when there was nothing to say.
 
+A tag or a person named in a comment's parenthesis, as in `// FIXME(#542): the retry is
+wrong`, is now drawn in colour to align with how we draw tags and assignments in general.
+
 Scrolling the terminal no longer slides the screen away from you.
 
 ## Removed
