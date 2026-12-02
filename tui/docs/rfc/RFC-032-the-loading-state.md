@@ -43,7 +43,7 @@ would have opened (RFC-015), and the limits are the same (RFC-006).
    that have arrived, and the files it will gain have no names yet, so there is nothing
    to hang an indicator on. It grows when they arrive.
 8. **A key that would act on a file MUST do nothing while no file is open**, except
-   quitting and the keys page. The screen has said it is reading; a key that half-acts
+   quitting and the help page. The screen has said it is reading; a key that half-acts
    on a file that does not exist yet would be worse than no answer.
 9. **The file a session opens MUST be the file a whole scan would have opened**, however
    the disk happens to order its reads: a document outranks a comment todo file, and

@@ -40,7 +40,7 @@ fn a_session_settles_on_the_file_a_whole_scan_would_open() {
 fn a_key_before_the_tree_is_read_does_not_take_the_choice() {
     let (tmp, finished) = app(&[("a/TODOs.md", "- [ ] a\n")]);
     let mut reading = crate::state::App::open(tmp.path()).unwrap();
-    // the keys page opens, and is opened with nothing read
+    // the help page opens, and is opened with nothing read
     press(&mut reading, KeyCode::Char('?'));
     assert!(!reading.ready());
 
@@ -1151,7 +1151,7 @@ fn one_modal_at_a_time() {
 
 #[test]
 fn q_quits_and_never_means_close() {
-    // while the keys page is open it quits the app and leaves the page alone
+    // while the help page is open it quits the app and leaves the page alone
     let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] a\n")]);
     press(&mut app, KeyCode::Char('?'));
     assert_eq!(press(&mut app, KeyCode::Char('q')), Some(Action::Quit));
@@ -1208,7 +1208,7 @@ fn a_single_file_session_says_why_a_move_did_nothing() {
 }
 
 #[test]
-fn the_keys_page_shows_the_key_that_arrived() {
+fn the_help_page_shows_the_key_that_arrived() {
     let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] a\n")]);
     press(&mut app, KeyCode::Char('?'));
     press_with(&mut app, KeyCode::Down, KeyModifiers::ALT);
@@ -1217,7 +1217,7 @@ fn the_keys_page_shows_the_key_that_arrived() {
 }
 
 #[test]
-fn the_keys_page_opens_on_question_mark_and_closes_on_escape() {
+fn the_help_page_opens_on_question_mark_and_closes_on_escape() {
     let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] a\n")]);
     app.pane = Pane::Files;
     press(&mut app, KeyCode::Char('?'));
@@ -1897,7 +1897,7 @@ fn enter_in_a_collection_opens_the_file_the_todo_lives_in() {
     // a write in b, so the history has something of b's to show
     press(&mut app, KeyCode::Down);
     assert_eq!(app.current().path, app.root.join("b/TODOs.md"));
-    press(&mut app, KeyCode::Char('?')); // nothing: `?` is the keys page
+    press(&mut app, KeyCode::Char('?')); // nothing: `?` is the help page
     press(&mut app, KeyCode::Esc);
 
     // read the collection, and pick the todo that lives in b
@@ -2305,7 +2305,7 @@ fn every_popover_owns_the_modified_arrows() {
     let modes: [(&str, &[KeyCode], Pane); 6] = [
         ("a new todo's field", &[KeyCode::Char('n')], Pane::FileView),
         ("the search", &[KeyCode::Char('f')], Pane::Files),
-        ("the keys page", &[KeyCode::Char('?')], Pane::FileView),
+        ("the help page", &[KeyCode::Char('?')], Pane::FileView),
         ("a delete question", &[KeyCode::Char('d')], Pane::FileView),
         ("an edit row", &[KeyCode::Char('e')], Pane::FileView),
         ("a new file's field", &[KeyCode::Char('n')], Pane::Files),

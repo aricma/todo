@@ -81,7 +81,7 @@ pub struct App {
     /// What just happened, drawn under the panel it is about — never in the status
     /// bar. A message about one row lives on that row instead.
     pub message: Option<Message>,
-    /// The last key that arrived, as the terminal described it. The keys page shows
+    /// The last key that arrived, as the terminal described it. The help page shows
     /// it, because "the key does nothing" is usually the terminal, not the app.
     pub last_key: Option<KeyEvent>,
     /// Whether the rows get a blank one between them. Off by default: a terminal
@@ -211,7 +211,7 @@ impl App {
     }
 
     /// Whether a file is open yet — not merely listed. Until one is, the screen has no
-    /// document and every key but quitting and the keys page is held back.
+    /// document and every key but quitting and the help page is held back.
     pub fn ready(&self) -> bool {
         !self.baseline.path.as_os_str().is_empty()
     }

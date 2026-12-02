@@ -1,5 +1,5 @@
 //! What takes the screen over: search and its hits, the conflict and the delete
-//! questions, the new-file field, and the keys page.
+//! questions, the new-file field, and the help page.
 
 use ratatui::style::Modifier;
 
@@ -269,7 +269,7 @@ fn a_search_offers_enter_only_while_it_has_something_to_open() {
 }
 
 #[test]
-fn the_keys_page_breathes() {
+fn the_help_page_breathes() {
     let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] a\n")]);
     press(&mut app, ratatui::crossterm::event::KeyCode::Char('?'));
     let lines = screen_at(&app, 80, 24);
@@ -423,4 +423,20 @@ fn the_tidy_question_names_the_file_the_trade_and_the_key() {
     assert!(flat.contains("Confirm to proceed."), "{flat}");
     let status = &lines[lines.len() - 2..];
     assert!(status[1].contains("esc cancel · Y tidy"), "{status:?}");
+}
+
+/// `?` opens a page called `help`: the keys are its contents, and what a person asks `?`
+/// for is help (RFC-009).
+#[test]
+fn the_help_page_is_titled_help_and_the_bar_offers_it() {
+    let (_tmp, mut app) = app(&[("TODOs.md", "# a\n\n- [ ] x\n")]);
+    let lines = screen(&app);
+    assert!(
+        lines.iter().any(|line| line.contains("? help")),
+        "the bar offers it: {lines:?}"
+    );
+    press(&mut app, ratatui::crossterm::event::KeyCode::Char('?'));
+    let text = screen(&app).join("\n");
+    assert!(text.contains("╭ help"), "the page says what it is: {text}");
+    assert!(!text.contains("╭ keys"), "and not what it holds: {text}");
 }

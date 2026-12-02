@@ -63,5 +63,5 @@ and a quit, on a keyboard whose most useful letters are already spoken for.
 
 ## Open questions
 
-- Should the keys page list its panel columns in rank order rather than in layout order?
+- Should the help page list its panel columns in rank order rather than in layout order?
   It reads either way today, and the rank is the order a person presses through.

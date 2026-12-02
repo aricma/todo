@@ -31,7 +31,7 @@ become.
    and a copy is the least dangerous thing a miss can do. When it changes, **`c` MUST be left
    free rather than aliased**: one key, one meaning, no "it used to be…" that has to live
    forever.
-6. **The status bar and the keys page MUST name the key the version answers to**, so a person
+6. **The status bar and the help page MUST name the key the version answers to**, so a person
    who learned the old one finds the new one on the screen they are looking at.
 
 ## Why not the alternative
@@ -52,7 +52,7 @@ installed.
 
 ## Consequences
 
-- **The rename is a small, late change**: the keys page, the status bar, the manual and one
+- **The rename is a small, late change**: the help page, the status bar, the manual and one
   match in the key handler. Nothing about the document or the origin moves with it, because
   they are their own files.
 - **`c` is free after the rename**, and must stay free: an alias would undo the reason for

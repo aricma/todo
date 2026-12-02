@@ -53,7 +53,7 @@ fourth value, pressed blind: the person has to remember where in the cycle the t
   the shift belongs to ranks.
 - **Setting and clearing look the same**, so the key that would be a mistake on a todo that
   already carries that rank is the key that clears it, which is the reason rule 3 exists.
-- **The keys page is small**: one row for the four, not a mode with a table under it.
+- **The help page is small**: one row for the four, not a mode with a table under it.
 
 ## Open questions
 

@@ -151,7 +151,7 @@ you are in first. `?`, `esc` and `q` close it.
 | `ctrl+f` | the same key, where a terminal forwards it; it works inside a field too |
 | `ctrl+u` | empty the search query |
 | `esc` | dismiss the message under the thing it is about; the next key does too |
-| `?` | the keys page |
+| `?` | the help page |
 | `q` | quit, from anywhere it is not a letter being typed |
 | `ctrl+c` | quit, anywhere — the one key that works in a text field too |
 
@@ -172,7 +172,7 @@ described it, which is the quickest way to find out which column you are in.
 ### One popover at a time
 
 A popover owns the keyboard: while one is open — a field, the search, a question, the
-keys page — nothing else is bound, and the screen behind it is dimmed to say so. A key
+help page — nothing else is bound, and the screen behind it is dimmed to say so. A key
 that is neither the popover's own nor one of the keys that work everywhere does nothing;
 it never reaches the panel under the popover, `shift+↑` and `alt+↓` included. `esc`
 closes the popover and the keys come back as they were. `q` never closes anything: it

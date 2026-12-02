@@ -21,7 +21,7 @@ pub enum Mode {
     /// The search popover. Its query outlives the mode, so the state lives in
     /// `App::search` and this only says who has the keyboard.
     Searching,
-    /// The keys page, open over everything until it is closed.
+    /// The help page, open over everything until it is closed.
     Help,
 }
 

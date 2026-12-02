@@ -52,7 +52,7 @@ interface, and half of `c copy` is not a key a reader can use (RFC-009 rule 3).
 
 - **A terminal that ignores the dim modifier** draws plain text: nothing breaks, and nothing
   else is needed — the modifier is a request, not a colour.
-- **The keys page is where brightness belongs.** A hint is a reminder; a page someone opened on
+- **The help page is where brightness belongs.** A hint is a reminder; a page someone opened on
   purpose can be read at full strength.
 - **The bar reads as one thing**: two rows, one weight, no cell louder than its neighbour.
 

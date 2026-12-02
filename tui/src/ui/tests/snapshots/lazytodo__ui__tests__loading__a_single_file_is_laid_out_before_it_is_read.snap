@@ -24,5 +24,5 @@ expression: "masked(&app, &text)"
 │                            ││                                                │
 │                            ││[info] reading                                  │
 ╰────────────────────────────╯╰─────────────────────────────────────────── 0/0 ╯
- ← files · f search · ? keys · q quit
+ ← files · f search · ? help · q quit
  ↑/↓ nav · c copy                                                        <version>

@@ -106,7 +106,9 @@ pub const KEEP_MINE: &str = "Y keep mine";
 pub const TAKE_THEIRS: &str = "t take theirs";
 pub const CONFLICT_KEYS: &str = " Y keep mine · t take theirs · q quit ";
 pub const NEW_FILE: &str = "new todos file";
-pub const KEYS: &str = "keys";
+/// The page `?` opens: the bindings, and the terminal's last key. Called *help* because
+/// that is what a person presses `?` for: the keys are its contents, not its name.
+pub const HELP: &str = "help";
 pub const DELETE_TODO: &str = "delete todo";
 pub const DELETE_FILE: &str = "delete file";
 pub const TIDY_FILE: &str = "tidy";

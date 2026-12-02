@@ -29,7 +29,7 @@ the difference has to be a thing in the program.
    the walk reads is a comment todo file. There is no way to make a `.md` file a comment one,
    and no way to make a `.rs` file a document.
 3. The kind **MUST** decide the key set (RFC-016), the same way in three places at once:
-   the key that is pressed, the row the status bar draws, and the keys page. A key that
+   the key that is pressed, the row the status bar draws, and the help page. A key that
    cannot act **MUST NOT** be offered, and **SHOULD** say why when pressed, rather than
    doing nothing.
 4. A collection's rows **MUST** carry the kind of the file they came from, and the key

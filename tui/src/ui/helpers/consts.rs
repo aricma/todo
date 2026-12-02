@@ -8,7 +8,7 @@ use ratatui::style::{Color, Modifier, Style};
 use crate::state::message::Tone;
 
 /// The smallest viewport the screen is laid out for: 80x24, the size every use case and
-/// the whole-screen snapshot run at, and the width the keys page needs for its three
+/// the whole-screen snapshot run at, and the width the help page needs for its three
 /// columns. Below it there is no layout to draw, only a smaller broken one (RFC-033).
 pub const MIN_WIDTH: u16 = 80;
 pub const MIN_HEIGHT: u16 = 24;
@@ -43,13 +43,13 @@ pub const SEARCH_MIN_WIDTH: u16 = 20;
 pub const SEARCH_HEIGHT_NUM: u16 = 2;
 pub const SEARCH_HEIGHT_DEN: u16 = 3;
 pub const SEARCH_MIN_HEIGHT: u16 = 5;
-/// The keys page is a reference, not a newspaper: three columns stop getting
+/// The help page is a reference, not a newspaper: three columns stop getting
 /// wider than this.
 pub const KEYS_MAX_WIDTH: u16 = 100;
 /// Three columns of keys are one wall of text without a gap between them, and one
 /// column looks like part of the words on either side.
 pub const KEYS_COLUMN_GAP: u16 = 2;
-/// One row of air under the title of the keys page.
+/// One row of air under the title of the help page.
 pub const KEYS_PAD_ROWS: u16 = 1;
 /// One more column of air each side, on top of the frame's own padding: a page of
 /// keys is read column by column, and the first one should not touch the border.

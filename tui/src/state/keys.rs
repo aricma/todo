@@ -48,7 +48,7 @@ impl App {
             return self.modal_key(key);
         }
         // the screen is drawn before the tree is read: until a file is open there is
-        // nothing for a key to act on. Quitting still works, and so does the keys page
+        // nothing for a key to act on. Quitting still works, and so does the help page
         if !self.ready()
             && !matches!(
                 (key.code, key.modifiers),
@@ -163,7 +163,7 @@ impl App {
         self.mode = Mode::Help;
     }
 
-    /// A key while the keys page is open: `?` and `esc` close it, `q` quits the
+    /// A key while the help page is open: `?` and `esc` close it, `q` quits the
     /// app like it does everywhere else, and nothing else does anything — a page
     /// about keys should not be a place to press keys.
     fn helping(&mut self, code: KeyCode) -> Option<Action> {

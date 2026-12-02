@@ -18,8 +18,9 @@ list is right and the code is the bug.
 | **travel** | the track less the thumb: the rows a thumb can move, so a bar with no travel is a bar that says the list fits (RFC-029) |
 | **focused panel** | the panel the cursor is in. Its border is bright, its title carries `●` (U+25CF), and the status bar speaks for it |
 | **band** | the highlight on the row the cursor is on. A banded row keeps its tag, assignee and priority colours |
+| **help page** | the popover `?` opens: every binding, in three columns, and the last key the terminal sent. Called *help* because that is what `?` is for; the keys are its contents, not its name (RFC-009) |
 | **gutter** | the dim column of line numbers down the left of a panel that shows document lines |
-| **popover** | a floating box over the panels: search, the keys page, a question, or a field. One at a time, and it owns the keyboard while it is up |
+| **popover** | a floating box over the panels: search, the help page, a question, or a field. One at a time, and it owns the keyboard while it is up |
 | **roomy** | the setting that leaves a blank row between rows, so a list reads as paragraphs |
 
 ## The panels

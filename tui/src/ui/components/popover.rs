@@ -1,5 +1,5 @@
 //! Whatever is up over the screen: the search and its hits, the question before a
-//! delete, a conflict, and the keys page — each one dimming what is under it.
+//! delete, a conflict, and the help page — each one dimming what is under it.
 
 use ratatui::layout::{Constraint, Layout, Rect};
 use ratatui::style::{Modifier, Style};
@@ -202,7 +202,7 @@ fn draw_confirm(frame: &mut Frame, app: &App) {
     frame.render_widget(Paragraph::new(rows).block(block), area);
 }
 
-/// The keys page: every binding, grouped by the panel it works in, the panel the
+/// The help page: every binding, grouped by the panel it works in, the panel the
 /// cursor is in first. Three columns, because one column of every binding is taller
 /// than a terminal.
 fn draw_help(frame: &mut Frame, app: &App) {
@@ -236,7 +236,7 @@ fn draw_help(frame: &mut Frame, app: &App) {
         || text::LAST_KEY.to_owned(),
         |key| format!(" last key: {} ", hints::key_name(key)),
     );
-    let block = floating(text::KEYS)
+    let block = floating(text::HELP)
         .title_bottom(Line::from(seen))
         .title_bottom(bottom_right(text::CLOSE_KEYS));
     let inner = block.inner(area);

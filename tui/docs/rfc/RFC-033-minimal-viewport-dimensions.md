@@ -52,7 +52,7 @@ banner is drawn by the same layout that cannot be trusted at that size. It also 
 program running in a state where every key has to be re-decided — the cursor is in a panel
 that is not there.
 
-**A smaller minimum (say 60x20)** lost to the keys page: three columns of bindings need
+**A smaller minimum (say 60x20)** lost to the help page: three columns of bindings need
 about eighty cells, and a tool whose own help cannot be read at the size it accepts is a
 tool that lies about its floor.
 

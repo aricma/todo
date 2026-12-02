@@ -10,7 +10,7 @@ interface: every capability of this program is one keystroke away, and a keystro
 person cannot find is a capability that does not exist. The keymap is therefore data,
 not code: one row per spelling, with the places it works and whether it belongs in the
 status bar, and three surfaces are generated from it — the status bar's two rows, and the
-keys page (`?`).
+help page (`?`).
 
 The hard part is not the letters. It is that a modified key does not reach a program
 intact on every terminal: macOS Terminal.app with "use option as meta" sends
@@ -50,7 +50,7 @@ none, and the bar offers the spelling that always arrives.
 9. `q` **MUST** quit from any panel, `esc` **MUST** cancel or dismiss, `ctrl+c` **MUST**
    quit from anywhere including inside a field, and `t` **MUST** toggle the blank row
    between rows.
-10. The keys page (`?`) **MUST** list every binding the keymap holds, including the
+10. The help page (`?`) **MUST** list every binding the keymap holds, including the
     spellings the bar leaves out, and a binding the keymap does not hold **MUST NOT**
     exist.
 
@@ -63,7 +63,7 @@ none, and the bar offers the spelling that always arrives.
 | anywhere | `→` / `←` | into the right-hand panel / back out | the two arrows that look like the two columns, and that is the whole of it ([RFC-031](RFC-031-panel-navigation.md) rules 2 and 5); the bar names what `→` would open — a file path, or a `#home` |
 | anywhere | `g` / `G`, `home`/`end`, `shift+↑/↓` | first / last | three spellings of one jump, for the three kinds of terminal (letters, always-sent keys, modifier-reporting keys) |
 | anywhere | `f` | search | `cmd+f` and `ctrl+f` belong to the terminal or to scrolling; one letter is free and memorable |
-| anywhere | `?` | keys page | the one key everyone tries |
+| anywhere | `?` | help page | the one key everyone tries |
 | anywhere | `q` / `ctrl+c` | quit | `q` for the panel-level quit, `ctrl+c` for anywhere, including inside a field where `q` is a letter |
 | anywhere | `t` | line height | "tall" rows; a display setting, not a document one, so it must not shadow a letter a person types |
 | every panel | `↑/↓` | nav | the arrows move the *cursor*, not the thing under it. The bar used to name that thing (`↑/↓ todo`, `↑/↓ entry`, `↑/↓ file / collection`, `↑/↓ heading`), which read as a series of verbs beside `x check` and `d delete`; one idea is one word, so every panel says the same |
@@ -109,5 +109,5 @@ terminal the user does not have is not a feature.
 
 ## Open questions
 
-- Should the second spellings be hidden from the keys page, or is a full list more
+- Should the second spellings be hidden from the help page, or is a full list more
   honest than a short one?

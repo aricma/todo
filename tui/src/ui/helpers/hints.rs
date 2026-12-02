@@ -1,5 +1,5 @@
-//! The keymap, and the words for it: what the bar offers, what the keys page lists,
-//! and nothing drawn — the table is data, and the bar and the keys page ask it for rows.
+//! The keymap, and the words for it: what the bar offers, what the help page lists,
+//! and nothing drawn — the table is data, and the bar and the help page ask it for rows.
 
 use crate::helpers::shorten;
 use crate::state::action::Pane;
@@ -174,7 +174,7 @@ pub const BINDINGS: &[Binding] = &[
     // only the letter, and the letter is what the bar offers
     Binding::new("shift+↑/↓", "first / last", Where::ANY, Bar::No),
     Binding::new(text::SEARCH_KEY, "search", Where::ANY, Bar::Nav),
-    Binding::new("?", "keys", Where::ANY, Bar::Nav),
+    Binding::new("?", "help", Where::ANY, Bar::Nav),
     Binding::new("q", "quit", Where::ANY, Bar::Nav),
     Binding::new("ctrl+c", "quit anywhere", Where::ANY, Bar::No),
     Binding::new("t", "line height", Where::ANY, Bar::No),

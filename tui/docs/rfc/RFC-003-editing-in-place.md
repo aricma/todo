@@ -55,7 +55,7 @@ exactly as it was, and a preview-then-undo history entry would make `esc` a lie.
 - The history panel becomes the audit trail of the session, which is why it is a
   panel and not a one-line "undo" note: an entry that cannot be undone (its line
   moved) has to be visible as such.
-- `enter` and `esc` mean the same thing in every field, so the keys page can say it
+- `enter` and `esc` mean the same thing in every field, so the help page can say it
   once.
 
 ## Open questions

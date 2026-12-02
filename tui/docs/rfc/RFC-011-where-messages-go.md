@@ -43,7 +43,7 @@ message whose subject is not on screen: a success.
 9. An empty search result **MUST** be information in its own popover, never a failure:
    nothing is wrong with the query.
 10. Every word **MUST** be named once, in the one place the whole program reads it from. A
-   word typed straight into a panel is a bug, because the keys page, the status bar and the
+   word typed straight into a panel is a bug, because the help page, the status bar and the
    messages all have to read as one voice.
 
 ## Why not the alternative
