@@ -18,20 +18,38 @@ pub fn style(segment: Segment, text: &str, highlighted: bool) -> Style {
         // a priority keeps its colour under the band, like a name does, and the band's dark
         // text goes on top of it: the letter is the one thing about a row worth reading at a
         // glance, and it is worth two colours, not four bands
-        Segment::Prio => name_style(prio_colour(text), highlighted).add_modifier(Modifier::BOLD),
+        Segment::Prio => {
+            let letter = prio_letter(text);
+            let style = name_style(prio_colour(letter), highlighted);
+            // the first value is the only bold letter on a row, so a terminal with no colour
+            // at all still shows which todo is the urgent one (RFC-040)
+            if letter == Some('A') {
+                style.add_modifier(Modifier::BOLD)
+            } else {
+                style
+            }
+        }
         Segment::Tag => name_style(TAG, highlighted),
         Segment::Assignee => name_style(ASSIGNEE, highlighted),
         Segment::Title => Style::default(),
     }
 }
 
-/// The colour of a priority, read from the letter the token carries: A red, B yellow, C blue,
-/// D grey. A token with no letter in it is grey, which is what D is.
-fn prio_colour(text: &str) -> Color {
-    match text.chars().find(char::is_ascii_alphabetic) {
-        Some('A' | 'a') => PRIO_A,
-        Some('B' | 'b') => PRIO_B,
-        Some('C' | 'c') => PRIO_C,
+/// The letter a priority token carries, upper case: `(A)`, `(a)`. Nothing, for a token with no
+/// letter in it, which is not a rank this build knows.
+fn prio_letter(text: &str) -> Option<char> {
+    text.chars()
+        .find(char::is_ascii_alphabetic)
+        .map(|letter| letter.to_ascii_uppercase())
+}
+
+/// The colour of a priority, from its letter: A red, B yellow, C blue, D grey (RFC-039). A token
+/// with no letter in it is grey, which is what D is.
+fn prio_colour(letter: Option<char>) -> Color {
+    match letter {
+        Some('A') => PRIO_A,
+        Some('B') => PRIO_B,
+        Some('C') => PRIO_C,
         _ => PRIO_D,
     }
 }
@@ -207,12 +225,33 @@ mod tests {
                 "{token} reads on its own colour"
             );
         }
-        assert!(
-            style(Segment::Prio, "(A)", false)
-                .add_modifier
-                .contains(ratatui::style::Modifier::BOLD),
-            "the priority is the one bold piece of a body"
-        );
+    }
+
+    /// Only the first value is bold, and the other three are not: with no colour at all, the
+    /// one bold letter on a screen is still the urgent one (RFC-040).
+    #[test]
+    fn only_the_first_priority_is_bold() {
+        for (token, bold) in [
+            ("(A)", true),
+            ("(a)", true),
+            ("(B)", false),
+            ("(C)", false),
+            ("(D)", false),
+        ] {
+            let plain = style(Segment::Prio, token, false);
+            assert_eq!(
+                plain.add_modifier.contains(ratatui::style::Modifier::BOLD),
+                bold,
+                "{token}"
+            );
+            // and the band does not change it: the weight is the signal, not the highlight
+            let banded = style(Segment::Prio, token, true);
+            assert_eq!(
+                banded.add_modifier.contains(ratatui::style::Modifier::BOLD),
+                bold,
+                "{token} under the band"
+            );
+        }
     }
 
     /// One function, two renders: the colour is the text, or it is behind the text. The

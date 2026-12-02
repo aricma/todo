@@ -621,4 +621,14 @@ fn the_four_priorities_are_four_colours() {
     let plain = cell("(B)");
     assert_eq!(plain.fg, PRIO_B);
     assert_ne!(plain.bg, PRIO_B, "the colour is the text, not a box");
+
+    // the weight is the second signal: A is bold on the screen, B is not (RFC-040)
+    let bold = |letter: &str| {
+        cell(letter)
+            .modifier
+            .contains(ratatui::style::Modifier::BOLD)
+    };
+    assert!(bold("(A)"), "the first value is bold");
+    assert!(!bold("(B)"), "and the second is not");
+    assert!(!bold("(C)") && !bold("(D)"), "nor the last two");
 }
