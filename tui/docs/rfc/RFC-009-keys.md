@@ -74,7 +74,7 @@ none, and the bar offers the spelling that always arrives.
 | todos panel, file view | `x` / `space` | check | the checkbox, and the key that cannot arrive wrong |
 | todos panel, file view | `K` / `J`, `ctrl+↑/↓` | move the todo | the letters sit beside the arrows, so a terminal that eats the modifier still moves |
 | todos panel, file view | `e` | edit in place | RFC-003 |
-| todos panel, file view | `A`–`D` | set / clear priority | the letters are the priorities, and the letter a todo already carries clears it: `0` used to do that too, and gave up its key when `0` became the todos panel's number, which cost nothing — two spellings of "no priority" were one too many |
+| todos panel, file view | `A`–`D` | set / clear priority | one key per value, the letter the token writes ([RFC-038](RFC-038-priority-keybindings.md)); the letter a todo already carries clears it |
 | todos panel, file view, collection | `d` | delete | the same verb as the file panel's, on the row's own kind |
 | collection | `enter` | open file | the one key a collection has that no other panel does: it says "show me where this line lives" |
 | history panel | `space` | undo / redo | the panel's own verb: "this row, now". Not `x`: a write is not a todo, and `x` is the checkbox key — a history row has no box for it to be the twin of, so `x` does nothing there rather than doing something almost right |

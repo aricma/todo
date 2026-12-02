@@ -30,8 +30,8 @@ floats in the middle, because nothing on screen is the folder it will land in.
    says what it says, and neither is left to be imagined. The waiting row **MUST** be
    drawn with a `…` after its checkbox — the row itself says a title is on its way —
    and that hint **MUST** be the screen's only: the file receives the title, never the
-   dots. The field's text **MUST** be styled as the todo will read — priority yellow,
-   tags cyan, people magenta.
+   dots. The field's text **MUST** be styled as the todo will read — a priority, a tag and
+   a person in the colours the row gives them ([RFC-039](RFC-039-priority-colour.md)), tags cyan, people magenta.
 4. A field **MUST** submit with `enter` and cancel with `esc`. Submitting a new todo
    **MUST** write the typed words into the row that was waiting for them. Cancelling
    **MUST** take that row out and put the cursor back on the row it came from, so the

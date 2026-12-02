@@ -17,7 +17,7 @@ list is right and the code is the bug.
 | **track** | the rows a bar can move over: the height of the rows it is drawn beside, never the panel's (RFC-028) |
 | **travel** | the track less the thumb: the rows a thumb can move, so a bar with no travel is a bar that says the list fits (RFC-029) |
 | **focused panel** | the panel the cursor is in. Its border is bright, its title carries `●` (U+25CF), and the status bar speaks for it |
-| **band** | the highlight on the row the cursor is on. A banded row keeps its tag and assignee colours |
+| **band** | the highlight on the row the cursor is on. A banded row keeps its tag, assignee and priority colours |
 | **gutter** | the dim column of line numbers down the left of a panel that shows document lines |
 | **popover** | a floating box over the panels: search, the keys page, a question, or a field. One at a time, and it owns the keyboard while it is up |
 | **roomy** | the setting that leaves a blank row between rows, so a list reads as paragraphs |
@@ -49,7 +49,7 @@ is open.
 | **severity** | the word that opens a **comment todo**: `TODO`, `FIXME`, `HACK` or `XXX`, in capitals, followed by `:`. All four are todos; the word says which kind, and it stays in the line (RFC-020) |
 | **body** | the text after the lead: the part a person writes |
 | **marker** | `- [ ]` or `- [x]` — the bullet and the state |
-| **priority** | `(A)`…`(D)`, straight after the checkbox — or, for a **comment todo**, straight after the severity word's colon. Yellow, and the only positional rule in the grammar |
+| **priority** | `(A)`…`(D)`, straight after the checkbox — or, for a **comment todo**, straight after the severity word's colon. The important and urgent split in four letters, one colour each (RFC-036, RFC-038), and the only positional rule in the grammar |
 | **tag** | `#home` — cyan. A tag is a **collection**, and a tag is where todos live |
 | **assignee** | `@sam` — magenta. A person is a **collection** too. A comment todo **MAY** name the same person between its word and its colon, `TODO(@sam): `, and that is one of these, not a second field. `TODO(bob): ` names nobody: the parenthesis is text (RFC-021) |
 | **prose** | every line of a file that is not a todo — a bare bullet included, and in a **comment todo file** every line of code. Drawn dim, one row, clipped |

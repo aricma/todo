@@ -43,8 +43,9 @@ collection's todos panel.
    which in its title: `<tag> todos` / `@<person> todos`. A file's todos are not its
    business: they are read in that file's view, where the prose around them is.
 4. A todo row **MUST** read the same wherever it is met: numbered (RFC-002), wrapped
-   under its own body, banded with its tag's colour, edited in place with the same
-   cursor — in the file view and in a collection's todos panel alike. **Scrolling** is
+   under its own body, banded with its tag's colour, its priority carrying that priority's
+   colour ([RFC-039](RFC-039-priority-colour.md)), edited in place with the same cursor — in the file view and in a
+   collection's todos panel alike. **Scrolling** is
    the same arithmetic in every panel too (RFC-025): a panel that draws every row into
    its rect clips its list and lets the cursor walk off the bottom, which is what the
    list of todos did until it caught up.
@@ -65,8 +66,7 @@ collection's todos panel.
    same in every layout of this screen. The numbers **MUST NOT** follow
    the layout: a number that moved between a folder session and a single-file one would
    be a different key in each. A panel that is not on screen **MUST NOT** be reachable
-   by its number. `0` clearing a priority was given up for this — the letter a todo
-   already carries clears it, so the key was one of two spellings for one idea.
+   by its number.
 ## Why not the alternative
 
 Keeping one implementation that switches on its source is a separate question from

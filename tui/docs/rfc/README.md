@@ -71,6 +71,11 @@ Everything a person reads on screen has a name, and the names are in
 | 032 | [The loading state](RFC-032-the-loading-state.md) | the frame is drawn before the tree is read, and the panels say what they are waiting for |
 | 033 | [Minimal viewport dimensions](RFC-033-minimal-viewport-dimensions.md) | 80x24 is the floor; below it the tool says the two numbers and exits instead of drawing what fits |
 | 034 | [Walking the tree](RFC-034-walking-the-tree.md) | a walk goes by level, like a person who cds and ls — the shallow files are the ones a limit must keep |
+| 035 | [Prioritisation](RFC-035-prioritisation.md) | a productivity app collects, prioritises and tracks: the third leg is not a nice-to-have |
+| 036 | [About the priority model](RFC-036-priority-model.md) | too many ways to prioritise, and four quadrants is the model: a fifth value is a category, not a rank |
+| 037 | [About the priority token](RFC-037-priority-token.md) | `A`–`D`: a letter, because a letter is also the key, and numbers are spent on panels |
+| 038 | [About the priority keybindings](RFC-038-priority-keybindings.md) | one key per value, the same letter, shifted; the letter it has clears it |
+| 039 | [About the priority's colour](RFC-039-priority-colour.md) | we like colour: it is read before the letter, turns a rank into a reflex, and makes it fun |
 
 ### Next
 

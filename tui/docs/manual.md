@@ -197,6 +197,22 @@ be checked — it has no box — and says so.
 `A`–`D` sets the priority of the selected todo; pressing the letter it already has
 clears it. In a collection the write goes to the file the todo came from.
 
+The four are important against urgent, which is how a list of things you meant to do gets
+a next thing to do:
+
+| | urgent | not urgent |
+| --- | --- | --- |
+| **important** | A, do it first | B, next, and plan it |
+| **not important** | C, do it now if it is quick | D, the backlog, and the first to drop |
+
+Read as a queue: A first, then B, then C, then D.
+
+Each letter has its own colour, in the body of the todo and everywhere the todo is shown: A
+red, B yellow, C blue, D grey. The colour stays with the letter even on the row the cursor
+is on, where it moves behind it, so a list can be read for what is urgent without reading
+what any of it says. The letter is always drawn too: a terminal with no colour loses nothing
+but the extra speed.
+
 ### Moving a todo
 
 `K` / `J` (or `Ctrl+↑` / `Ctrl+↓`) swap the selected todo with the nearest todo that

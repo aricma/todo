@@ -1,0 +1,40 @@
+# About the priority's colour
+
+- **Date:** 2026-12-04
+- **Related:** [RFC-001](RFC-001-panels-and-their-names.md), [RFC-036](RFC-036-priority-model.md), [RFC-037](RFC-037-priority-token.md)
+
+## Context
+
+We like colour. A person who is not colour blind sees a colour before they read a glyph, and
+associates urgency and importance with one without being told, so four colours on four ranks make
+a list read faster and make ranking something you want to do. That is the whole reason: colour
+turns a fact into a reflex, and it makes the priority more fun to touch.
+
+## Behaviour
+
+1. **Each value MUST have exactly one colour, the same everywhere a todo is drawn**: first red,
+   second yellow, third blue, fourth grey (RFC-036's order). Not per panel, per file or per kind.
+2. **The letter MUST always be drawn, and the colour added to it, never instead of it.** A
+   monochrome terminal, a colour-blind reader and a screenshot keep the same information.
+3. **Each colour MUST be legible both as a letter on the dark ground and as the band behind the
+   letter on the row the cursor is on** (RFC-001).
+4. **The four MUST stay distinguishable from what else is in the row** — the tag colour, the person
+   colour and the warning colour — and **MUST NOT** be the red that means a failure.
+
+## Why not the alternative
+
+**A grey ramp** — four shades of one colour. Four greys say "different" without saying "more", and
+a dim terminal collapses them into one.
+
+**Colour instead of the letter** — a dot, a coloured cell. Fastest to scan and the first thing
+lost: nothing to type, nothing on a monochrome terminal, nothing in a copy.
+
+**One colour for every rank**, as the tool drew them first: it says "this todo has a rank" and not
+which one, which is the half that does not help.
+
+## Consequences
+
+- **Legibility constrains the palette.** These are not the brightest four, because full blue
+  vanishes as text and full red cannot carry the band's black text; a theme inherits the
+  constraint rather than the values.
+- **The colour repeats the letter and never replaces it**, so the ranking stays whole without it.
