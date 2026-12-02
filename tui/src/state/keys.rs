@@ -772,7 +772,9 @@ impl App {
                 // the label is the line, which is what the person recognises; the
                 // clipboard gets the document
                 let line = self.doc.lines().get(task.line)?.clone();
-                match aricma_todo_lib::ops::one(&task) {
+                // the document says where it came from: the file this todo lives in
+                let origin = self.current().path.clone();
+                match aricma_todo_lib::ops::one(&task, &origin) {
                     Ok(json) => (json, line),
                     // a todo with no title has nothing to be a task about: say so
                     // rather than quietly putting the markdown on the clipboard, and

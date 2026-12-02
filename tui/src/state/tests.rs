@@ -1695,6 +1695,11 @@ fn c_copies_the_file_path_the_ops_document_or_the_collection_name() {
         "\"priority\": \"A\"",
         "\"tags\"",
         "\"assignee\": \"sam\"",
+        // and where it came from: one pointer, the file it lives in and the line
+        &format!(
+            r#""origin": "file://{}#L1""#,
+            app.root.join("a/TODOs.md").display()
+        ),
     ] {
         assert!(text.contains(piece), "{piece} is missing: {text}");
     }
