@@ -583,6 +583,12 @@ impl App {
         sections.get(next).copied()
     }
 
+    /// The lines of the open document, for a key that needs the gaps between todos
+    /// rather than the todos themselves.
+    pub fn lines(&self) -> &[String] {
+        self.doc.lines()
+    }
+
     pub fn tasks(&self) -> Vec<Task> {
         self.doc.tasks()
     }

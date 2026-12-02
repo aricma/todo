@@ -169,6 +169,14 @@ pub const BINDINGS: &[Binding] = &[
     Binding::new("→", "into view", Where::ANY, Bar::Nav),
     Binding::new("←", "back out", Where::ANY, Bar::Nav),
     Binding::new("g / G", "first / last", Where::ANY, Bar::No),
+    // vim's paragraph motion, over todos: a blank line ends a block, and in a collection
+    // the block is the file (RFC-049)
+    Binding::new(
+        "{ / }",
+        "prev / next",
+        Where::TODO.or(Where::COLLECTION),
+        Bar::No,
+    ),
     Binding::new("home/end", "first / last", Where::ANY, Bar::No),
     // the same jump again: a terminal that drops the modifier off an arrow key sends
     // only the letter, and the letter is what the bar offers

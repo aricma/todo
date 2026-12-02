@@ -446,6 +446,10 @@ impl App {
             // modifiers at all (see "Terminals that eat the modifier")
             KeyCode::Char('g') | KeyCode::Home => self.jump(false),
             KeyCode::Char('G') | KeyCode::End => self.jump(true),
+            // vim's paragraph motion: a block of todos ends at a blank line (RFC-049). Only
+            // where the cursor is on todos: the files panel and the help page have their
+            // own units, and a key that moves something else is worse than no key
+            KeyCode::Char(brace @ ('{' | '}')) if self.pane.todos() => self.block(brace == '}'),
             // `x` checks a todo; a history entry is a write, not a todo, so the undo is
             // `space` alone — there is no checkbox for `x` to be the twin of
             KeyCode::Char('x') if self.pane == Pane::History => None,
@@ -611,6 +615,68 @@ impl App {
             self.set_warning(error.to_string());
         }
         self.sync_outline();
+        None
+    }
+
+    /// `}` and `{`: the next and previous block of todos. A block ends at a blank line —
+    /// vim's paragraph motion, and the same shape a tidied file has — and in a collection
+    /// it ends where the todos stop coming from the same file (RFC-049).
+    ///
+    /// The rule is the open file's own lines, so it does not know what kind of file it is
+    /// in: a document, a README and a comment todo file jump the same way.
+    ///
+    /// The cursor only ever lands on a todo, so the blank line itself is skipped: what
+    /// moves is the block, and where it lands is its first todo.
+    fn block(&mut self, forward: bool) -> Option<Action> {
+        let starts: Vec<usize> = if self.collection.is_some() {
+            // the first item of each file's run: a collection is gathered in file order
+            let mut starts = Vec::new();
+            for (index, item) in self.items.iter().enumerate() {
+                if index == 0 || item.path != self.items[index - 1].path {
+                    starts.push(index);
+                }
+            }
+            starts
+        } else {
+            let tasks = self.tasks();
+            let lines = self.lines();
+            let mut starts = Vec::new();
+            for (index, task) in tasks.iter().enumerate() {
+                // index 0 starts a block, and so does a todo with a blank line above it
+                let opens = index == 0
+                    || lines
+                        .get(tasks[index - 1].line + 1..task.line)
+                        .is_some_and(|between| between.iter().any(|line| line.trim().is_empty()));
+                if opens {
+                    starts.push(index);
+                }
+            }
+            starts
+        };
+        if starts.is_empty() {
+            return None;
+        }
+        // the block the cursor is in, then one step along. Forward always lands on the
+        // next block; back lands on this block's first todo, or on the one before it when
+        // the cursor is already there. At either end the cursor stays put.
+        let here = starts
+            .iter()
+            .rposition(|start| *start <= self.task_idx)
+            .unwrap_or(0);
+        let target = if forward {
+            starts.get(here + 1).copied()
+        } else if self.task_idx > starts[here] {
+            Some(starts[here])
+        } else {
+            here.checked_sub(1).map(|at| starts[at])
+        };
+        if let Some(target) = target {
+            self.task_idx = target;
+            if let Err(error) = self.follow_item() {
+                self.set_warning(error.to_string());
+            }
+            self.sync_outline();
+        }
         None
     }
 

@@ -18,6 +18,13 @@ pub enum Pane {
 }
 
 impl Pane {
+    /// Whether the cursor in this pane is on a todo: the file view's rows and a
+    /// collection's. The panes that hold something else — a file, a heading, a write —
+    /// answer no, which is how a key that acts on a todo stays out of them (RFC-049).
+    pub const fn todos(self) -> bool {
+        matches!(self, Self::FileView | Self::CollectionView)
+    }
+
     /// Whether the sidebar holds this section. `tab` and `opt+↑/↓` move between
     /// these; the file view is off to the side and `←` reaches it.
     pub const fn in_sidebar(self) -> bool {

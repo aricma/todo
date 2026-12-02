@@ -2580,3 +2580,128 @@ fn f_does_nothing_for_a_readme_a_code_file_or_a_tidy_document() {
         "the list has nothing to say"
     );
 }
+
+/// `}` and `{` are vim's paragraph motion over todos: a blank line ends a block, so the
+/// cursor lands on the first todo of the next one and back on the first of this one.
+#[test]
+fn braces_jump_between_blocks_of_todos() {
+    let (_tmp, mut app) = app(&[(
+        "TODOs.md",
+        "# a\n\n- [ ] one\n- [ ] two\n\n- [ ] three\n\n## b\n\n- [ ] four\n",
+    )]);
+    app.pane = Pane::FileView;
+    let bodies =
+        |app: &crate::state::App| app.current_task().map(|task| task.body).unwrap_or_default();
+
+    // from the first todo of the first block, `}` goes to the next block
+    assert_eq!(bodies(&app), "one");
+    press(&mut app, KeyCode::Char('}'));
+    assert_eq!(bodies(&app), "three", "a blank line ends the block");
+    press(&mut app, KeyCode::Char('}'));
+    assert_eq!(
+        bodies(&app),
+        "four",
+        "the chapter's line is a block of its own"
+    );
+    press(&mut app, KeyCode::Char('}'));
+    assert_eq!(bodies(&app), "four", "the last block is the end");
+
+    // and back: one block at a time, from wherever the cursor is
+    press(&mut app, KeyCode::Char('{'));
+    assert_eq!(bodies(&app), "three");
+    press(&mut app, KeyCode::Char('{'));
+    assert_eq!(bodies(&app), "one");
+    assert_eq!(press(&mut app, KeyCode::Char('{')), None);
+    assert_eq!(bodies(&app), "one", "the first block is the beginning");
+}
+
+/// Inside a block the cursor walks todo by todo with the arrows; `{` takes it back to the
+/// block's own start first, which is the half of the motion a reader needs most.
+#[test]
+fn a_brace_from_the_middle_of_a_block_goes_to_its_start() {
+    let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] one\n- [ ] two\n- [ ] three\n")]);
+    app.pane = Pane::FileView;
+    press(&mut app, KeyCode::Down);
+    press(&mut app, KeyCode::Down);
+    assert_eq!(app.current_task().unwrap().body, "three");
+    press(&mut app, KeyCode::Char('{'));
+    assert_eq!(app.current_task().unwrap().body, "one");
+}
+
+/// A collection is gathered in file order, so its blocks are the files: `}` lands on the
+/// first todo of the next file and opens that file with it.
+#[test]
+fn a_brace_in_a_collection_moves_to_the_next_file() {
+    let (_tmp, mut app) = app(&[
+        ("a/TODOs.md", "# a\n\n- [ ] one #home\n- [ ] two #home\n"),
+        ("b/TODOs.md", "# b\n\n- [ ] three #home\n"),
+    ]);
+    let collection = aricma_todo_lib::model::Collection {
+        kind: aricma_todo_lib::model::Kind::Tag,
+        name: "home".to_owned(),
+        count: 3,
+        done: 0,
+    };
+    app.load_collection(&collection).expect("a collection");
+    app.pane = Pane::CollectionView;
+    assert_eq!(app.current_task().unwrap().body, "one #home");
+    press(&mut app, KeyCode::Char('}'));
+    assert_eq!(app.current_task().unwrap().body, "three #home");
+    assert!(
+        app.shown_file().contains("b/TODOs.md"),
+        "the file follows the cursor: {}",
+        app.shown_file()
+    );
+    press(&mut app, KeyCode::Char('{'));
+    assert_eq!(app.current_task().unwrap().body, "one #home");
+    assert!(
+        app.shown_file().contains("a/TODOs.md"),
+        "{}",
+        app.shown_file()
+    );
+}
+
+/// `{` and `}` are not offered where the cursor is not on a todo: the files panel has one
+/// row per file, and the outline is already one row per heading (RFC-049 rule 4).
+#[test]
+fn braces_do_nothing_outside_the_panels_that_hold_todos() {
+    let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] one\n\n- [ ] two\n")]);
+    for pane in [Pane::Files, Pane::Outline, Pane::History] {
+        app.pane = pane;
+        let before = app.task_idx;
+        assert_eq!(press(&mut app, KeyCode::Char('}')), None, "{pane:?}");
+        assert_eq!(press(&mut app, KeyCode::Char('{')), None, "{pane:?}");
+        assert_eq!(app.task_idx, before, "{pane:?} moved the todo cursor");
+    }
+}
+
+/// The rule is the file's lines, so it does not know what kind of file it is in: a code
+/// file's comment todos and a README's checkboxes jump by the same blank line
+/// (RFC-049 rule 1).
+#[test]
+fn braces_work_in_every_file_the_view_shows() {
+    // blank lines between the notes: three blocks
+    let (_code, mut code) = app(&[(
+        "src/retry.rs",
+        "// TODO: one\n\nfn a() {}\n\nfn b() {}\n// FIXME: two\n\nfn c() {}\n\n// TODO: three\n",
+    )]);
+    code.pane = Pane::FileView;
+    let bodies =
+        |app: &crate::state::App| app.current_task().map(|task| task.body).unwrap_or_default();
+    assert_eq!(bodies(&code), "one");
+    press(&mut code, KeyCode::Char('}'));
+    assert_eq!(
+        bodies(&code),
+        "two",
+        "the code between the notes is a gap too"
+    );
+    press(&mut code, KeyCode::Char('}'));
+    assert_eq!(bodies(&code), "three");
+
+    // a README is a markdown file like any other: its checkboxes are its todos
+    let (_readme, mut readme) = app(&[("README.md", "- [ ] one\n- [ ] two\n\n- [ ] three\n")]);
+    readme.pane = Pane::FileView;
+    assert_eq!(bodies(&readme), "one");
+    press(&mut readme, KeyCode::Char('}'));
+    assert_eq!(bodies(&readme), "three", "one block, then the other");
+}
