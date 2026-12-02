@@ -16,6 +16,11 @@ The version of `lazytodo` now stands in the lower right corner of the status bar
 the way a release tag spells it: `v0.1.1`. `--version` and `--help` print the same
 string, so one number answers all three.
 
+A copied todo now says where it came from. The document carries `origin`, one pointer made of
+the file's absolute path on this machine and the line the todo sits on:
+`file:///home/sam/work/TODOs.md#L12`. A todo pasted into a chat or handed to an agent can be
+found again where it lives, and the file name and the folder are read off that one path.
+
 A search result now shows the todo's checkbox — `TODOs.md:4  [x] pay rent` — so a
 finished todo is not mistaken for an open one before `enter` lands on it. A comment
 todo has no checkbox in its file; it is undone until it is deleted, so it reads `[ ]`
