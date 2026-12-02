@@ -9,6 +9,7 @@ they were written in; `## Done ✅` is the record of how each one was decided.
 - [ ] (A) to fix the conflicts we get when adding a new todo while the underlying file changes we need to save the index of the todo we want to go after not the line of the file, then before writing we read the file again find the todo we want to go after and insert
 - [ ] (A) while highlighting a comment todo and pressing space we get an error or warning aka hint that this action can not be performed but the logs or the message is printed all over the place when it should be the line benth like a n inline input error aka hint, we do not write to the file but insrt/draw the messages for an item right beneath it #bug
 - [ ] (B) all indented under a todo becomes the description, we keep it during tidy together we highlight it as one and we move it as one
+- [ ] (B) call the ?keys -> ?help in the tui
 - [ ] (B) close the gap between the to panel sides
 - [ ] (B) make the keybinding hints at the bottom grey to not be so bright
 - [ ] (B) make the modal backdrop even dimmer by using no colors and reducing the light for the highlighted lines
@@ -36,7 +37,6 @@ they were written in; `## Done ✅` is the record of how each one was decided.
 - [ ] (D) add auto fix hints for the headdings panel, if an h1 or h2 for 'Done ✅' is missing we are adding a hint that can be approved by navigating to it and press Y  for now we do not allow to dismiss any hint since we do not have state other then the pure files BUT we do allow to press h to hide or unhide the hints
 - [ ] (D) add more vim bindings like k/j for moving — deferred, not dropped: `j`/`k` were added and removed again because half a vim keymap teaches the wrong reflex (`h` is hide, `l` has nothing to be, `dd` would skip the question). RFC-025 fences the later work: vim comes as one opt-in keymap (`--vim` or a setting), in it a key is the vim command itself, and the default keys stay self-explaining for people who do not live in vim
 - [ ] (D) add move keybindings to the keybindings modal so we can navigate the keybindings with the arrow keys and add decriptions to the mapping so we can display them on hover
-- [ ] (D) call the ?keys -> ?help in the tui
 - [ ] (D) can the new todo modal also be a vim render reading the vimrc?
 - [ ] (D) can we allow vim to open in a subprocess for the edit function at the line of the todo we highlighted
 - [ ] (D) code files with comment todos do not need a status of {done}/{total} todos since done todos are no longer tracked in the file so we should just make this stat as simple {total}
