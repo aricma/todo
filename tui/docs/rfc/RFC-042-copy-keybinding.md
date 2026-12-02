@@ -14,8 +14,9 @@ are the *lazy* kind — lazygit, lazydocker — whose whole point is that the we
 already work. In vim, `y` is where a copy lives: `yy` takes the line, `y` takes the selection.
 `c` is the other thing, and it is not a copy at all.
 
-This version answers to `c`. This file says what the key may be, and which one it has to
-become.
+The key is `y`. It shipped as `c` for a while, as a placeholder, and this file is where the
+rename was decided before it happened: the key was named here for what it had to become, not
+for what it was.
 
 ## Behaviour
 
@@ -26,11 +27,10 @@ become.
    be a digit**, which are the panel numbers (RFC-001).
 3. **It MUST NOT be a key that writes**: `d`, `x`, `e`, `n`, `h`, `f`, `t`, `K`, `J`. A copy
    cannot be a near miss for a delete.
-4. **This version's key is `c`.**
-5. **The key MUST become `y`.** The people this tool is for already have `y` in their hands,
-   and a copy is the least dangerous thing a miss can do. When it changes, **`c` MUST be left
-   free rather than aliased**: one key, one meaning, no "it used to be…" that has to live
-   forever.
+4. **The key MUST be `y`.** The people this tool is for already have `y` in their hands, and a
+   copy is the least dangerous thing a miss can do.
+5. **`c` MUST stay free.** It was the copy key before the rename and it is nobody's now: one
+   key, one meaning, and no alias, because an alias keeps the old spelling alive forever.
 6. **The status bar and the help page MUST name the key the version answers to**, so a person
    who learned the old one finds the new one on the screen they are looking at.
 
@@ -42,9 +42,9 @@ terminal and not the next is worse than a plain letter.
 
 **A menu, or `c` opening "what do you want to copy".** RFC-014 rule 2: one key, no mode.
 
-**Switching to `y` now, with `c` kept as an alias.** Two spellings for one act, and the second
-one is the one a hand reaches for by accident. The old key goes free the day the new one
-arrives.
+**Keeping `c` as an alias for the old hands.** Two spellings for one act, and the second one is
+the spelling a hand reaches for by accident. The old key went free the day the new one arrived,
+and it stays free.
 
 **Keeping `c` for good, because it is what the editor on the next screen uses.** A TUI is not
 an editor; the muscle memory that matters here is the one the neighbours (lazygit, vim) already
@@ -55,10 +55,10 @@ installed.
 - **The rename is a small, late change**: the help page, the status bar, the manual and one
   match in the key handler. Nothing about the document or the origin moves with it, because
   they are their own files.
-- **`c` is free after the rename**, and must stay free: an alias would undo the reason for
-  moving.
-- **The status bar carries the truth**, so the version that ships `c` says `c` and the version
-  that ships `y` says `y`; no document has to be right about both.
+- **`c` is free, and must stay free**: an alias would undo the reason for moving, and a key that
+  means nothing is cheaper to explain than a key that means two things.
+- **The status bar and the help page carry the truth**, so nothing has to be right about a key
+  the version does not have.
 
 ## Open questions
 

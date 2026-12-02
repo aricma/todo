@@ -11,14 +11,14 @@ which a terminal that implements it turns into a clipboard write, and which a
 terminal that does not implement it ignores **silently**. There is no reply to
 listen for: the sequence is write-only.
 
-That silence caused a shipped bug. `c` printed `copied - [ ] pay rent` in green, in
+That silence caused a shipped bug. A copy printed `copied - [ ] pay rent` in green, in
 the header, on macOS **Terminal.app** — which does not implement OSC 52 — and the
 clipboard still held whatever it held before. The message was telling the truth
 about the program and a lie about the person's clipboard.
 
 ## Behaviour
 
-1. `c` **MUST** put on the clipboard, by the panel the cursor is in: the file's path
+1. `y` **MUST** put on the clipboard, by the panel the cursor is in: the file's path
    in the files panel, the collection's own word (`#home`, `@sam`) on a collection
    row, a heading's text in the index panel, and — in the todos panel, the file view
    or a collection — an **OPS document** of the selected todo. A todo is data, so it

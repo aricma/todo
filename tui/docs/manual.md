@@ -145,7 +145,7 @@ you are in first. `?`, `esc` and `q` close it.
 | `A`–`D` | set the priority; the letter a todo already has clears it |
 | `enter` | a collection's row: open the file the todo lives in, with the cursor on it |
 | `h` | show less of the list: every `*.md` or only todo files, in the files panel; one row or wrapped, in the history |
-| `c` | copy: a file's path, a heading's text, a collection's word, or the todo as an OPS document |
+| `y` | copy: a file's path, a heading's text, a collection's word, or the todo as an OPS document |
 | `t` | a blank row between rows, or none |
 | `f` | open the search popover |
 | `ctrl+f` | the same key, where a terminal forwards it; it works inside a field too |
@@ -322,7 +322,7 @@ history forgets that row instead, without asking.
 
 ### Copying
 
-`c` copies the selected thing: a file's **path**, a heading's **text**, a collection's
+`y` copies the selected thing: a file's **path**, a heading's **text**, a collection's
 **word** (`#home`, `@sam`) — or a **todo**, as an OPS document:
 
 ```json
@@ -415,7 +415,7 @@ hands the keyboard over and `←` gives it back.
 file's row, the index comes back on the heading over the todo, the view scrolls to it,
 and the history shows that file's writes.
 
-`x`, `e`, `A`–`D`, `d` and `c` work on a collection's todos, and each write goes to the
+`x`, `e`, `A`–`D`, `d` and `y` work on a collection's todos, and each write goes to the
 file that todo came from. `n` and moving do nothing and say why; `h` is not offered at
 all, because this panel is for reading todos.
 
@@ -433,7 +433,7 @@ number; the `…` has none.
 | `e` | edit the text after the severity word's colon — the indent, the marker, the word and the rest of the line stay byte-identical |
 | `A`–`D` | write a priority after the colon |
 | `d` | delete the whole line, with `Y` to confirm |
-| `c` | copy it as an OPS document — the way into a todo file, where it can be checked and moved |
+| `y` | copy it as an OPS document — the way into a todo file, where it can be checked and moved |
 
 `x`, `Space`, `n`, `K`/`J` and `Ctrl+↑`/`Ctrl+↓` are not offered and say why: a comment
 has no checkbox, the tool does not know where in the code a new comment belongs, and

@@ -78,7 +78,7 @@ Everything a person reads on screen has a name, and the names are in
 | 039 | [About the priority's colour](RFC-039-priority-colour.md) | we like colour: it is read before the letter, turns a rank into a reflex, and makes it fun |
 | 040 | [About colour blindness](RFC-040-colour-blindness.md) | off the red and green pair, and the first value bold: the rank survives without colour |
 | 041 | [About the origin of a copy](RFC-041-origin-of-a-copy.md) | one pointer, `file:///abs/path#L12`: a copy says which line of which file it came from |
-| 042 | [About the copy keybinding](RFC-042-copy-keybinding.md) | one unmodified letter, `c` today and `y` when the version carries it |
+| 042 | [About the copy keybinding](RFC-042-copy-keybinding.md) | one unmodified letter: `y`, because the hands that use a TUI already know it |
 | 043 | [About the copied document](RFC-043-copied-document.md) | OPS JSON, one task, open metadata: a copy travels as data an agent can use |
 | 044 | [About pasting a todo](RFC-044-pasting-a-todo.md) | bracketed paste, one event, lines into the file and text into a field |
 | 045 | [About tidying a todo document](RFC-045-tidying-a-todo-document.md) | one key, one opinion: priority then title per chapter, the done todos in `## Done ✅`, and the blank lines by rule |

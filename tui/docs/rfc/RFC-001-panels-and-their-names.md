@@ -84,7 +84,7 @@ job, done worse.
 ## Consequences
 
 - The files panel's rows are places (files, collections), not todos. Its stats are
-  about the file, and its keys (`d`, `n`, `c`) act on the row under the cursor — a
+  about the file, and its keys (`d`, `n`, `y`) act on the row under the cursor — a
   row whose kind decides what the status bar offers.
 - Two panels showing todos means two places a numbering bug can hide, and rule 4 is
   what makes that acceptable: the same rules, tested in both.
