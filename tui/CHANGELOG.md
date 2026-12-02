@@ -23,6 +23,14 @@ like an open todo.
 
 ## Changed
 
+The four priorities have colours now: A red, B yellow, C blue and D grey, wherever a todo is
+shown. We like colour. A colour is seen before a word is read: a long list can be scanned
+for what is urgent, and ranking is more fun too. We stayed off the classic red and green
+pair because telling those two apart is the most common form of colour blindness, and made
+A the only bold letter so the urgent one still stands out for a colour-blind reader and on
+a terminal with no colour at all. (Disclaimer: we try to help with colour blindness but
+this app is not optimised yet for it, sorry)
+
 Opening a large repository no longer makes you wait: the screen is drawn before any file
 is read, and the files arrive in the background while you can already type. While the files
 arrive the panels say `[info] reading` in their footer, and `q` quits at any point.
