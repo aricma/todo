@@ -26,8 +26,6 @@ finished todo is not mistaken for an open one before `enter` lands on it. A comm
 todo has no checkbox in its file; it is undone until it is deleted, so it reads `[ ]`
 like an open todo.
 
-## Added
-
 `F` tidies a todo file in one press: each chapter's todos are sorted by priority and then
 by title, the finished ones move under `## Done ✅` (added when the file has none), and the
 blank lines are rebuilt to one between blocks and two before a heading. Only a file named
