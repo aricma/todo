@@ -35,6 +35,9 @@ with `Y` or `esc` when there is one to lose.
 
 ## Changed
 
+The key hints at the bottom and the version hint in the corner are dim now: they stand
+under the content as a reference, instead of competing with the panel above them.
+
 The gap between the file list and the view is gone, and so is the padding inside every
 panel: the panels touch and their text starts at the border. It is how lazygit and spf lay
 a screen out, and the columns are the text's now.
