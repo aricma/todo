@@ -76,6 +76,7 @@ Everything a person reads on screen has a name, and the names are in
 | 037 | [About the priority token](RFC-037-priority-token.md) | `A`–`D`: a letter, because a letter is also the key, and numbers are spent on panels |
 | 038 | [About the priority keybindings](RFC-038-priority-keybindings.md) | one key per value, the same letter, shifted; the letter it has clears it |
 | 039 | [About the priority's colour](RFC-039-priority-colour.md) | we like colour: it is read before the letter, turns a rank into a reflex, and makes it fun |
+| 040 | [About colour blindness](RFC-040-colour-blindness.md) | off the red and green pair, and the first value bold: the rank survives without colour |
 
 ### Next
 

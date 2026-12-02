@@ -210,8 +210,9 @@ Read as a queue: A first, then B, then C, then D.
 Each letter has its own colour, in the body of the todo and everywhere the todo is shown: A
 red, B yellow, C blue, D grey. The colour stays with the letter even on the row the cursor
 is on, where it moves behind it, so a list can be read for what is urgent without reading
-what any of it says. The letter is always drawn too: a terminal with no colour loses nothing
-but the extra speed.
+what any of it says. The letter is always drawn too, and A is the only one in bold: on a
+terminal with no colour at all, that weight is what still marks the urgent todo, and the four
+never lean on telling red from green.
 
 ### Moving a todo
 
