@@ -135,7 +135,7 @@ you are in first. `?`, `esc` and `q` close it.
 | `←` | cross back to the sidebar section you left |
 | `↓` / `↑` | move inside the panel: file, heading, todo, history entry |
 | `g` / `G` | first / last row of the panel |
-| `{` / `}` | the block before or after: todos with no blank line between them, in any file the view shows; in a collection, the next file |
+| `{` / `}` | the block before or after: todos with nothing drawn between them, a blank row in a document or a `…` in a code file; in a collection the next file, or the first done todo of this one |
 | `home` / `end` | the same |
 | `x` / `Space` | check or uncheck the selected todo, where todos are shown. In the history `Space` alone undoes or redoes the entry |
 | `d` | delete the selected todo (then a capital `Y`), the whole file in the files panel (the same capital), or a history row (no question) |
