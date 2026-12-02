@@ -63,6 +63,11 @@ finds nothing gets a `TODOs.md` named after it — the file `n` would have made.
 We now update the app state for actions like add or change tag to get instant feedback
 in the files panel or in the panel stats.
 
+A todo made in this session now depends on everything done to it afterwards: an edit, a
+priority, a delete and a move are steps under the new todo, and undoing it takes them back
+with it. (Do not expect the history to work very well or to explain itself just yet: it
+still feels buggy and hard to follow, and we are going to rethink it from the ground up.)
+
 The search popover showed one hit fewer than it had room for: it always reserved a row
 for the "nothing found" line, even when there was nothing to say.
 
