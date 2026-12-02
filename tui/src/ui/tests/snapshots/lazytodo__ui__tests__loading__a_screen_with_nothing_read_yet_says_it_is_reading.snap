@@ -25,4 +25,4 @@ expression: "masked(&app, &text)"
 │                            ││[info] reading                                  │
 ╰────────────────────────────╯╰─────────────────────────────────────────── 0/0 ╯
  ← files · f search · ? help · q quit
- ↑/↓ nav · c copy                                                        <version>
+ ↑/↓ nav · y copy                                                        <version>

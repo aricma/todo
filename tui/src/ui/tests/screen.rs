@@ -14,7 +14,7 @@ fn a_copy_is_a_success_in_the_header_not_a_note_under_the_list() {
         ("b/TODOs.md", "- [ ] two\n"),
     ]);
     app.pane = crate::state::action::Pane::Files;
-    press(&mut app, ratatui::crossterm::event::KeyCode::Char('c'));
+    press(&mut app, ratatui::crossterm::event::KeyCode::Char('y'));
 
     let lines = screen_at(&app, 96, 14);
     // the top line: where it is on the left, what worked on the right

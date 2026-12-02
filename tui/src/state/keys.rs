@@ -485,8 +485,9 @@ impl App {
             // roomy or tight: a blank row between rows. A terminal has no
             // half-line, so this is the whole of "line height" and it costs
             // density — which is why it is a switch and not a constant
-            // `c` copies: the path of the file, or the line the todo is
-            KeyCode::Char('c') => self.copy(),
+            // `y` copies — vim's yank, and the key the hands of a person who uses this
+            // screen already know. `c` is free and stays free (RFC-042)
+            KeyCode::Char('y') => self.copy(),
             KeyCode::Char('t') => {
                 self.roomy = !self.roomy;
                 None

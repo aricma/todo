@@ -1672,7 +1672,7 @@ fn c_copies_the_file_path_the_ops_document_or_the_collection_name() {
 
     // a file gives its absolute path: that is what pastes into a shell
     app.pane = Pane::Files;
-    let action = press(&mut app, KeyCode::Char('c')).expect("a copy");
+    let action = press(&mut app, KeyCode::Char('y')).expect("a copy");
     let Action::Copy { text } = action else {
         panic!("{action:?}");
     };
@@ -1685,7 +1685,7 @@ fn c_copies_the_file_path_the_ops_document_or_the_collection_name() {
 
     // a todo gives an OPS document: the todo as data, not as a line
     app.pane = Pane::FileView;
-    let action = press(&mut app, KeyCode::Char('c')).expect("a copy");
+    let action = press(&mut app, KeyCode::Char('y')).expect("a copy");
     let Action::Copy { text } = action else {
         panic!("{action:?}");
     };
@@ -1714,11 +1714,19 @@ fn c_copies_the_file_path_the_ops_document_or_the_collection_name() {
         app.message
     );
 
+    // `c` was the copy key once and is nobody's now: one key, one meaning, no alias
+    app.pane = Pane::FileView;
+    assert_eq!(
+        press(&mut app, KeyCode::Char('c')),
+        None,
+        "`c` copies nothing"
+    );
+
     // and the history, which has no single line to give, does nothing
     // a collection row gives the word it is, not the open file's path
     app.pane = Pane::Files;
     app.row_idx = app.files.len();
-    let action = press(&mut app, KeyCode::Char('c')).expect("a copy");
+    let action = press(&mut app, KeyCode::Char('y')).expect("a copy");
     let Action::Copy { text } = action else {
         panic!("{action:?}");
     };
@@ -1730,7 +1738,7 @@ fn c_copies_the_file_path_the_ops_document_or_the_collection_name() {
     );
 
     app.pane = Pane::History;
-    assert_eq!(press(&mut app, KeyCode::Char('c')), None);
+    assert_eq!(press(&mut app, KeyCode::Char('y')), None);
 }
 
 #[test]
@@ -2131,7 +2139,7 @@ fn a_comment_todo_takes_only_the_keys_that_make_sense_for_it() {
 
     // the bar offers the three keys that work and none of the four that do not
     let bar = crate::ui::section_keys(&app);
-    for offered in ["e edit", "A-D prio", "d delete", "c copy"] {
+    for offered in ["e edit", "A-D prio", "d delete", "y copy"] {
         assert!(
             bar.iter().any(|hint| hint == offered),
             "{offered} in {bar:?}"
@@ -2236,7 +2244,7 @@ fn a_popover_owns_every_key_the_panels_below_would_answer() {
         (KeyCode::Char('e'), M::NONE),
         (KeyCode::Char('h'), M::NONE),
         (KeyCode::Char('t'), M::NONE),
-        (KeyCode::Char('c'), M::NONE),
+        (KeyCode::Char('y'), M::NONE),
         (KeyCode::Char('q'), M::NONE),
         (KeyCode::Char('K'), M::NONE),
         (KeyCode::Char('J'), M::NONE),

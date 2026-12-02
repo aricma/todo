@@ -48,7 +48,7 @@ fn general(app: &App) -> Line<'static> {
 /// otherwise the active panel's. On its own row so the line above never clips it.
 ///
 /// The row stops at the corner: a key that does not fit is left off whole, because
-/// half of `c copy` is not a key a reader can use.
+/// half of `y copy` is not a key a reader can use.
 fn what_you_can_do(app: &App, room: usize) -> Line<'static> {
     let keys = hints::modal_keys(app).unwrap_or_else(|| hints::section_keys(app));
     let mut spans = vec![Span::raw(" ")];

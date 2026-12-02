@@ -25,4 +25,4 @@ expression: "masked(&app, &screen(&app).join(\"\\n\"))"
 │                            ││                                                │
 ╰────────────────────────────╯╰─────────────────────────────────────────── 0/1 ╯
  tab index · shift+tab history · → a/TODOs.md · f search · ? help · q quit
- ↑/↓ nav · n new file · d delete file · h unhide *.md · c copy           <version>
+ ↑/↓ nav · n new file · d delete file · h unhide *.md · y copy           <version>

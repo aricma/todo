@@ -238,7 +238,7 @@ pub const BINDINGS: &[Binding] = &[
     // ---- every panel with something to copy: a file row the path, a todo the line, a
     // heading its text, a collection its name
     Binding::new(
-        "c",
+        "y",
         "copy",
         Where::FILES
             .or(Where::OUTLINE)
@@ -548,7 +548,7 @@ mod tests {
         let _ = app.press(ratatui::crossterm::event::KeyCode::Char('Y'));
         let hints = super::section_keys(&app);
         // `F` acts on the file, not on the row, so it is still offered
-        assert_eq!(hints, ["↑/↓ nav", "n add", "F tidy", "c copy"], "{hints:?}");
+        assert_eq!(hints, ["↑/↓ nav", "n add", "F tidy", "y copy"], "{hints:?}");
 
         // a collection's `enter` is about the row the cursor is on, and there is none
         app.pane = Pane::CollectionView;
