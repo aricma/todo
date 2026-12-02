@@ -20,8 +20,6 @@ pub const STATUS_ROWS: u16 = 2;
 /// the view reads fine in the rest.
 pub const SIDEBAR_PERCENT: u16 = 38;
 pub const VIEW_PERCENT: u16 = 62;
-/// Between the two columns: the same gap a stack of sections leaves.
-pub const COLUMN_GAP: u16 = 2;
 /// What a section asks for, in units normalised over the sections on screen.
 pub const FILES_WEIGHT: u32 = 34;
 pub const TODOS_WEIGHT: u32 = 45;

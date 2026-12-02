@@ -33,7 +33,7 @@ fn the_outline_shows_headings_and_no_todos() {
 #[test]
 fn the_heading_under_the_cursor_wraps_under_its_own_text() {
     let (_tmp, app) = single(
-        "# a heading long enough to need a second row in a narrow panel, easily\n\n- [ ] a\n",
+        "# a heading long enough to need a second row in a narrow panel, easily and then\nsome more words on top of that\n\n- [ ] a\n",
     );
     // the index is only narrow when the whole screen is
     let lines = screen_at(&app, 40, 20);
@@ -43,16 +43,16 @@ fn the_heading_under_the_cursor_wraps_under_its_own_text() {
         .iter()
         .position(|line| line.contains("# a "))
         .unwrap_or_else(|| panic!("{}", lines.join("\n")));
+    let shown = super::support::unwrapped(&lines[first..first + 3]);
     assert!(
-        lines[first + 1].contains("heading"),
-        "the text continues on the row below: {:?}",
-        &lines[first..first + 3]
+        shown.contains("a heading long enough"),
+        "the text continues on the rows below: {shown}"
     );
     // and the continuation lines up under the text, not under the hashes
     let column = |line: &str, needle: &str| line[..line.find(needle).unwrap()].chars().count();
     assert_eq!(
         column(&lines[first], "a "),
-        column(&lines[first + 1], "heading"),
+        column(&lines[first + 1], "long"),
         "{:?}",
         &lines[first..first + 2]
     );
@@ -78,7 +78,7 @@ fn a_heading_band_starts_after_its_hashes() {
     let (y, line) = screen(&app)
         .into_iter()
         .enumerate()
-        .find(|(_, line)| line.contains("│ # first"))
+        .find(|(_, line)| line.contains("│# first"))
         .unwrap_or_else(|| panic!("{text}"));
     // columns, not bytes: the border and the arrow-less gutter are multi-byte
     let column = |needle: &str| {

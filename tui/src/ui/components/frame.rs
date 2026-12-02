@@ -20,11 +20,15 @@ pub fn framed(app: &App, focused: bool, title: &str, area: Rect) -> (Block<'stat
     (block, inner)
 }
 
-/// A section's frame: a rounded border, the title in it, and one column of
-/// padding so text does not touch the border. Bright when the section has the
-/// cursor, dim otherwise.
+/// A section's frame: a rounded border and the title in it, with nothing between the
+/// border and the text. Bright when the section has the cursor, dim otherwise.
+///
+/// No padding, because the border is the panel's edge and a column of air inside it is a
+/// column the text loses: the same argument that closes the gap between two panels
+/// (RFC-047). A field over the screen keeps its padding — it sits on top of a document,
+/// and its words need to be told apart from the text behind them.
 pub fn panel(title: &str, focused: bool) -> Block<'static> {
-    boxed(title, focused, focused)
+    boxed(title, focused, focused, Padding::ZERO)
 }
 
 /// A title for the right end of a frame's bottom border: the counts, the keys of a
@@ -36,7 +40,7 @@ pub fn bottom_right(text: impl Into<String>) -> Line<'static> {
 /// A field over the screen: bright, but without the dot — it has the focus by
 /// definition, so a mark saying so is noise.
 pub fn floating(title: &str) -> Block<'static> {
-    boxed(title, true, false)
+    boxed(title, true, false, Padding::horizontal(PAD))
 }
 
 /// A panel frame's style: the accent when the section has the cursor, dim otherwise.
@@ -50,7 +54,7 @@ pub fn border_style(focused: bool) -> Style {
 
 /// `mark` is the dot in front of the title that says where the cursor is. A colour
 /// alone is easy to miss on a screen of framed panels; the dot is not.
-fn boxed(title: &str, focused: bool, mark: bool) -> Block<'static> {
+fn boxed(title: &str, focused: bool, mark: bool, padding: Padding) -> Block<'static> {
     let title = if mark {
         format!(" ● {title} ")
     } else {
@@ -60,7 +64,7 @@ fn boxed(title: &str, focused: bool, mark: bool) -> Block<'static> {
         .border_type(BorderType::Rounded)
         .title(Line::from(title))
         .border_style(border_style(focused))
-        .padding(Padding::horizontal(PAD))
+        .padding(padding)
 }
 
 /// The numbers a panel of todos carries on its bottom border: `3/7`, and the distinct

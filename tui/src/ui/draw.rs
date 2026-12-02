@@ -12,7 +12,7 @@ use crate::state::{App, Pane};
 use crate::text;
 use crate::ui::components::{popover, status};
 use crate::ui::helpers::consts::{
-    COLUMN_GAP, FILES_WEIGHT, HEADER_ROWS, SIDEBAR_PERCENT, SIDE_WEIGHT, STATUS_ROWS, TODOS_WEIGHT,
+    FILES_WEIGHT, HEADER_ROWS, SIDEBAR_PERCENT, SIDE_WEIGHT, STATUS_ROWS, TODOS_WEIGHT,
     VIEW_PERCENT,
 };
 use crate::ui::panels::{collection, files, history, index, todos};
@@ -29,12 +29,13 @@ pub fn draw(frame: &mut Frame, app: &App) {
     header_line(frame, app, header);
     // Two columns whether or not the file panel is there: a single file hides the
     // list, not the split, so its sections keep the width and the place they had.
-    // The gap matches the two rows a pair of stacked frames leaves between sections.
+    // The columns touch, the way the stacked sections do: a frame is already a
+    // border, and a column of air between two of them is a column given to nothing —
+    // it is the text's, and the two frames still say where one ends (RFC-047).
     let [sidebar, view] = Layout::horizontal([
         Constraint::Percentage(SIDEBAR_PERCENT),
         Constraint::Percentage(VIEW_PERCENT),
     ])
-    .spacing(COLUMN_GAP)
     .areas(panes);
     // The same window either way: the sections down the left column, one panel on the
     // right. A single-file session only loses the files panel — there is one file, so

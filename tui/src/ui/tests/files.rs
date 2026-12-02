@@ -601,10 +601,10 @@ fn panel_rows_at(app: &crate::state::App, width: u16) -> (Vec<String>, usize) {
         if line.starts_with('╰') {
             break;
         }
-        // the bar sits on the border, so it ends the row like the border does
+        // the left border, and nothing else: a panel's text starts at its border
         rows.push(
             line.chars()
-                .skip(2)
+                .skip(1)
                 .take_while(|character| *character != '│' && *character != '▐')
                 .collect::<String>()
                 .trim_end()

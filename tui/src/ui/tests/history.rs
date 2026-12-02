@@ -1,7 +1,7 @@
 //! The history panel: writes as dots, the graph of what undoes what, the rows that
 //! cannot be toggled, and the one-line label until `h` wraps it.
 
-use super::support::{files_panel, texts};
+use super::support::{files_panel, texts, unwrapped};
 use crate::testing::{app, press, screen, screen_at, terminal, HEIGHT, WIDTH};
 use crate::ui::helpers::consts;
 use crate::ui::helpers::consts::selection;
@@ -10,7 +10,7 @@ use crate::ui::helpers::consts::selection;
 fn a_long_history_entry_wraps_under_its_own_label_when_it_is_told_to() {
     let (_tmp, mut app) = app(&[(
         "TODOs.md",
-        "- [ ] a todo with a title long enough to need two rows in this narrow sidebar\n",
+        "- [ ] a todo with a title long enough to need two rows in this narrow sidebar, and a few more words\n",
     )]);
     app.pane = crate::state::action::Pane::FileView;
     press(&mut app, ratatui::crossterm::event::KeyCode::Char('x'));
@@ -23,17 +23,17 @@ fn a_long_history_entry_wraps_under_its_own_label_when_it_is_told_to() {
         .iter()
         .position(|line| line.contains("check todo · a todo"))
         .unwrap_or_else(|| panic!("the entry is on screen:\n{text}"));
+    let shown = unwrapped(&lines[first..first + 3]);
     assert!(
-        lines[first + 1].contains("with a title"),
-        "it wraps: {:?}",
-        &lines[first..first + 3]
+        shown.contains("a todo with a title long enough"),
+        "it wraps: {shown}"
     );
     // the continuation lines up under the label, past the gutter and the dot. Columns,
     // not bytes: the dot is three bytes wide and one cell
     let column = |line: &str, needle: &str| line[..line.find(needle).unwrap()].chars().count();
     assert_eq!(
         column(&lines[first], "check todo"),
-        column(&lines[first + 1], "with"),
+        column(&lines[first + 1], "a title"),
         "{:?}",
         &lines[first..first + 2]
     );
@@ -104,7 +104,7 @@ fn a_dependency_line_runs_past_the_writes_between_it() {
     // newest first: uncheck a, check b, check a. The line from the uncheck
     // runs down past an unrelated write to the check it undoes.
     assert!(text.contains("╭─● uncheck todo · a"), "{text}");
-    assert!(text.contains("│ ● check todo · b"), "{text}");
+    assert!(text.contains("││ ● check todo · b"), "{text}");
     assert!(text.contains("╰─● check todo · a"), "{text}");
 }
 
@@ -120,10 +120,10 @@ fn the_graph_runs_a_line_from_each_write_down_to_the_one_it_undoes() {
     // checkbox pair in lane 1. `╭` leaves a row downwards, `╰` arrives and runs
     // into the one it lands on, and `┼` is a lane running through a run.
     let expected = [
-        "│ ╭──● clear prio · write the README",
-        "│ │╭─● uncheck todo · write the README",
-        "│ ╰┼─● set prio B · write the README",
-        "│  ╰─● check todo · write the README",
+        "│╭──● clear prio · write the README",
+        "││╭─● uncheck todo · write the README",
+        "│╰┼─● set prio B · write the README",
+        "│ ╰─● check todo · write the README",
     ];
     for want in expected {
         assert!(

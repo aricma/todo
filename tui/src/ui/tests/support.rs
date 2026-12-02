@@ -103,6 +103,29 @@ pub(super) fn numbers_style(app: &crate::state::App) -> ratatui::style::Style {
         .add_modifier(cell.modifier)
 }
 
+/// Rows of text with the frames and the bar taken out, as one sentence: what a wrapped row
+/// says once the borders between its pieces are not in the way.
+pub(super) fn unwrapped(rows: &[String]) -> String {
+    rows.iter()
+        .map(|row| {
+            // the first framed column, between its own two borders
+            row.split('│')
+                .nth(1)
+                .unwrap_or_default()
+                .chars()
+                .map(|character| match character {
+                    '▐' | '─' => ' ',
+                    other => other,
+                })
+                .collect::<String>()
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
 /// The rows of the files panel: the first framed column, without its borders.
 pub(super) fn files_panel(app: &crate::state::App) -> Vec<String> {
     let mut rows: Vec<String> = screen(app)
@@ -112,7 +135,8 @@ pub(super) fn files_panel(app: &crate::state::App) -> Vec<String> {
         .take_while(|line| !line.contains('╰'))
         .map(|line| {
             line.chars()
-                .skip(2)
+                // the left border and nothing else: a panel's text starts at the border
+                .skip(1)
                 .take_while(|character| *character != '│')
                 .collect::<String>()
                 .trim_end()

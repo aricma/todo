@@ -161,3 +161,20 @@ fn a_view_focused_screen_at_80x24() {
     app.press(ratatui::crossterm::event::KeyCode::Right);
     insta::assert_snapshot!(masked(&app, &screen(&app).join("\n")));
 }
+
+/// The two columns touch: a frame is already a border, so a column of air between the
+/// sidebar and the view is a column given to nothing (RFC-047).
+#[test]
+fn the_two_columns_touch() {
+    let (_tmp, app) = app(&[("a/TODOs.md", "# a\n\n- [ ] x\n")]);
+    let lines = screen(&app);
+    let text = lines.join("\n");
+    assert!(
+        lines.iter().any(|line| line.contains("╮╭")),
+        "the sidebar's right border is the view's left one: {text}"
+    );
+    assert!(
+        !lines.iter().any(|line| line.contains("╮  ╭")),
+        "and nothing stands between them: {text}"
+    );
+}
