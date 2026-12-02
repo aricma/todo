@@ -290,17 +290,23 @@ history forgets that row instead, without asking.
 **word** (`#home`, `@sam`) — or a **todo**, as an OPS document:
 
 ```json
-{ "id": "md-1",
-  "status": "open",
+{ "status": "open",
   "title": "@dave fix you #worst-bug-of-the-century",
   "metadata": { "priority": "A",
                 "tags": ["worst-bug-of-the-century"],
-                "assignee": "dave" } }
+                "assignee": "dave",
+                "origin": "file:///home/sam/work/TODOs.md#L12" } }
 ```
 
 The title is the line minus its priority token; the tags and people stay inside it and
-ride along as metadata. A copy is confirmed in the header, in green, at the right-hand
-end: `copied - [ ] pay rent #home`. It never takes more than half the row.
+ride along as metadata. There is no `id`: nothing in a copied document refers to one, and a
+task only needs one where something does. The document also says where it came from, in one
+pointer: `origin` is `file://`, the file's absolute path on this machine, and `#L` with the line
+the todo sits on — `file:///home/sam/work/TODOs.md#L12`. Whoever receives the copy can open
+the todo where it lives, and the file name and the folder are read off that one path.
+
+A copy is confirmed in the header, in green, at the right-hand end:
+`copied - [ ] pay rent #home`. It never takes more than half the row.
 
 ### Pasting
 

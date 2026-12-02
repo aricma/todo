@@ -53,7 +53,7 @@ Everything a person reads on screen has a name, and the names are in
 | 011 | [Where messages go](RFC-011-where-messages-go.md) | success in the header, failures and refusals by the keys, the rest beside their panel |
 | 012 | [Chapter clusters](RFC-012-chapter-clusters.md) | a chapter is its heading, its own text, then its todos — and no key splits that block |
 | 013 | [A todo is a checkbox](RFC-013-a-todo-is-a-checkbox.md) | a bullet is a shape; a checkbox is a state, and only a state is a todo |
-| 014 | [A copied todo is a document](RFC-014-a-copied-todo-is-a-document.md) | a todo leaves as OPS JSON and comes back as lines; paths, headings and tags stay strings |
+| 014 | [Copying a todo](RFC-014-copying-a-todo.md) | select one todo, press one key: a copy is the todo, not the line |
 | 015 | [Three sources, and what each allows](RFC-015-sources-and-kinds.md) | a document, a comment todo file, a collection — and a key set that follows the file's kind |
 | 016 | [A comment todo is one line of code](RFC-016-a-comment-todo.md) | one line, the literal `TODO:`, `(A)` after the colon, and no check, add or move |
 | 017 | [Files to ignore](RFC-017-files-to-ignore.md) | the repository's own ignore list decides: your code, not `node_modules` or a build folder |
@@ -77,6 +77,10 @@ Everything a person reads on screen has a name, and the names are in
 | 038 | [About the priority keybindings](RFC-038-priority-keybindings.md) | one key per value, the same letter, shifted; the letter it has clears it |
 | 039 | [About the priority's colour](RFC-039-priority-colour.md) | we like colour: it is read before the letter, turns a rank into a reflex, and makes it fun |
 | 040 | [About colour blindness](RFC-040-colour-blindness.md) | off the red and green pair, and the first value bold: the rank survives without colour |
+| 041 | [About the origin of a copy](RFC-041-origin-of-a-copy.md) | one pointer, `file:///abs/path#L12`: a copy says which line of which file it came from |
+| 042 | [About the copy keybinding](RFC-042-copy-keybinding.md) | one unmodified letter, `c` today and `y` when the version carries it |
+| 043 | [About the copied document](RFC-043-copied-document.md) | OPS JSON, one task, open metadata: a copy travels as data an agent can use |
+| 044 | [About pasting a todo](RFC-044-pasting-a-todo.md) | bracketed paste, one event, lines into the file and text into a field |
 
 ### Next
 

@@ -22,7 +22,7 @@ about the program and a lie about the person's clipboard.
    in the files panel, the collection's own word (`#home`, `@sam`) on a collection
    row, a heading's text in the index panel, and — in the todos panel, the file view
    or a collection — an **OPS document** of the selected todo. A todo is data, so it
-   travels as data; RFC-014 says what that document is and how it comes back.
+   travels as data; RFC-043 says what that document is and RFC-044 how it comes back.
 2. A copy **MUST NOT** reformat what it copies: a path is a path, a heading is its
    text, a collection is its word. A todo is the exception the structure buys: it is
    not the file's line, because a line is a rendering of the todo and the document is

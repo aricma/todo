@@ -79,7 +79,7 @@ none, and the bar offers the spelling that always arrives.
 | collection | `enter` | open file | the one key a collection has that no other panel does: it says "show me where this line lives" |
 | history panel | `space` | undo / redo | the panel's own verb: "this row, now". Not `x`: a write is not a todo, and `x` is the checkbox key — a history row has no box for it to be the twin of, so `x` does nothing there rather than doing something almost right |
 | history panel | `d` | forget | forget is a different act from undo, and it is destructive, so it is a letter, not `x` |
-| files, index, todos, collection | `c` | copy | "copy", and it never writes anything (RFC-004) |
+| files, index, todos, collection | `c` | copy | "copy", and it never writes anything (RFC-004). This version answers to `c`; the key is [RFC-042](RFC-042-copy-keybinding.md), and it becomes `y` |
 
 ## Why not the alternative
 

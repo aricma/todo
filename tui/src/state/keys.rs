@@ -751,7 +751,7 @@ impl App {
     /// and a person uses them as strings. A **todo** gives an OPS document — title,
     /// status, priority, tags, people — because a todo is structured data: pasted back
     /// into a todos file it is drawn as a line, pasted into anything else it is the
-    /// same todo, and an OPS document from elsewhere pastes the same way (RFC-014).
+    /// same todo, and an OPS document from elsewhere pastes the same way (RFC-043, RFC-044).
     /// A collection row gives the word it is — `#home`, `@sam` — for a search or a new
     /// todo, which is what a collection *is*.
     fn copy(&mut self) -> Option<Action> {
@@ -802,7 +802,7 @@ impl App {
     /// sentence of a todo. Anywhere else it is a **todo** being pasted, so it is read
     /// as an OPS document and written out as todo lines under the highlighted one: the
     /// file gets markdown, the person gets their todos, and a document copied out of
-    /// another tool needs no conversion (RFC-014).
+    /// another tool needs no conversion (RFC-043).
     pub fn on_paste(&mut self, text: &str) -> Option<Action> {
         if self.mode != Mode::Normal {
             // a text field takes text, whatever it is

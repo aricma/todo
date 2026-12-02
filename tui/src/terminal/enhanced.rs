@@ -50,7 +50,7 @@ pub fn push() {
     let _ = out.write_all(CAPTURE.as_bytes());
     // Bracketed paste, so a copied document arrives as one string instead of a
     // hundred key presses — which in a normal screen would be a hundred keys, some of
-    // them `d` and `x` (RFC-014). A terminal that ignores the sequence sends the text
+    // them `d` and `x` (RFC-044). A terminal that ignores the sequence sends the text
     // as keys, which is what it did before this existed.
     let _ = ratatui::crossterm::execute!(out, EnableBracketedPaste);
     let _ = out.flush();
