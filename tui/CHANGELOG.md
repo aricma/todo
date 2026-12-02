@@ -35,6 +35,11 @@ with `Y` or `esc` when there is one to lose.
 
 ## Changed
 
+`{` and `}` move between blocks, the way vim's paragraph motion does. A block is a run of todos
+with nothing drawn between them: a blank row in a document, that `…` in a code file. In a
+collection the block is the file, and a file's finished todos are a stop of their own. Notes that
+sit close together are one block, and `↑`/`↓` walk those.
+
 Copying is `y` now, where it was `c`: vim's yank, and the key people in a terminal already
 reach for. `c` is free again and stays free, with no alias to keep the old spelling alive.
 
