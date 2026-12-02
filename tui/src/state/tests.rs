@@ -2403,3 +2403,79 @@ fn a_file_read_on_arrival_has_the_counts_it_now_holds() {
         "and the collection is on the panel"
     );
 }
+
+/// A write on a line this session created hangs on the write that created it: undoing the
+/// insert takes the line away, so everything written on it has to go first. `n` then `A`
+/// and `n` then `e` are one thing to take back, not two independent rows.
+#[test]
+fn a_write_on_a_new_todo_depends_on_the_new_todo() {
+    for edit_the_row in [false, true] {
+        let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] one\n")]);
+        app.pane = Pane::FileView;
+        // a new todo: the insert is the write that made the line
+        press(&mut app, KeyCode::Char('n'));
+        type_text(&mut app, "two");
+        press(&mut app, KeyCode::Enter);
+        // and then a write on that line: a priority, or an edit of its body
+        if edit_the_row {
+            press(&mut app, KeyCode::Char('e'));
+            type_text(&mut app, "!");
+            press(&mut app, KeyCode::Enter);
+        } else {
+            press(&mut app, KeyCode::Char('A'));
+        }
+        app.pane = Pane::History;
+        let what = if edit_the_row {
+            "the edit"
+        } else {
+            "the priority"
+        };
+
+        assert_eq!(app.history.len(), 2, "{what}");
+        assert_eq!(
+            app.dependency(0),
+            Some(1),
+            "{what} was written on the line the new todo made"
+        );
+        assert!(
+            app.dependents(1).contains(&0),
+            "{what}: undoing the new todo takes it with it"
+        );
+
+        // and taking the insert back puts the file where it was
+        app.history_idx = 1;
+        press(&mut app, KeyCode::Char(' '));
+        assert_eq!(app.doc.render(), "- [ ] one\n", "{what}");
+    }
+}
+
+/// A move too, the kind that crosses a heading and so is an `Inverse::Move` rather than a
+/// swap: creation comes before every manipulation of the same todo, so an edit, a priority,
+/// a move and a delete all hang on the insert that made the line. Undoing the new todo takes
+/// the moved line with it, wherever it was put down.
+#[test]
+fn a_move_of_a_new_todo_depends_on_the_new_todo() {
+    let (_tmp, mut app) = app(&[("TODOs.md", "# a\n\n- [ ] one\n\n# b\n\n- [ ] three\n")]);
+    app.pane = Pane::FileView;
+    // a new todo under "one", then moved into the chapter below: a lift and a landing
+    press(&mut app, KeyCode::Char('n'));
+    type_text(&mut app, "two");
+    press(&mut app, KeyCode::Enter);
+    press(&mut app, KeyCode::Char('J'));
+    app.pane = Pane::History;
+
+    assert_eq!(app.history.len(), 2);
+    assert_eq!(
+        app.dependency(0),
+        Some(1),
+        "the move lifted the line the new todo made"
+    );
+    assert!(
+        app.dependents(1).contains(&0),
+        "undoing the new todo takes the move with it"
+    );
+
+    app.history_idx = 1;
+    press(&mut app, KeyCode::Char(' '));
+    assert_eq!(app.doc.render(), "# a\n\n- [ ] one\n\n# b\n\n- [ ] three\n");
+}

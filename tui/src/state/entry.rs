@@ -37,6 +37,25 @@ impl Entry {
         }
     }
 
+    /// Every line this write touched: one for a set, an insert or a remove, and both ends
+    /// for a move or a swap — the line lifted and the line it was put down at.
+    pub fn lines(&self) -> [usize; 2] {
+        match self.forward {
+            Inverse::Set { line, .. }
+            | Inverse::Insert { line, .. }
+            | Inverse::Remove { line, .. } => [line, line],
+            Inverse::Swap { a, b, .. } => [a, b],
+            Inverse::Move { from, to, .. } => [from, to],
+        }
+    }
+
+    /// Whether this write made a line the `newer` one touches. An insert did, and every
+    /// later write on that line hangs on it — an edit, a priority, a delete and a move
+    /// alike, because a move lifts the line the insert made (RFC-008).
+    pub fn created_for(&self, newer: &Self) -> bool {
+        matches!(self.forward, Inverse::Insert { line, .. } if newer.lines().contains(&line))
+    }
+
     /// Which part of the line it changed, and what that part read on each side.
     /// `None` for a write that added or removed a line, which has no field.
     pub fn change(&self) -> Option<Change> {

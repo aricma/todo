@@ -596,20 +596,28 @@ impl App {
         self.tasks().get(self.task_idx).cloned()
     }
 
-    /// The write this one undoes: the nearest older write to the same line that is
-    /// exactly its inverse. A write that merely came before it is not a dependency.
+    /// The write this one undoes, or the write that made the line it is on: the nearest
+    /// older write to the same line that is exactly its inverse, or the insert that put the
+    /// line there. A write that merely came before it is not a dependency.
+    ///
+    /// The insert counts because undoing it removes the line: everything done to a todo this
+    /// session made — an edit, a priority, a delete, a move — is written on ground the insert
+    /// laid down, so the insert is what it hangs on.
     pub fn dependency(&self, global: usize) -> Option<usize> {
         let entry = self.history.get(global)?;
         let mine = entry.change();
         (global + 1..self.history.len()).find(|index| {
             let older = &self.history[*index];
-            if older.path != entry.path || older.line() != entry.line() {
+            // a move and a swap touch two lines: the one lifted and the one landed on
+            if older.path != entry.path || !entry.lines().contains(&older.line()) {
                 return false;
             }
             match (mine.as_ref(), older.change()) {
                 (Some(mine), Some(older)) => mine.undoes(&older),
-                // an insert and a delete carry their own text, which is the proof
-                _ => older.forward == entry.forward.clone().flip(),
+                // an insert and a delete carry their own text, which is the proof — and a
+                // line this session made belongs to the write that made it, wherever the
+                // write on it put it down
+                _ => older.forward == entry.forward.clone().flip() || older.created_for(entry),
             }
         })
     }
