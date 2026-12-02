@@ -34,8 +34,11 @@ three writes ago, and everything that hung on it".
 5. An entry that added or deleted a line **MUST** replay literally: undoing a delete puts
    that line back where it was, redoing it deletes that line again, never a second copy.
 6. A write **MUST** depend on the nearest older write to the same line that it undoes —
-   not simply whatever came before it. Undoing a write **MUST** undo the writes that
-   depend on it.
+   not simply whatever came before it — and on the insert that made the line, when this
+   session made it. Creation **MUST** come before every manipulation of the same todo: an
+   edit, a priority, a delete and a move all hang on the insert, because undoing it removes
+   the line and the line is what they were written on or lifted from. Undoing a write
+   **MUST** undo the writes that depend on it.
 7. An entry whose dependency is undone **MUST NOT** be redone, and the reason **MUST** be
    shown on that row, derived and only while the cursor is on it — like a field that is
    only validated while it has focus.
