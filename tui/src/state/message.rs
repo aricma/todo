@@ -11,6 +11,16 @@
 //! else's list — an index goes stale the moment a row is removed, and the row that
 //! owns its message cannot.
 
+/// Which panel a message is about. The list on the left explains itself with its own
+/// footers; the document on the right has the same right to say something.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Place {
+    /// Under the files list: what the walk stopped, what a key refused.
+    Files,
+    /// Under the open document, in its own view: what the file just said about itself.
+    Todos,
+}
+
 /// How much a message matters. The only thing it decides is the colour.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Tone {
@@ -23,6 +33,10 @@ pub enum Tone {
     Error,
     /// Something worked, and the reader should see that it did: a copy that landed.
     Success,
+    /// The program talking about itself, about the file in hand: quieter than a result
+    /// and quieter than a rule. Grey, and prefixed, because it is a log line rather
+    /// than a sentence the app is saying to you.
+    Note,
 }
 
 /// One line about what just happened.
@@ -30,6 +44,8 @@ pub enum Tone {
 pub struct Message {
     pub tone: Tone,
     pub text: String,
+    /// Which panel draws it. The list, unless it is about the document.
+    pub place: Place,
 }
 
 impl Message {
@@ -43,6 +59,18 @@ impl Message {
         Self {
             tone: Tone::Info,
             text: text.into(),
+            place: Place::Files,
+        }
+    }
+
+    /// A note about the document in hand: "nothing to tidy". Drawn under the file, in
+    /// grey, with `[note]` in front of it — the program talking about itself, quieter
+    /// than anything that went right or wrong (RFC-011).
+    pub fn note(text: impl Into<String>) -> Self {
+        Self {
+            tone: Tone::Note,
+            text: text.into(),
+            place: Place::Todos,
         }
     }
 
@@ -51,6 +79,7 @@ impl Message {
         Self {
             tone: Tone::Warning,
             text: text.into(),
+            place: Place::Files,
         }
     }
 
@@ -59,6 +88,7 @@ impl Message {
         Self {
             tone: Tone::Error,
             text: text.into(),
+            place: Place::Files,
         }
     }
 
@@ -69,6 +99,7 @@ impl Message {
         Self {
             tone: Tone::Success,
             text: text.into(),
+            place: Place::Files,
         }
     }
 }

@@ -61,6 +61,14 @@ pub const CHECK_TODO: &str = "check todo";
 pub const UNCHECK_TODO: &str = "uncheck todo";
 pub const CLEAR_PRIO: &str = "clear prio";
 
+/// The one action that reorders a person's file, and what it says afterwards.
+pub const TIDY_NOTHING: &str = "nothing to tidy";
+pub fn tidied() -> String {
+    // the history is dropped with it: the writes it held were anchored to lines that
+    // have moved (RFC-045)
+    "tidied, history cleared".to_owned()
+}
+
 /// The priority a todo was given: `set prio B`.
 pub fn set_prio(letter: char) -> String {
     format!("set prio {letter}")
@@ -101,6 +109,14 @@ pub const NEW_FILE: &str = "new todos file";
 pub const KEYS: &str = "keys";
 pub const DELETE_TODO: &str = "delete todo";
 pub const DELETE_FILE: &str = "delete file";
+pub const TIDY_FILE: &str = "tidy";
+/// What the tidy is, in the words the question uses: the reassurance first, then the
+/// one thing it takes away, then the ask (RFC-046).
+pub const TIDY_WHAT: &str =
+    "Tidying is not destructive: every todo stays, and only the order and the blank lines are rebuilt.";
+pub const TIDY_LOSE: &str =
+    "The history of this file is dropped, though, because its entries point at lines that move.";
+pub const TIDY_ASK: &str = "Confirm to proceed.";
 
 // --- controls, right-aligned in a popup's bottom border ---------------------
 //
@@ -111,6 +127,7 @@ pub const CANCEL_ADD: &str = " esc cancel · enter add ";
 pub const CANCEL_CREATE: &str = " esc cancel · enter create ";
 pub const CANCEL_DELETE_TODO: &str = " esc cancel · Y delete ";
 pub const CANCEL_DELETE_FILE: &str = " esc cancel · Y delete ";
+pub const CANCEL_TIDY_FILE: &str = " esc cancel · Y tidy ";
 pub const CLOSE_KEYS: &str = " esc close ";
 pub const LAST_KEY: &str = " press a key to see what arrives ";
 
@@ -127,6 +144,7 @@ pub const ENTER_JUMP: &str = "enter jump";
 pub const ESC_CLOSE: &str = "esc close";
 pub const Q_QUIT: &str = "q quit";
 pub const Y_DELETE: &str = "Y delete";
+pub const Y_TIDY: &str = "Y tidy";
 pub const PICK: &str = "↑/↓ pick";
 pub const SEARCH_KEY: &str = "f";
 pub const CLEAR_SEARCH: &str = "ctrl+u clear";

@@ -104,6 +104,9 @@ pub const ERROR: Color = Color::Red;
 /// The program talking about itself — a tree being read, a list still growing. The
 /// warning's brightness in blue: a note, not a highlight and not a failure.
 pub const INFO: Color = Color::Rgb(130, 200, 255);
+/// A note about the file in hand: grey, and not bold, so it sits under the document as
+/// a line of log rather than as a result (RFC-011).
+pub const NOTE: Color = Color::Rgb(140, 140, 140);
 /// A soft green: read on a light terminal as well as a dark one, which `Green`
 /// alone is not.
 pub const SUCCESS: Color = Color::Rgb(80, 200, 120);
@@ -118,6 +121,9 @@ pub fn message_prefix(tone: Tone) -> &'static str {
         // nothing worked and nothing failed: what is left is worth knowing
         Tone::Info | Tone::Success => "",
         Tone::Warning | Tone::Error => "! ",
+        // a note says what it is, because it is a line of log rather than a sentence
+        // the app is speaking
+        Tone::Note => "[note] ",
     }
 }
 
@@ -131,6 +137,7 @@ pub fn message_style(tone: Tone) -> Style {
     let style = Style::default().add_modifier(Modifier::BOLD);
     match tone {
         Tone::Info => style,
+        Tone::Note => style.fg(NOTE),
         Tone::Warning => style.fg(WARNING),
         Tone::Error => style.fg(ERROR),
         Tone::Success => style.fg(SUCCESS),

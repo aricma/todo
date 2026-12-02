@@ -148,23 +148,48 @@ fn draw_confirm(frame: &mut Frame, app: &App) {
     let Mode::Confirming(confirm) = &app.mode else {
         return;
     };
-    let what = match confirm {
-        Confirm::Todo => app.current_task().map(|task| task.body).unwrap_or_default(),
-        Confirm::File => app.shown_file(),
+    // what the question is about, as paragraphs: the file, then what happens to it.
+    // A blank entry is a blank row, which is how one thought is kept apart from the next
+    let what: Vec<String> = match confirm {
+        Confirm::Todo => vec![app.current_task().map(|task| task.body).unwrap_or_default()],
+        Confirm::File => vec![app.shown_file()],
+        // the file is in the title, so the body is only what the tidying does
+        Confirm::Tidy => vec![
+            text::TIDY_WHAT.to_owned(),
+            text::TIDY_LOSE.to_owned(),
+            String::new(),
+            text::TIDY_ASK.to_owned(),
+        ],
     };
-    let (title, keys) = match confirm {
-        Confirm::Todo => (text::DELETE_TODO, text::CANCEL_DELETE_TODO),
-        Confirm::File => (text::DELETE_FILE, text::CANCEL_DELETE_FILE),
+    // the file itself goes in the title for the tidy: the body is the same whoever it
+    // is about, and a title is where a reader looks for "which one" (RFC-046)
+    let title = match confirm {
+        Confirm::Todo => text::DELETE_TODO.to_owned(),
+        Confirm::File => text::DELETE_FILE.to_owned(),
+        Confirm::Tidy => format!("{} {}", text::TIDY_FILE, app.shown_file()),
+    };
+    let keys = match confirm {
+        Confirm::Todo => text::CANCEL_DELETE_TODO,
+        Confirm::File => text::CANCEL_DELETE_FILE,
+        Confirm::Tidy => text::CANCEL_TIDY_FILE,
     };
     let screen = frame.area();
     let width = (screen.width / POPOVER_HALF)
         .max(POPOVER_MIN_WIDTH)
         .min(screen.width);
     let room = usize::from(width.saturating_sub(2 * PAD + 2)).max(MIN_WRAP);
-    let rows: Vec<Line<'static>> = wrap::lines(&what, room)
-        .into_iter()
-        .map(|chunk| spans::line(&chunk))
-        .collect();
+    let mut rows: Vec<Line<'static>> = Vec::new();
+    for paragraph in &what {
+        if paragraph.is_empty() {
+            rows.push(Line::default());
+            continue;
+        }
+        rows.extend(
+            wrap::lines(paragraph, room)
+                .into_iter()
+                .map(|chunk| spans::line(&chunk)),
+        );
+    }
     let height = as_u16(rows.len()).saturating_add(POPOVER_BORDER_ROWS);
     let area = Rect {
         x: screen.x + (screen.width.saturating_sub(width)) / 2,
@@ -173,7 +198,7 @@ fn draw_confirm(frame: &mut Frame, app: &App) {
         height: height.min(screen.height),
     };
     frame.render_widget(Clear, area);
-    let block = floating(title).title_bottom(bottom_right(keys));
+    let block = floating(&title).title_bottom(bottom_right(keys));
     frame.render_widget(Paragraph::new(rows).block(block), area);
 }
 

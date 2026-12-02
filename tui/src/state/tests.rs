@@ -2484,3 +2484,91 @@ fn a_move_of_a_new_todo_depends_on_the_new_todo() {
     press(&mut app, KeyCode::Char(' '));
     assert_eq!(app.doc.render(), "# a\n\n- [ ] one\n\n# b\n\n- [ ] three\n");
 }
+
+/// `F` is the one action that reorders a file. A file with nothing to lose is tidied
+/// at once; one that carries a history is asked about first, because the trail cannot
+/// survive the lines moving (RFC-045, RFC-046).
+#[test]
+fn f_asks_before_it_drops_a_history_and_the_answer_tidies() {
+    let (_tmp, mut app) = app(&[("TODOs.md", "# a\n\n- [ ] (B) b\n- [ ] (A) a\n\n- [x] c\n")]);
+    app.pane = Pane::FileView;
+    press(&mut app, KeyCode::Char('x'));
+    assert_eq!(app.history.len(), 1, "a write to answer for");
+
+    // the question, not the write
+    assert_eq!(press(&mut app, KeyCode::Char('F')), None);
+    assert_eq!(app.mode, Mode::Confirming(Confirm::Tidy), "it asks");
+    assert_eq!(
+        app.doc.render(),
+        "# a\n\n- [x] (B) b\n- [ ] (A) a\n\n- [x] c\n"
+    );
+
+    // and the capital says yes
+    let action = press(&mut app, KeyCode::Char('Y')).expect("a write");
+    let Action::Save { text } = action else {
+        panic!("{action:?}")
+    };
+    assert_eq!(
+        text,
+        "# a\n\n- [ ] (A) a\n\n\n## Done ✅\n\n- [x] (B) b\n- [x] c\n"
+    );
+    assert!(app.history.is_empty(), "the entries moved with the lines");
+    assert!(app.message_text().contains("tidied"), "{:?}", app.message);
+}
+
+#[test]
+fn escape_leaves_a_tidy_alone_and_keeps_the_history() {
+    let (_tmp, mut app) = app(&[("TODOs.md", "# a\n\n- [ ] (B) b\n- [ ] (A) a\n")]);
+    app.pane = Pane::FileView;
+    press(&mut app, KeyCode::Char('x'));
+    assert_eq!(press(&mut app, KeyCode::Char('F')), None);
+    assert_eq!(press(&mut app, KeyCode::Esc), None);
+
+    assert_eq!(app.mode, Mode::Normal);
+    assert_eq!(app.doc.render(), "# a\n\n- [x] (B) b\n- [ ] (A) a\n");
+    assert_eq!(app.history.len(), 1, "nothing was taken away");
+}
+
+/// With nothing recorded there is nothing to ask about: the file is tidied and the
+/// write is the answer.
+#[test]
+fn f_with_no_history_tidies_at_once() {
+    let (_tmp, mut app) = app(&[("TODOs.md", "# a\n\n- [ ] (B) b\n- [ ] (A) a\n")]);
+    app.pane = Pane::FileView;
+    let action = press(&mut app, KeyCode::Char('F')).expect("a write");
+    let Action::Save { text } = action else {
+        panic!("{action:?}")
+    };
+    assert_eq!(text, "# a\n\n- [ ] (A) a\n- [ ] (B) b\n");
+    assert_eq!(app.mode, Mode::Normal, "it did not ask");
+}
+
+/// A README is somebody's prose and a code file is somebody's code: `F` does nothing in
+/// either, and a file that already reads right is not rewritten.
+#[test]
+fn f_does_nothing_for_a_readme_a_code_file_or_a_tidy_document() {
+    let (_readme, mut readme) = app(&[("README.md", "- [ ] (B) b\n- [ ] (A) a\n")]);
+    readme.pane = Pane::FileView;
+    assert_eq!(press(&mut readme, KeyCode::Char('F')), None, "a README");
+
+    let (_code, mut code) = app(&[("src/retry.rs", "// TODO(b): two\n// TODO(a): one\n")]);
+    code.pane = Pane::FileView;
+    assert_eq!(press(&mut code, KeyCode::Char('F')), None, "a code file");
+
+    let (_tidy, mut tidy) = app(&[("TODOs.md", "# a\n\n- [ ] (A) a\n")]);
+    tidy.pane = Pane::FileView;
+    assert_eq!(press(&mut tidy, KeyCode::Char('F')), None, "nothing to do");
+    assert!(
+        tidy.message_text().contains("nothing to tidy"),
+        "{:?}",
+        tidy.message
+    );
+    assert!(
+        tidy.todo_message().is_some(),
+        "said under the document, not under the file list"
+    );
+    assert!(
+        tidy.panel_message().is_none(),
+        "the list has nothing to say"
+    );
+}

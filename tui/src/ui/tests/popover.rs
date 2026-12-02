@@ -303,8 +303,9 @@ fn the_keys_page_breathes() {
     // the widest row stops short of the border rather than under it
     let widest = lines
         .iter()
-        .find(|line| line.contains("clear prio"))
-        .expect("the widest row");
+        .filter(|line| line.starts_with('│'))
+        .max_by_key(|line| line.chars().count())
+        .expect("a row of the page");
     assert_eq!(widest.chars().rev().nth(1), Some(' '), "{widest:?}");
 }
 
@@ -362,4 +363,64 @@ fn the_cursor_follows_the_text_into_the_next_row_of_the_field() {
         .position(|line| line.contains("esc cancel · enter add"))
         .expect("the field is on screen");
     assert!(usize::from(later) < bottom, "the cursor stays in the field");
+}
+
+/// `F` on a file that already reads right says so under the document, as a note: grey,
+/// prefixed, and out of the files panel's way (RFC-011).
+#[test]
+fn nothing_to_tidy_is_a_note_under_the_document() {
+    let (_tmp, mut app) = app(&[("TODOs.md", "# a\n\n- [ ] (A) a\n")]);
+    app.pane = crate::state::action::Pane::FileView;
+    press(&mut app, ratatui::crossterm::event::KeyCode::Char('F'));
+
+    let text = screen(&app).join("\n");
+    assert!(text.contains("[note] nothing to tidy"), "{text}");
+    // and the files panel is not carrying it
+    assert!(
+        app.panel_message().is_none(),
+        "the list has nothing to say about a tidy"
+    );
+}
+
+/// The tidy question says what the tidy does and what it costs, because it is the one
+/// time a formatting key takes something away (RFC-046).
+#[test]
+fn the_tidy_question_names_the_file_the_trade_and_the_key() {
+    let (_tmp, mut app) = app(&[("TODOs.md", "# a\n\n- [ ] (B) b\n- [ ] (A) a\n")]);
+    app.pane = crate::state::action::Pane::FileView;
+    // a write first: with no history there is nothing to ask about
+    press(&mut app, ratatui::crossterm::event::KeyCode::Char('x'));
+    press(&mut app, ratatui::crossterm::event::KeyCode::Char('F'));
+
+    let lines = screen(&app);
+    let text = lines.join("\n");
+    // the body wraps inside a frame, so the phrases are read with the borders and the
+    // line breaks taken out
+    let flat = text
+        .chars()
+        .map(|character| match character {
+            '│' | '╭' | '╮' | '╰' | '╯' | '─' => ' ',
+            other => other,
+        })
+        .collect::<String>();
+    let flat = flat.split_whitespace().collect::<Vec<_>>().join(" ");
+    assert!(
+        text.contains("tidy TODOs.md"),
+        "the file is the title: {text}"
+    );
+    assert!(
+        flat.contains("Tidying is not destructive"),
+        "what it does: {flat}"
+    );
+    assert!(
+        flat.contains("only the order and the blank lines are rebuilt"),
+        "{flat}"
+    );
+    assert!(
+        flat.contains("The history of this file is dropped"),
+        "{flat}"
+    );
+    assert!(flat.contains("Confirm to proceed."), "{flat}");
+    let status = &lines[lines.len() - 2..];
+    assert!(status[1].contains("esc cancel · Y tidy"), "{status:?}");
 }

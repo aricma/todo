@@ -398,6 +398,9 @@ impl App {
                     }
                 }
             }
+            // nothing is deleted: the file is tidied, and the trail that could not
+            // survive the move goes with it (RFC-046)
+            Confirm::Tidy => self.tidy(),
         }
     }
 
@@ -528,6 +531,9 @@ impl App {
                 let prio = Prio::from_letter(letter)?;
                 self.priority(Some(prio))
             }
+            // the one action that reorders a file, so it is offered only where the
+            // order is a list: a file named for todos, and never a README (RFC-045)
+            KeyCode::Char('F') if self.tidiable() => self.ask_tidy(),
             KeyCode::Esc => {
                 self.clear_message();
                 None
@@ -743,6 +749,19 @@ impl App {
                 None
             }
         }
+    }
+
+    /// `F`: tidy the file, asking first when the answer costs the history it holds.
+    ///
+    /// The tidy itself deletes nothing, so the only thing to decide is the trail: a
+    /// file with no writes to lose is tidied at once, and one with a history gets the
+    /// question (RFC-046).
+    fn ask_tidy(&mut self) -> Option<Action> {
+        if self.file_history().is_empty() {
+            return self.tidy();
+        }
+        self.mode = Mode::Confirming(Confirm::Tidy);
+        None
     }
 
     /// `c`: put the selected thing on the clipboard.

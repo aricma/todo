@@ -983,6 +983,22 @@ impl App {
         self.doc.source() == Source::Comment
     }
 
+    /// Whether the open file is one `F` may tidy: a markdown document named for todos,
+    /// shown in its own view. A README is prose, a collection is not a file, and a code
+    /// file is somebody's code (RFC-045).
+    pub fn tidiable(&self) -> bool {
+        if self.pane != crate::state::action::Pane::FileView || self.collection.is_some() {
+            return false;
+        }
+        // nothing is read yet: a screen waiting for its files has no file to tidy
+        let Some(file) = self.files.get(self.file_idx) else {
+            return false;
+        };
+        file.path.file_name().is_some_and(|name| {
+            aricma_todo_lib::discover::is_todo_document(&name.to_string_lossy())
+        })
+    }
+
     /// Which files the scan looks at: the ones named for todos, or every markdown
     /// file in the tree when `h` has been pressed.
     pub const fn scope(&self) -> discover::Scope {
@@ -1073,6 +1089,15 @@ impl App {
         self.message
             .as_ref()
             .filter(|message| !message.is_success())
+            .filter(|message| message.place == crate::state::message::Place::Files)
+    }
+
+    /// The message the open document has to say about itself: drawn in the file view's
+    /// own footer, where the document is (RFC-011).
+    pub fn todo_message(&self) -> Option<&Message> {
+        self.message
+            .as_ref()
+            .filter(|message| message.place == crate::state::message::Place::Todos)
     }
 
     /// What worked, for the header's right-hand end.
@@ -1150,6 +1175,27 @@ impl App {
         };
         self.row_idx = next;
         self.preview_row()
+    }
+
+    /// `F`: tidy the open document — sort each chapter's todos, gather the finished ones
+    /// under `## Done ✅`, and fix the blank lines between blocks (RFC-045).
+    ///
+    /// It is the one action that reorders a person's file, so it drops this file's
+    /// history with it: every entry is anchored to a line number, and the tidy is
+    /// exactly the action that moves them. The question before it is asked only when
+    /// there is a trail to lose (RFC-046).
+    pub fn tidy(&mut self) -> Option<Action> {
+        if !self.doc.tidy() {
+            // about the document in hand, so it is said under the document
+            self.message = Some(crate::state::message::Message::note(text::TIDY_NOTHING));
+            return None;
+        }
+        // this file's entries, not the session's: the other files did not move
+        let path = self.current().path.clone();
+        self.history.retain(|entry| entry.path != path);
+        self.history_idx = 0;
+        self.message = Some(crate::state::message::Message::success(text::tidied()));
+        Some(self.save_action())
     }
 
     pub fn save_action(&self) -> Action {

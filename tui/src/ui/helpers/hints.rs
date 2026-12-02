@@ -41,6 +41,7 @@ pub fn modal_keys(app: &App) -> Option<Vec<String>> {
         Mode::Confirming(confirm) => match &confirm {
             // one rule for both: any key cancels, only a capital Y deletes
             Confirm::Todo | Confirm::File => words(&[text::ESC_CANCEL, text::Y_DELETE]),
+            Confirm::Tidy => words(&[text::ESC_CANCEL, text::Y_TIDY]),
         },
     };
     Some(keys)
@@ -52,7 +53,7 @@ pub fn modal_keys(app: &App) -> Option<Vec<String>> {
 /// you are. Every other value is a requirement — at least one of its bits has to be
 /// true of the app right now.
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub struct Where(u8);
+pub struct Where(u16);
 
 impl Where {
     pub const ANY: Self = Self(0);
@@ -71,6 +72,9 @@ impl Where {
     /// the open file's todos are comments: a key that needs a document is
     /// not offered at all, because there is nothing there for it to act on (RFC-015)
     pub const COMMENT: Self = Self(1 << 7);
+    /// the open file is named for todos, so its order is a list this tool may sort:
+    /// a README's order is prose (RFC-045)
+    pub const NAMED: Self = Self(1 << 8);
 
     /// Both places, for a key a collection shares with the panels that edit a file.
     pub const fn or(self, other: Self) -> Self {
@@ -103,6 +107,9 @@ pub struct Binding {
     /// Places the key does not work in, even where its panels do: checking a todo
     /// comment is not an operation, so `x` is not offered in a comment todo file.
     pub without: Where,
+    /// Something that has to be true as well, where "true" is one of these bits: `F`
+    /// is offered only where the open file is named for todos.
+    pub needs: Where,
 }
 
 impl Binding {
@@ -114,6 +121,7 @@ impl Binding {
             bar,
             something: false,
             without: Where::ANY,
+            needs: Where::ANY,
         }
     }
 
@@ -130,10 +138,18 @@ impl Binding {
         Self { without, ..self }
     }
 
+    /// A key that asks for something to be true of the file, not only of the panel.
+    const fn only_in(self, needs: Where) -> Self {
+        Self { needs, ..self }
+    }
+
     fn works(&self, here: Where, something: bool) -> bool {
         // a plain bit test, unlike `panes`: "not here" means none of its bits are set,
         // and an empty mask excludes nothing
-        self.panes.works(here) && (!self.something || something) && self.without.0 & here.0 == 0
+        self.panes.works(here)
+            && self.needs.works(here)
+            && (!self.something || something)
+            && self.without.0 & here.0 == 0
     }
 }
 
@@ -210,13 +226,9 @@ pub const BINDINGS: &[Binding] = &[
     Binding::new("n", "add", Where::TODO, Bar::Verb).but_not(Where::COMMENT),
     Binding::new("e", "edit", Where::TODO.or(Where::COLLECTION), Bar::Verb).on_something(),
     Binding::new("A-D", "prio", Where::TODO.or(Where::COLLECTION), Bar::Verb).on_something(),
-    Binding::new(
-        "0",
-        "clear prio",
-        Where::TODO.or(Where::COLLECTION),
-        Bar::No,
-    )
-    .on_something(),
+    // the one action that reorders a file: only a file named for todos, whose order is
+    // a list, and never a README's prose or a code file's code (RFC-045)
+    Binding::new("F", "tidy", Where::TODO, Bar::Verb).only_in(Where::NAMED),
     // ---- the history. A write is not a todo: its undo is `space`, never `x`, and
     // `h` comes after the entry's own verbs because it is about the panel, not the row
     Binding::new("↑/↓", "nav", Where::HISTORY, Bar::Verb),
@@ -272,6 +284,9 @@ fn here(app: &App) -> Where {
     // file that is being edited — a collection's rows open their own files
     if matches!(app.pane, Pane::FileView | Pane::CollectionView) && app.comment() {
         here = here.or(Where::COMMENT);
+    }
+    if app.tidiable() {
+        here = here.or(Where::NAMED);
     }
     here
 }
@@ -532,7 +547,8 @@ mod tests {
         let _ = app.press(ratatui::crossterm::event::KeyCode::Char('d'));
         let _ = app.press(ratatui::crossterm::event::KeyCode::Char('Y'));
         let hints = super::section_keys(&app);
-        assert_eq!(hints, ["↑/↓ nav", "n add", "c copy"], "{hints:?}");
+        // `F` acts on the file, not on the row, so it is still offered
+        assert_eq!(hints, ["↑/↓ nav", "n add", "F tidy", "c copy"], "{hints:?}");
 
         // a collection's `enter` is about the row the cursor is on, and there is none
         app.pane = Pane::CollectionView;

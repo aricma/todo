@@ -12,6 +12,7 @@ pub mod headings;
 pub mod parse;
 pub mod render;
 pub mod spans;
+pub mod tidy;
 
 pub use comment::Syntax;
 

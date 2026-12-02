@@ -9,4 +9,7 @@ pub enum Confirm {
     Todo,
     /// The whole todo file, from the disk.
     File,
+    /// Tidying the file: nothing is deleted, and the history it holds cannot survive
+    /// the lines moving (RFC-046).
+    Tidy,
 }

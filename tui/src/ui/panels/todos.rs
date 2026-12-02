@@ -10,7 +10,7 @@ use std::collections::HashMap;
 
 use aricma_todo_lib::model::Task;
 use ratatui::layout::Rect;
-use ratatui::text::Line;
+use ratatui::text::{Line, Span};
 use ratatui::widgets::Paragraph;
 use ratatui::Frame;
 
@@ -19,6 +19,7 @@ use crate::state::App;
 use crate::text;
 use crate::ui::components::frame;
 use crate::ui::components::scroll;
+use crate::ui::helpers::consts::MIN_LIST_ROWS;
 use crate::ui::helpers::lines;
 use crate::ui::helpers::rows::{self, row_count};
 
@@ -59,6 +60,18 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect) {
         return;
     }
     let (block, inner) = frame::framed(app, focused, &title, area);
+    // a note about the document goes under it, and takes its row from the document, not
+    // from the frame: the panel still runs corner to corner (RFC-011, RFC-028)
+    let (inner, note) = match app.todo_message() {
+        Some(message) if inner.height > MIN_LIST_ROWS => (
+            Rect {
+                height: inner.height - 1,
+                ..inner
+            },
+            Some(message),
+        ),
+        _ => (inner, None),
+    };
     // the number column: the digits of the last line, and a space after it. The whole
     // document is numbered, prose included, so a todo is the same number here, in an
     // editor, and in a collection (RFC-002)
@@ -76,10 +89,31 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect) {
         markdown::rows(app, &tasks, inner, width, gutter)
     };
     frame.render_widget(Paragraph::new(rendered.rows).block(block), area);
+    if let Some(message) = note {
+        let footer = Rect {
+            y: inner.bottom(),
+            height: 1,
+            ..inner
+        };
+        frame.render_widget(
+            Paragraph::new(Line::from(Span::styled(
+                format!(
+                    "{}{}",
+                    crate::ui::helpers::consts::message_prefix(message.tone),
+                    message.text
+                ),
+                crate::ui::helpers::consts::message_style(message.tone),
+            ))),
+            footer,
+        );
+    }
     scroll::bar(
         frame,
         area,
-        inner,
+        Rect {
+            height: inner.height + u16::from(note.is_some()),
+            ..inner
+        },
         inner.height as usize,
         focused,
         rendered.heights.iter().sum(),
