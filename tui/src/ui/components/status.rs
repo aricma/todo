@@ -8,13 +8,14 @@ use unicode_width::UnicodeWidthStr;
 
 use crate::state::App;
 use crate::text;
+use crate::ui::helpers::consts::hint;
 use crate::ui::helpers::hints;
 
 pub fn draw(frame: &mut Frame, app: &App, area: Rect) {
-    // the version stands in the lower right corner in the text's own colour — white on
-    // a dark terminal — and not dim: it is the one thing on the screen a bug report is
-    // asked for, and a reader has to be able to find it. It takes its columns out of
-    // the bottom row rather than being drawn over a key.
+    // the version stands in the lower right corner, dimmed like the keys beside it: it is
+    // asked for by name in a bug report, and it is always in the same corner, so it does
+    // not need to be the brightest thing in a bar that is otherwise a reference. It takes
+    // its columns out of the bottom row rather than being drawn over a key.
     let corner = format!("{} ", text::VERSION);
     let corner_width = UnicodeWidthStr::width(corner.as_str());
     // one column of air between the keys and the corner
@@ -22,7 +23,7 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect) {
     let rows = vec![general(app), what_you_can_do(app, room)];
     frame.render_widget(Paragraph::new(rows), area);
     frame.render_widget(
-        Paragraph::new(Line::from(corner)).alignment(Alignment::Right),
+        Paragraph::new(Line::from(corner).style(hint())).alignment(Alignment::Right),
         last_row(area),
     );
 }
@@ -40,7 +41,7 @@ const fn last_row(area: Rect) -> Rect {
 /// carries a dot, and the numbers belong to the file they count. Never a message
 /// either — what went wrong is drawn under the thing it went wrong on.
 fn general(app: &App) -> Line<'static> {
-    Line::from(format!(" {}", hints::general_keys(app)))
+    Line::from(format!(" {}", hints::general_keys(app))).style(hint())
 }
 
 /// What the keyboard can do right now: the modal's own keys while one is open,
@@ -65,5 +66,5 @@ fn what_you_can_do(app: &App, room: usize) -> Line<'static> {
         used += gap + width;
         spans.push(Span::raw(key));
     }
-    Line::from(spans)
+    Line::from(spans).style(hint())
 }

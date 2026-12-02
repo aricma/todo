@@ -89,6 +89,13 @@ pub const ASSIGNEE: Color = Color::Magenta;
 pub const SELECTED: Color = Color::Rgb(210, 210, 210);
 pub const SELECTED_TEXT: Color = Color::Black;
 
+/// The keys at the bottom of the screen: dimmed, because the bar is a reference and not the
+/// thing being read. The same dim the prose and the inactive borders wear, so a person's own
+/// theme decides what "quieter" is (RFC-048).
+pub fn hint() -> Style {
+    Style::default().add_modifier(Modifier::DIM)
+}
+
 /// What being the selected row looks like, text included.
 pub fn selection() -> Style {
     Style::default().fg(SELECTED_TEXT).bg(SELECTED)
