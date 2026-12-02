@@ -35,6 +35,9 @@ with `Y` or `esc` when there is one to lose.
 
 ## Changed
 
+Copying is `y` now, where it was `c`: vim's yank, and the key people in a terminal already
+reach for. `c` is free again and stays free, with no alias to keep the old spelling alive.
+
 The keys page is the help page now: the bar offers `? help` and the page's own title says
 `help`. It is what people look for and what other TUIs call it, and it leaves the page room
 to hold more than the bindings later.
