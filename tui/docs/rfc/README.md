@@ -85,6 +85,7 @@ Everything a person reads on screen has a name, and the names are in
 | 046 | [About asking before a tidy](RFC-046-asking-before-a-tidy.md) | the question is only asked when there is a history to lose, and `Y` is the yes |
 | 047 | [About the space between panels](RFC-047-space-between-panels.md) | the frames do the separating: no column of air between panels, like lazygit and spf |
 | 048 | [About the hints at the bottom](RFC-048-hints-at-the-bottom.md) | the bar's keys and its version are hints: dim, and never coloured |
+| 049 | [About jumping between blocks](RFC-049-jumping-between-blocks.md) | `{` and `}` move by the blank line, the way vim's paragraph motion does |
 
 ### Next
 

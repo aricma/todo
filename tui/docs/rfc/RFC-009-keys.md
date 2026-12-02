@@ -63,6 +63,7 @@ none, and the bar offers the spelling that always arrives.
 | anywhere | `→` / `←` | into the right-hand panel / back out | the two arrows that look like the two columns, and that is the whole of it ([RFC-031](RFC-031-panel-navigation.md) rules 2 and 5); the bar names what `→` would open — a file path, or a `#home` |
 | anywhere | `g` / `G`, `home`/`end`, `shift+↑/↓` | first / last | three spellings of one jump, for the three kinds of terminal (letters, always-sent keys, modifier-reporting keys) |
 | anywhere | `f` | search | `cmd+f` and `ctrl+f` belong to the terminal or to scrolling; one letter is free and memorable |
+| todos, collection | `{` / `}` | prev / next block | vim's paragraph motion over todos: a blank line ends a block, and in a collection the block is the file ([RFC-049](RFC-049-jumping-between-blocks.md)) |
 | anywhere | `?` | help page | the one key everyone tries |
 | anywhere | `q` / `ctrl+c` | quit | `q` for the panel-level quit, `ctrl+c` for anywhere, including inside a field where `q` is a letter |
 | anywhere | `t` | line height | "tall" rows; a display setting, not a document one, so it must not shadow a letter a person types |
