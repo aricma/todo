@@ -81,6 +81,8 @@ Everything a person reads on screen has a name, and the names are in
 | 042 | [About the copy keybinding](RFC-042-copy-keybinding.md) | one unmodified letter, `c` today and `y` when the version carries it |
 | 043 | [About the copied document](RFC-043-copied-document.md) | OPS JSON, one task, open metadata: a copy travels as data an agent can use |
 | 044 | [About pasting a todo](RFC-044-pasting-a-todo.md) | bracketed paste, one event, lines into the file and text into a field |
+| 045 | [About tidying a todo document](RFC-045-tidying-a-todo-document.md) | one key, one opinion: priority then title per chapter, the done todos in `## Done ✅`, and the blank lines by rule |
+| 046 | [About asking before a tidy](RFC-046-asking-before-a-tidy.md) | the question is only asked when there is a history to lose, and `Y` is the yes |
 
 ### Next
 

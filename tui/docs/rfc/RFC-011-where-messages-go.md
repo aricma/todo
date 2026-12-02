@@ -24,18 +24,25 @@ message whose subject is not on screen: a success.
 3. A message about a **panel** (a scan that stopped at its limit, a collection that could
    not be gathered) **MUST** be drawn in that panel's own footer, above its bottom
    border, and the panel **MUST** keep at least its minimum list height while it does.
-4. A message about one **row** (history entry 3 cannot be redone) **MUST** be drawn on
+   The footer takes its row from the panel's list, never from the frame: the border still
+   runs corner to corner and the bar still measures the list (RFC-028).
+4. A **note** about the document in hand — the program talking about itself, as in
+   `[note] nothing to tidy` — **MUST** be drawn in the footer of the panel that shows
+   that document, not in the files panel's, and **MUST** wear the note's own grey and its
+   `[note]` prefix: a line of log, quieter than a result and quieter than a rule.
+5. A message about one **row** (history entry 3 cannot be redone) **MUST** be drawn on
    that row while the cursor is on it, derived from state rather than stored, so it
    cannot outlive its cause.
-5. The **next key MUST** clear whatever message is on screen, except a message that is
+6. The **next key MUST** clear whatever message is on screen, except a message that is
    derived from state (rules 3 and 4), which stays while its cause does.
-6. Tone **MUST** be one of three: success (green, header), warning (a rule explained:
-   yellow), failure (red). A refusal **MUST NOT** be a failure: nothing went wrong.
-7. A message **MUST** name the thing it is about in the words of the glossary, and
+7. Tone **MUST** be one of four: success (green, header), warning (a rule explained:
+   yellow), failure (red), and note (grey, about the document). A refusal **MUST NOT** be
+   a failure: nothing went wrong.
+8. A message **MUST** name the thing it is about in the words of the glossary, and
    **MUST NOT** name a key that would not work (RFC-009 rule 3).
-8. An empty search result **MUST** be information in its own popover, never a failure:
+9. An empty search result **MUST** be information in its own popover, never a failure:
    nothing is wrong with the query.
-9. Every word **MUST** be named once, in the one place the whole program reads it from. A
+10. Every word **MUST** be named once, in the one place the whole program reads it from. A
    word typed straight into a panel is a bug, because the keys page, the status bar and the
    messages all have to read as one voice.
 

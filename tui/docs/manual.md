@@ -214,6 +214,42 @@ what any of it says. The letter is always drawn too, and A is the only one in bo
 terminal with no colour at all, that weight is what still marks the urgent todo, and the four
 never lean on telling red from green.
 
+### Tidying a file
+
+`F` tidies the whole file. Every chapter gets its todos in one block, sorted by priority and
+then by title — A, B, C, D, then the ones with none — and every finished todo moves to the
+`## Done ✅` chapter, which is added at the end when the file has none. The blank lines are
+rebuilt too: two before a heading, one between any other two blocks, none between two todos,
+and nothing above the first line. A heading that sits *under* the one above it — a title, then
+its first section — takes one blank line instead of two, so the two read as one block. A sub-todo travels with the todo it belongs to, and a fenced
+code block is left exactly as it is.
+
+Only a file named for todos can be tidied — `TODOs.md`, `Tasks.md` — so a README's prose and a
+code file's code are never reordered, and the key is not offered for them. A file that is
+already tidy is not rewritten: a grey `[note] nothing to tidy` appears under the file, in
+the panel that shows it.
+
+One press is one write, and it drops the file's undo history: every entry in it points at a line
+number, and tidying is the one action that moves them all. Because that is not part of what
+"format" sounds like, it asks first — but only when there is a history to lose:
+
+```
+╭ tidy TODOs.md ─────────────────────────╮
+│ Tidying is not destructive: every todo │
+│ stays, and only the order and the      │
+│ blank lines are rebuilt.               │
+│ The history of this file is dropped,   │
+│ though, because its entries point at   │
+│ lines that move.                       │
+│                                        │
+│ Confirm to proceed.                    │
+╰─────────────── esc cancel · Y tidy ────╯
+```
+
+`Y` tidies and `esc` leaves everything as it was, history included. A file with nothing
+recorded is tidied on the press, with no question. Afterwards the header says
+`tidied, history cleared`, and the file's own history (git) is what a tidy can be undone with.
+
 ### Moving a todo
 
 `K` / `J` (or `Ctrl+↑` / `Ctrl+↓`) swap the selected todo with the nearest todo that
@@ -458,6 +494,7 @@ keystroke it lasts, so the rows never move for it.
 | `… more than 10000 lines, not opened` | orange | the bottom of the files panel |
 | `nothing below it to swap with`, `nothing above it to swap with` | orange | the focused panel's bottom border |
 | `no todo matches` | dim | under the query, in the popover |
+| `[note] nothing to tidy` | grey | the bottom of the panel showing the file, prefixed because it is a line of log |
 | `copied - [ ] pay rent #home`, `pasted 2 todos` | green | the right-hand end of the header |
 | a write that did not land | red | beside the thing that failed, until the save goes through |
 

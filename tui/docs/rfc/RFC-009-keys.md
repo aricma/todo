@@ -75,6 +75,7 @@ none, and the bar offers the spelling that always arrives.
 | todos panel, file view | `K` / `J`, `ctrl+↑/↓` | move the todo | the letters sit beside the arrows, so a terminal that eats the modifier still moves |
 | todos panel, file view | `e` | edit in place | RFC-003 |
 | todos panel, file view | `A`–`D` | set / clear priority | one key per value, the letter the token writes ([RFC-038](RFC-038-priority-keybindings.md)); the letter a todo already carries clears it |
+| todos panel, file view | `F` | tidy the document | the one action that reorders a file: it sorts each chapter's todos, gathers the finished ones under `## Done ✅` and fixes the blank lines ([RFC-045](RFC-045-tidying-a-todo-document.md)). Only for a file named for todos, and a capital because the lowercase keys are already verbs. It asks before it drops a history ([RFC-046](RFC-046-asking-before-a-tidy.md)) |
 | todos panel, file view, collection | `d` | delete | the same verb as the file panel's, on the row's own kind |
 | collection | `enter` | open file | the one key a collection has that no other panel does: it says "show me where this line lives" |
 | history panel | `space` | undo / redo | the panel's own verb: "this row, now". Not `x`: a write is not a todo, and `x` is the checkbox key — a history row has no box for it to be the twin of, so `x` does nothing there rather than doing something almost right |

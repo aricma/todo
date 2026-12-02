@@ -87,6 +87,7 @@ is open.
 | **history** | the session's own list of edits that can be undone, with the file's real history read from it — a **history entry** names what it did (`new todo`, `set prio B`) and carries a dot, `●` (U+25CF) in effect or `○` (U+25CB) undone, never a checkbox (RFC-008) |
 | **copy** | putting the selected thing on the clipboard: a path or a heading as plain text, a **todo** as an OPS document (RFC-043) |
 | **paste** | a string arriving from the clipboard. Text in a field; an OPS document anywhere todos live, written out as todo lines — the file never receives JSON |
+| **tidy** | `F`: the one action that reorders a file — each **chapter**'s todos as one **cluster** sorted by priority and then by title, the finished ones moved to `## Done ✅`, and the blank lines rebuilt by rule. Only for a **todo document**, and it asks before it drops the file's **history** (RFC-045, RFC-046) |
 | **refusal** | a reason a key cannot act, said in words where the thing it blocks is. Not a failure |
 | **failure** | something went wrong that the program did not choose: a write that did not land, a file that moved |
 
