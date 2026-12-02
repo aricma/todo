@@ -6,18 +6,33 @@ use aricma_todo_lib::model::Segment;
 use ratatui::style::{Color, Modifier, Style};
 use ratatui::text::{Line, Span};
 
-use crate::ui::helpers::consts::{ASSIGNEE, PRIO, SELECTED_TEXT, TAG};
+use crate::ui::helpers::consts::{ASSIGNEE, PRIO_A, PRIO_B, PRIO_C, PRIO_D, SELECTED_TEXT, TAG};
 
-/// The style for one recognised piece, with the row's highlight in mind.
-pub fn style(segment: Segment, highlighted: bool) -> Style {
+/// The style for one recognised piece, with the row's highlight in mind. `text` is what the
+/// piece will be drawn as: a priority is coloured by its own letter, so the one thing that
+/// tells the four apart is read from the token rather than guessed from where it sits.
+pub fn style(segment: Segment, text: &str, highlighted: bool) -> Style {
     match segment {
-        // the words and the priority are flattened into the band: yellow on the light
-        // band is the one pairing on this screen that cannot be read
-        Segment::Title | Segment::Prio if highlighted => crate::ui::helpers::consts::selection(),
-        Segment::Prio => Style::default().fg(PRIO).add_modifier(Modifier::BOLD),
+        // the words are flattened into the band, which is the row itself
+        Segment::Title if highlighted => crate::ui::helpers::consts::selection(),
+        // a priority keeps its colour under the band, like a name does, and the band's dark
+        // text goes on top of it: the letter is the one thing about a row worth reading at a
+        // glance, and it is worth two colours, not four bands
+        Segment::Prio => name_style(prio_colour(text), highlighted).add_modifier(Modifier::BOLD),
         Segment::Tag => name_style(TAG, highlighted),
         Segment::Assignee => name_style(ASSIGNEE, highlighted),
         Segment::Title => Style::default(),
+    }
+}
+
+/// The colour of a priority, read from the letter the token carries: A red, B yellow, C blue,
+/// D grey. A token with no letter in it is grey, which is what D is.
+fn prio_colour(text: &str) -> Color {
+    match text.chars().find(char::is_ascii_alphabetic) {
+        Some('A' | 'a') => PRIO_A,
+        Some('B' | 'b') => PRIO_B,
+        Some('C' | 'c') => PRIO_C,
+        _ => PRIO_D,
     }
 }
 
@@ -56,7 +71,7 @@ pub fn lead(text: &str, highlighted: bool) -> Vec<Span<'static>> {
         if start > plain_from {
             spans.push(Span::styled(
                 text[plain_from..start].to_owned(),
-                style(Segment::Title, highlighted),
+                style(Segment::Title, "", highlighted),
             ));
         }
         spans.push(name(text[start..end].to_owned(), colour, highlighted));
@@ -65,7 +80,7 @@ pub fn lead(text: &str, highlighted: bool) -> Vec<Span<'static>> {
     if plain_from < text.len() {
         spans.push(Span::styled(
             text[plain_from..].to_owned(),
-            style(Segment::Title, highlighted),
+            style(Segment::Title, "", highlighted),
         ));
     }
     spans
@@ -136,8 +151,9 @@ pub fn pieces(body: &str) -> Vec<(Span<'static>, Segment)> {
                 Segment::Title,
             ));
         }
+        let text = body[range.clone()].to_owned();
         pieces.push((
-            Span::styled(body[range.clone()].to_owned(), style(segment, false)),
+            Span::styled(text.clone(), style(segment, &text, false)),
             segment,
         ));
         cursor = range.end;
@@ -153,14 +169,50 @@ mod tests {
     use aricma_todo_lib::model::Segment;
 
     use super::{line, name, style};
-    use crate::ui::helpers::consts::{ASSIGNEE, PRIO, SELECTED_TEXT, TAG};
+    use crate::ui::helpers::consts::{
+        ASSIGNEE, PRIO_A, PRIO_B, PRIO_C, PRIO_D, SELECTED_TEXT, TAG,
+    };
 
     #[test]
     fn recognised_pieces_get_their_colour_and_title_does_not() {
-        assert_eq!(style(Segment::Prio, false).fg, Some(PRIO));
-        assert_eq!(style(Segment::Tag, false).fg, Some(TAG));
-        assert_eq!(style(Segment::Assignee, false).fg, Some(ASSIGNEE));
-        assert_eq!(style(Segment::Title, false).fg, None);
+        assert_eq!(style(Segment::Prio, "(B)", false).fg, Some(PRIO_B));
+        assert_eq!(style(Segment::Tag, "#home", false).fg, Some(TAG));
+        assert_eq!(style(Segment::Assignee, "@sam", false).fg, Some(ASSIGNEE));
+        assert_eq!(style(Segment::Title, "pay rent", false).fg, None);
+    }
+
+    /// Four letters, four colours, and the colour says which letter it is whether the row
+    /// has the band or not: behind the letter on a banded row, the letter's own ink on a
+    /// plain one. A token with no letter is grey, the colour of the least urgent one.
+    #[test]
+    fn a_priority_wears_the_colour_of_its_letter() {
+        for (token, colour) in [
+            ("(A)", PRIO_A),
+            ("(B)", PRIO_B),
+            ("(C)", PRIO_C),
+            ("(D)", PRIO_D),
+            ("(b)", PRIO_B),
+            ("()", PRIO_D),
+        ] {
+            assert_eq!(
+                style(Segment::Prio, token, false).fg,
+                Some(colour),
+                "{token}"
+            );
+            let banded = style(Segment::Prio, token, true);
+            assert_eq!(banded.bg, Some(colour), "{token} behind the band");
+            assert_eq!(
+                banded.fg,
+                Some(SELECTED_TEXT),
+                "{token} reads on its own colour"
+            );
+        }
+        assert!(
+            style(Segment::Prio, "(A)", false)
+                .add_modifier
+                .contains(ratatui::style::Modifier::BOLD),
+            "the priority is the one bold piece of a body"
+        );
     }
 
     /// One function, two renders: the colour is the text, or it is behind the text. The

@@ -9,7 +9,7 @@ use crate::state::prompt::{Mode, Prompt};
 use crate::testing::{
     app, press, row, screen, screen_at, single, single_named, terminal, type_text, HEIGHT, WIDTH,
 };
-use crate::ui::helpers::consts::{self, ASSIGNEE, PRIO, TAG};
+use crate::ui::helpers::consts::{self, ASSIGNEE, PRIO_A, PRIO_B, PRIO_C, PRIO_D, TAG};
 
 #[test]
 fn the_todos_panel_numbers_the_lines_it_shows() {
@@ -95,7 +95,7 @@ fn todo_rows_show_marker_and_coloured_body() {
     };
     assert_eq!(cell("#home"), TAG);
     assert_eq!(cell("@sam"), ASSIGNEE);
-    assert_eq!(cell("(A)"), PRIO);
+    assert_eq!(cell("(A)"), PRIO_A);
 }
 
 #[test]
@@ -553,7 +553,9 @@ fn a_name_in_a_comments_parenthesis_wears_its_colour() {
     let cell = |row: usize, text: &str, needle: &str| {
         let at = text.find(needle).unwrap();
         let column = u16::try_from(text[..at].chars().count()).unwrap();
-        buffer[(column, u16::try_from(row).unwrap())].clone()
+        buffer[(column, u16::try_from(row).unwrap())]
+            .clone()
+            .clone()
     };
 
     // the first note has the cursor: the name wears its colour behind it, in the band's
@@ -577,4 +579,46 @@ fn a_name_in_a_comments_parenthesis_wears_its_colour() {
         cell(second, &lines[second], "FIXME").fg,
         ratatui::style::Color::Reset
     );
+}
+
+/// A, B, C and D on one screen are four letters in four colours, and the row under the
+/// cursor keeps its priority's colour behind the letter instead of losing it to the band.
+#[test]
+fn the_four_priorities_are_four_colours() {
+    let (_tmp, app) = single("- [ ] (A) one\n- [ ] (B) two\n- [ ] (C) three\n- [ ] (D) four\n");
+    let lines = screen(&app);
+    let terminal = terminal(&app, WIDTH, HEIGHT);
+    let buffer = terminal.backend().buffer();
+    let cell = |letter: &str| {
+        let row = row(&app, letter).unwrap_or_else(|| panic!("{letter} is on screen"));
+        let at = lines[row].find(letter).unwrap();
+        let column = u16::try_from(lines[row][..at].chars().count()).unwrap();
+        buffer[(column, u16::try_from(row).unwrap())].clone()
+    };
+    for (letter, colour) in [
+        ("(A)", PRIO_A),
+        ("(B)", PRIO_B),
+        ("(C)", PRIO_C),
+        ("(D)", PRIO_D),
+    ] {
+        let drawn = cell(letter);
+        assert!(
+            drawn.fg == colour || drawn.bg == colour,
+            "{letter} is its own colour: fg {:?}, bg {:?}",
+            drawn.fg,
+            drawn.bg
+        );
+    }
+
+    // the first todo has the cursor: its colour goes behind the letter, the band's text on top
+    let banded = cell("(A)");
+    assert_eq!(
+        banded.bg, PRIO_A,
+        "the colour goes behind the banded letter"
+    );
+    assert_eq!(banded.fg, consts::SELECTED_TEXT);
+    // and off the cursor the colour is the letter itself, with no box of its own
+    let plain = cell("(B)");
+    assert_eq!(plain.fg, PRIO_B);
+    assert_ne!(plain.bg, PRIO_B, "the colour is the text, not a box");
 }

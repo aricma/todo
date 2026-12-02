@@ -69,8 +69,16 @@ pub const MIN_WRAP: usize = 8;
 pub const PAD: u16 = 1;
 /// The accent: the frame of whatever has the cursor.
 pub const ACCENT: Color = Color::Cyan;
-/// The colours a body's pieces are drawn in: a priority, a tag, an assignee.
-pub const PRIO: Color = Color::Yellow;
+/// The priority letters, in the colour each one means: A red, B yellow, C blue, D grey.
+///
+/// Every one of them is read as text on a dark terminal and as a background under dark
+/// text on the band, so the hues are lifted off the pure ones — pure blue is invisible as
+/// text, and a dark red cannot carry black writing.
+pub const PRIO_A: Color = Color::Rgb(255, 110, 110);
+pub const PRIO_B: Color = Color::Yellow;
+pub const PRIO_C: Color = Color::Rgb(120, 170, 255);
+pub const PRIO_D: Color = Color::Rgb(150, 150, 150);
+/// The colours a body's remaining pieces are drawn in: a tag, an assignee.
 pub const TAG: Color = Color::Cyan;
 pub const ASSIGNEE: Color = Color::Magenta;
 /// The selection: a light band with dark text.

@@ -171,13 +171,16 @@ pub fn line_row_count(lead: &str, body: &str, width: usize) -> usize {
 
 /// The spans of one piece of a row.
 ///
-/// Under the cursor everything takes the band — except a tag or a person, which keep
-/// being the name they were: their own colour behind them and dark text on top, so a row
-/// still says what a todo is about while the cursor sits on it.
+/// Under the cursor everything takes the band — except a tag, a person and a priority,
+/// which keep being what they were: their own colour behind them and dark text on top, so a
+/// row still says what a todo is about while the cursor sits on it.
 pub fn styled(pieces: Vec<(Span<'static>, Segment)>, selected: bool) -> Vec<Span<'static>> {
     pieces
         .into_iter()
-        .map(|(span, role)| Span::styled(span.content, spans::style(role, selected)))
+        .map(|(span, role)| {
+            let style = spans::style(role, &span.content, selected);
+            Span::styled(span.content, style)
+        })
         .collect()
 }
 
