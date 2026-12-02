@@ -37,6 +37,10 @@ with `Y` or `esc` when there is one to lose.
 
 ## Changed
 
+The gap between the file list and the view is gone, and so is the padding inside every
+panel: the panels touch and their text starts at the border. It is how lazygit and spf lay
+a screen out, and the columns are the text's now.
+
 The four priorities have colours now: A red, B yellow, C blue and D grey, wherever a todo is
 shown. We like colour. A colour is seen before a word is read: a long list can be scanned
 for what is urgent, and ranking is more fun too. We stayed off the classic red and green
