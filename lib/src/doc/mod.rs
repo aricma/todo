@@ -7,6 +7,7 @@
 pub mod comment;
 pub mod edit;
 pub mod findings;
+pub mod fold;
 pub mod format;
 pub mod headings;
 pub mod parse;

@@ -618,31 +618,51 @@ impl App {
         None
     }
 
-    /// `}` and `{`: the next and previous block of todos. A block ends at a blank line —
-    /// vim's paragraph motion, and the same shape a tidied file has — and in a collection
-    /// it ends where the todos stop coming from the same file (RFC-049).
+    /// `}` and `{`: the next and previous block of todos — and a block is what the view
+    /// draws as one, not what the file happens to contain (RFC-049):
     ///
-    /// The rule is the open file's own lines, so it does not know what kind of file it is
-    /// in: a document, a README and a comment todo file jump the same way.
+    /// - a **document** breaks at a blank line, which the view draws as an empty row;
+    /// - a **comment todo file** breaks at a `…`, the fold the view puts between two
+    ///   windows of code. Two notes inside one window are one block even when the code
+    ///   between them is blank, because the screen shows no break there;
+    /// - a **collection** breaks where the file changes, and where the todos stop being
+    ///   undone or start being done, so a file's finished work is one stop of its own.
     ///
-    /// The cursor only ever lands on a todo, so the blank line itself is skipped: what
-    /// moves is the block, and where it lands is its first todo.
+    /// The cursor only ever lands on a todo: the break itself is skipped.
     fn block(&mut self, forward: bool) -> Option<Action> {
-        let starts: Vec<usize> = if self.collection.is_some() {
-            // the first item of each file's run: a collection is gathered in file order
+        let starts = if self.collection.is_some() {
             let mut starts = Vec::new();
             for (index, item) in self.items.iter().enumerate() {
-                if index == 0 || item.path != self.items[index - 1].path {
+                let opens = index == 0
+                    || item.path != self.items[index - 1].path
+                    || item.done != self.items[index - 1].done;
+                if opens {
+                    starts.push(index);
+                }
+            }
+            starts
+        } else if self.comment() {
+            // the fold's own answer: a `…` between two notes is a block boundary
+            let lines = self.lines();
+            let tasks = self.tasks();
+            let at: Vec<usize> = tasks.iter().map(|task| task.line).collect();
+            let (_, gap) = aricma_todo_lib::doc::fold::visible(lines.len(), &at);
+            let mut starts = Vec::new();
+            for (index, task) in tasks.iter().enumerate() {
+                let opens = index == 0
+                    || gap
+                        .get(tasks[index - 1].line + 1..task.line)
+                        .is_some_and(|between| between.iter().any(|line| *line));
+                if opens {
                     starts.push(index);
                 }
             }
             starts
         } else {
-            let tasks = self.tasks();
             let lines = self.lines();
+            let tasks = self.tasks();
             let mut starts = Vec::new();
             for (index, task) in tasks.iter().enumerate() {
-                // index 0 starts a block, and so does a todo with a blank line above it
                 let opens = index == 0
                     || lines
                         .get(tasks[index - 1].line + 1..task.line)

@@ -2675,33 +2675,76 @@ fn braces_do_nothing_outside_the_panels_that_hold_todos() {
     }
 }
 
-/// The rule is the file's lines, so it does not know what kind of file it is in: a code
-/// file's comment todos and a README's checkboxes jump by the same blank line
-/// (RFC-049 rule 1).
+/// A block is what the view draws as one: in a code file that is the fold, so two notes
+/// close enough to share a window are one block even with code and blank lines between
+/// them, and a `…` is what the keys cross (RFC-049 rule 3).
 #[test]
-fn braces_work_in_every_file_the_view_shows() {
-    // blank lines between the notes: three blocks
+fn braces_in_a_code_file_cross_the_ellipsis_and_not_the_blank_lines() {
     let (_code, mut code) = app(&[(
         "src/retry.rs",
-        "// TODO: one\n\nfn a() {}\n\nfn b() {}\n// FIXME: two\n\nfn c() {}\n\n// TODO: three\n",
+        "// TODO: one\n\nfn a() {}\n\n// FIXME: two\n\nfn b() {}\n\nfn c() {}\n\nfn d() {}\n// TODO: three\n",
     )]);
     code.pane = Pane::FileView;
     let bodies =
         |app: &crate::state::App| app.current_task().map(|task| task.body).unwrap_or_default();
+
+    // one and two share a window: nothing to jump between, and the bar shows no `…`
     assert_eq!(bodies(&code), "one");
     press(&mut code, KeyCode::Char('}'));
     assert_eq!(
         bodies(&code),
-        "two",
-        "the code between the notes is a gap too"
+        "three",
+        "the fold between them is where a block ends"
     );
-    press(&mut code, KeyCode::Char('}'));
-    assert_eq!(bodies(&code), "three");
+    assert_eq!(press(&mut code, KeyCode::Char('}')), None);
+    assert_eq!(bodies(&code), "three", "the last block is the end");
 
-    // a README is a markdown file like any other: its checkboxes are its todos
+    // and back over the same `…`
+    press(&mut code, KeyCode::Char('{'));
+    assert_eq!(bodies(&code), "one");
+}
+
+/// Any file the view shows takes the same keys: a README's checkboxes jump by the same
+/// rule its blank rows draw.
+#[test]
+fn braces_work_in_a_readme_too() {
     let (_readme, mut readme) = app(&[("README.md", "- [ ] one\n- [ ] two\n\n- [ ] three\n")]);
     readme.pane = Pane::FileView;
-    assert_eq!(bodies(&readme), "one");
+    assert_eq!(readme.current_task().unwrap().body, "one");
     press(&mut readme, KeyCode::Char('}'));
-    assert_eq!(bodies(&readme), "three", "one block, then the other");
+    assert_eq!(readme.current_task().unwrap().body, "three");
+}
+
+/// In a collection a file's finished work is a stop of its own: `}` walks open, then done,
+/// then the next file (RFC-049 rule 4).
+#[test]
+fn a_brace_in_a_collection_stops_at_the_done_todos_of_a_file() {
+    let (_tmp, mut app) = app(&[
+        ("a/TODOs.md", "- [ ] one #home\n- [x] two #home\n"),
+        ("b/TODOs.md", "- [ ] three #home\n"),
+    ]);
+    let collection = aricma_todo_lib::model::Collection {
+        kind: aricma_todo_lib::model::Kind::Tag,
+        name: "home".to_owned(),
+        count: 3,
+        done: 1,
+    };
+    app.load_collection(&collection).expect("a collection");
+    app.pane = Pane::CollectionView;
+    let bodies =
+        |app: &crate::state::App| app.current_task().map(|task| task.body).unwrap_or_default();
+
+    assert_eq!(bodies(&app), "one #home");
+    press(&mut app, KeyCode::Char('}'));
+    assert_eq!(
+        bodies(&app),
+        "two #home",
+        "the file's done work is its own stop"
+    );
+    press(&mut app, KeyCode::Char('}'));
+    assert_eq!(bodies(&app), "three #home", "and then the next file");
+    press(&mut app, KeyCode::Char('{'));
+    assert_eq!(bodies(&app), "two #home");
+    press(&mut app, KeyCode::Char('{'));
+    assert_eq!(bodies(&app), "one #home");
 }
