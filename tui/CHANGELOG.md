@@ -35,6 +35,10 @@ with `Y` or `esc` when there is one to lose.
 
 ## Changed
 
+The keys page is the help page now: the bar offers `? help` and the page's own title says
+`help`. It is what people look for and what other TUIs call it, and it leaves the page room
+to hold more than the bindings later.
+
 The key hints at the bottom and the version hint in the corner are dim now: they stand
 under the content as a reference, instead of competing with the panel above them.
 
