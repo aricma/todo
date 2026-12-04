@@ -1,0 +1,1 @@
+Copying a todo lands on the clipboard, which this program cannot see, so the copy is confirmed where an event about the whole session belongs: the header.

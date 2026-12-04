@@ -8,6 +8,7 @@
 
 pub mod action;
 pub mod app;
+pub mod catalogue;
 pub mod confirm;
 pub mod create;
 pub mod entry;

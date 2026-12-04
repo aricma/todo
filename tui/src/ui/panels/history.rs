@@ -8,8 +8,10 @@ use ratatui::Frame;
 
 use crate::helpers::{as_u16, truncate};
 use crate::state::message::Message;
+use crate::state::message::Panel;
 use crate::state::App;
 use crate::text;
+use crate::ui::components::frame::footer;
 use crate::ui::helpers::consts::message_style;
 use crate::ui::helpers::consts::MIN_WRAP;
 use crate::ui::helpers::rows::offset_for;
@@ -39,6 +41,7 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect, focused: bool) {
         |_| text::history_of(&app.shown_file()),
     );
     let width = crate::ui::components::frame::panel(&title, focused)
+        .title_bottom(footer(app, focused, Panel::History))
         .inner(area)
         .width as usize;
     let mut rows = Vec::with_capacity(shown.len());
@@ -105,14 +108,22 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect, focused: bool) {
     }
     // the cursor can land on a wrapped entry near the bottom, so the panel follows
     // it: one row per line, so the offset is counted in rows
-    let inner = crate::ui::components::frame::panel(&title, focused).inner(area);
+    let inner = crate::ui::components::frame::panel(&title, focused)
+        .title_bottom(footer(app, focused, Panel::History))
+        .inner(area);
     let height = inner.height as usize;
     let (line, skip) = offset_for(&heights, Some(app.history_idx), height);
     let scroll: usize = heights.iter().take(line).sum::<usize>() + skip;
     frame.render_widget(
         ratatui::widgets::Paragraph::new(rows)
             .scroll((as_u16(scroll), 0))
-            .block(crate::ui::components::frame::panel(&title, focused)),
+            .block(
+                crate::ui::components::frame::panel(&title, focused).title_bottom(footer(
+                    app,
+                    focused,
+                    Panel::History,
+                )),
+            ),
         area,
     );
     crate::ui::components::scroll::bar(
@@ -135,7 +146,7 @@ fn message_rows(graph: &Graph, message: &Message, width: u16) -> Vec<Line<'stati
         .enumerate()
         .map(|(index, text)| {
             let start = if index == 0 { "! " } else { "  " };
-            Line::from(format!("{lead}{start}{text}")).style(message_style(message.tone))
+            Line::from(format!("{lead}{start}{text}")).style(message_style(message.kind))
         })
         .collect()
 }

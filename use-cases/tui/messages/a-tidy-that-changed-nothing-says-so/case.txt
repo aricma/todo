@@ -1,0 +1,1 @@
+A tidy on a file that already reads right writes nothing, and says so under the document as a note: it is about the file in hand, not about the session.

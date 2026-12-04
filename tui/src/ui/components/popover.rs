@@ -64,7 +64,8 @@ pub fn draw(frame: &mut Frame, app: &App) {
     if app.mode != Mode::Searching {
         return;
     }
-    let area = area(frame.area(), app.search.height());
+    let height = app.search.height(app.popover_message().is_some());
+    let area = area(frame.area(), height);
     // the popover floats: what is under it must not show through
     frame.render_widget(Clear, area);
     // how many todos matched, in the title: the list is a window on them, and the
@@ -431,7 +432,7 @@ pub fn draw_create(frame: &mut Frame, app: &App) {
         // the rule is just being explained
         rows.push(Line::from(Span::styled(
             refusal.clone(),
-            message_style(message::Tone::Warning),
+            message_style(message::Kind::Warn),
         )));
     }
     frame.render_widget(Paragraph::new(rows).block(block), area);
@@ -464,7 +465,7 @@ pub fn draw_add(frame: &mut Frame, app: &App) {
     let width = (screen.width / POPOVER_HALF)
         .clamp(POPOVER_MIN_WIDTH, ADD_MAX_WIDTH)
         .min(screen.width);
-    let panel = app.panel_message();
+    let panel = app.popover_message();
     let area = Rect {
         x: screen.x + (screen.width - width) / 2,
         y: screen.y + screen.height / POPOVER_THIRD,
@@ -496,8 +497,8 @@ pub fn draw_add(frame: &mut Frame, app: &App) {
     let mut rows = rows;
     if let Some(message) = panel {
         rows.push(Line::from(Span::styled(
-            format!("{}{}", message_prefix(message.tone), message.text),
-            message_style(message.tone),
+            format!("{}{}", message_prefix(message.kind), message.text),
+            message_style(message.kind),
         )));
     }
     frame.render_widget(Paragraph::new(rows).block(block), area);
@@ -514,10 +515,10 @@ fn rows(app: &App, inner: Rect) -> Vec<Line<'static>> {
     let mut rows = vec![query_line(&app.search.query)];
     // what the search has to say about its own results: nothing found, or why it
     // could not run
-    if let Some(message) = &app.search.message {
+    if let Some(message) = app.popover_message() {
         rows.push(Line::from(Span::styled(
-            format!("{}{}", message_prefix(message.tone), message.text),
-            message_style(message.tone),
+            format!("{}{}", message_prefix(message.kind), message.text),
+            message_style(message.kind),
         )));
     }
     // the rows the hits may use: the box, less the query line, less the message line
@@ -526,7 +527,7 @@ fn rows(app: &App, inner: Rect) -> Vec<Line<'static>> {
     let room = inner
         .height
         .saturating_sub(1)
-        .saturating_sub(u16::from(app.search.message.is_some())) as usize;
+        .saturating_sub(u16::from(app.popover_message().is_some())) as usize;
     // the list scrolls to the selection like every other list: a hit list is as
     // long as the tree holds, and walking off the bottom of a popover with no way
     // to see what is selected is losing the cursor

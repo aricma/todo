@@ -1,0 +1,24 @@
+---
+source: tui/src/ui/tests/messages.rs
+expression: "super::support::masked(&missed, &screen_at(&missed, 96, 20).join(\"\\n\"))"
+---
+ ✅  lazytodo · …/<tree>
+╭ ● [1] files ─────────────────────╮╭ [0] TODOs.md ────────────────────────────────────────────╮
+│TODOs.md  0/1                     ││1 - [ ] pay rent                                          │
+│                                  ││                                                          │
+│                                  ││                                                          │
+│           ╭ search ──────────────────────────────────────────────────────────────╮           │
+╰───────────│ > zzzz                                                               │           │
+╭ [2] index │ no todo matches                                                      │           │
+│           │                                                                      │           │
+│           ╰────────────────────────────────────────────────────────── esc cancel ╯           │
+│                                  ││                                                          │
+╰──────────────────────────────────╯│                                                          │
+╭ [3] history ─────────────────────╮│                                                          │
+│                                  ││                                                          │
+│                                  ││                                                          │
+│                                  ││                                                          │
+│                                  ││                                                          │
+╰──────────────────────────────────╯╰───────────────────────────────────────────────────── 0/1 ╯
+ tab index · shift+tab history · → TODOs.md · f search · ? help · q quit
+ esc cancel · ↑/↓ pick · ctrl+u clear                                                    <version>

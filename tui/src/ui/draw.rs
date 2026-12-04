@@ -63,12 +63,12 @@ fn header_line(frame: &mut Frame, app: &App, area: Rect) {
     // a success says what worked, in the one place that is not part of any panel:
     // nothing on screen has to move over for it, and the next key takes it away.
     // It never takes more than half the row, so the tree stays readable
-    let success = app
-        .success_message()
-        .map(|message| truncate(&message.text, width / 2));
-    let taken = success
-        .as_ref()
-        .map_or(0, |text| UnicodeWidthStr::width(text.as_str()) + MARGIN + 1);
+    let app_message = app
+        .app_message()
+        .map(|message| (message.kind, truncate(&message.text, width / 2)));
+    let taken = app_message.as_ref().map_or(0, |(_, text)| {
+        UnicodeWidthStr::width(text.as_str()) + MARGIN + 1
+    });
 
     // the tail of a long path says more than its head, so it is cut from the front.
     // `✅` is two cells wide, so the room is measured, not counted.
@@ -83,10 +83,15 @@ fn header_line(frame: &mut Frame, app: &App, area: Rect) {
     ]);
     frame.render_widget(Paragraph::new(line), area);
 
-    if let Some(text) = success {
+    if let Some((kind, text)) = app_message {
         let right = Paragraph::new(Line::from(Span::styled(
-            format!("{text}{}", " ".repeat(MARGIN)),
-            crate::ui::helpers::consts::message_style(crate::state::message::Tone::Success),
+            format!(
+                "{}{}{}",
+                crate::ui::helpers::consts::message_prefix(kind),
+                text,
+                " ".repeat(MARGIN)
+            ),
+            crate::ui::helpers::consts::message_style(kind),
         )))
         .alignment(Alignment::Right);
         frame.render_widget(right, area);

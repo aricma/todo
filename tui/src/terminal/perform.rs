@@ -1,5 +1,6 @@
 //! The only place an `Action` turns into disk or terminal state.
 
+use crate::state::catalogue::Event;
 use crate::state::{Action, App};
 use std::io::Write;
 
@@ -18,11 +19,11 @@ pub fn perform(app: &mut App, action: Action) {
                 let _ = error;
                 app.conflict();
             }
-            Err(error) => app.set_error(error.to_string()),
+            Err(error) => app.notify(&Event::WriteFailed(error.to_string())),
         },
         Action::Overwrite { text } => match store::overwrite(&app.baseline, &text) {
             Ok(saved) => app.saved(saved),
-            Err(error) => app.set_error(error.to_string()),
+            Err(error) => app.notify(&Event::WriteFailed(error.to_string())),
         },
         Action::Copy { text } => copy(&text),
         Action::Quit => app.quit = true,

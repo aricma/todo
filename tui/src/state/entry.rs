@@ -5,11 +5,13 @@ use std::path::PathBuf;
 use aricma_todo_lib::doc::Doc;
 use aricma_todo_lib::model::{Inverse, Prio, Task};
 
-use super::message::Message;
-
 /// A write the TUI performed, and the edit that made it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Entry {
+    /// The entry's own identity, never its position: a write is reordered and forgotten,
+    /// and a message about a row has to follow the write, not the row number
+    /// (RFC-053).
+    pub id: u64,
     /// The file it happened in; history is shown per file.
     pub path: PathBuf,
     /// What it did, as one line: `+ (A) buy milk`, `~ (B) ship #x`, `- [x] pay`.
@@ -18,10 +20,6 @@ pub struct Entry {
     pub forward: Inverse,
     /// Whether the edit is currently in the file.
     pub applied: bool,
-    /// What this row has to say for itself — "that line changed since then" — or
-    /// `None`. The row owns it: an index into the history would go stale the
-    /// moment another row was forgotten.
-    pub message: Option<Message>,
 }
 
 impl Entry {

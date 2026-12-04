@@ -5,7 +5,7 @@
 
 use ratatui::style::{Color, Modifier, Style};
 
-use crate::state::message::Tone;
+use crate::state::message::Kind;
 
 /// The smallest viewport the screen is laid out for: 80x24, the size every use case and
 /// the whole-screen snapshot run at, and the width the help page needs for its three
@@ -110,7 +110,7 @@ pub const ERROR: Color = Color::Red;
 /// warning's brightness in blue: a note, not a highlight and not a failure.
 pub const INFO: Color = Color::Rgb(130, 200, 255);
 /// A note about the file in hand: grey, and not bold, so it sits under the document as
-/// a line of log rather than as a result (RFC-011).
+/// a line of log rather than as a result (RFC-052).
 pub const NOTE: Color = Color::Rgb(140, 140, 140);
 /// A soft green: read on a light terminal as well as a dark one, which `Green`
 /// alone is not.
@@ -121,14 +121,14 @@ pub const SUCCESS: Color = Color::Rgb(80, 200, 120);
 /// nothing is wrong, and a colour would say something is.
 /// What stands in front of a message: `!` marks something the reader has to deal
 /// with, and information gets no mark at all.
-pub fn message_prefix(tone: Tone) -> &'static str {
-    match tone {
+pub fn message_prefix(kind: Kind) -> &'static str {
+    match kind {
         // nothing worked and nothing failed: what is left is worth knowing
-        Tone::Info | Tone::Success => "",
-        Tone::Warning | Tone::Error => "! ",
+        Kind::Info | Kind::Success => "",
+        Kind::Warn | Kind::Error => "! ",
         // a note says what it is, because it is a line of log rather than a sentence
         // the app is speaking
-        Tone::Note => "[note] ",
+        Kind::Note => "[note] ",
     }
 }
 
@@ -138,13 +138,14 @@ pub fn info_style() -> Style {
     Style::default().add_modifier(Modifier::BOLD).fg(INFO)
 }
 
-pub fn message_style(tone: Tone) -> Style {
+pub fn message_style(kind: Kind) -> Style {
     let style = Style::default().add_modifier(Modifier::BOLD);
-    match tone {
-        Tone::Info => style,
-        Tone::Note => style.fg(NOTE),
-        Tone::Warning => style.fg(WARNING),
-        Tone::Error => style.fg(ERROR),
-        Tone::Success => style.fg(SUCCESS),
+    match kind {
+        // information is the blue the program already uses for talking about itself
+        Kind::Info => style.fg(INFO),
+        Kind::Note => style.fg(NOTE),
+        Kind::Warn => style.fg(WARNING),
+        Kind::Error => style.fg(ERROR),
+        Kind::Success => style.fg(SUCCESS),
     }
 }

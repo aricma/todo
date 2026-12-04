@@ -21,10 +21,11 @@ use aricma_todo_lib::model::{Collection, Heading, Inverse, Item, Stats, Task};
 use aricma_todo_lib::store::{self, Loaded};
 
 use super::action::{Action, Pane};
+use super::catalogue::{Event, Place, Target};
 use super::create::FILE_NAME;
 use super::entry::Entry;
 use super::load::{self, Loader};
-use super::message::Message;
+use super::message::{Message, Messages, Panel, PanelKey, RowKey, RowRef};
 use super::prompt::Mode;
 use super::row::Row;
 use super::search::Search;
@@ -80,7 +81,16 @@ pub struct App {
     pub add: Option<(usize, usize)>,
     /// What just happened, drawn under the panel it is about — never in the status
     /// bar. A message about one row lives on that row instead.
-    pub message: Option<Message>,
+    /// Every message on screen, by where its subject is: the app, a panel, a row
+    /// (RFC-053). One collection, because one message can be in one place and the
+    /// places have to be told apart.
+    pub messages: Messages,
+    /// The entry ids handed out so far: a write keeps its id when the list around it is
+    /// reordered, so a message can follow the write rather than the row number.
+    pub next_entry: u64,
+    /// Whether the next frame should ring the terminal's bell. Nothing asks for it today
+    /// (RFC-052), and the field exists so the catalogue's column has a reader.
+    pub bell: bool,
     /// The last key that arrived, as the terminal described it. The help page shows
     /// it, because "the key does nothing" is usually the terminal, not the app.
     pub last_key: Option<KeyEvent>,
@@ -158,7 +168,9 @@ impl App {
             history: Vec::new(),
             mode: Mode::Normal,
             add: None,
-            message: None,
+            messages: Messages::default(),
+            next_entry: 0,
+            bell: false,
             last_key: None,
             roomy: false,
             history_one_line: true,
@@ -381,7 +393,7 @@ impl App {
         if let Some(collection) = self.selected_row().and_then(Row::collection).cloned() {
             self.collection = None;
             if let Err(error) = self.load_collection(&collection) {
-                self.set_warning(error.to_string());
+                self.notify(&Event::CollectionNotReady(error.to_string()));
             }
         }
     }
@@ -1028,50 +1040,107 @@ impl App {
         !matches!(&self.mode, Mode::Normal | Mode::Editing(_))
     }
 
-    /// An answer to "why can't I do that?" — a rule, not a failure.
-    pub fn set_warning(&mut self, text: impl Into<String>) {
-        self.message = Some(Message::warning(text));
-    }
-
-    /// Something worth telling the reader, where nothing is wrong.
-    pub fn set_info(&mut self, text: impl Into<String>) {
-        self.message = Some(Message::info(text));
-    }
-
-    /// Something that failed: a write that did not happen.
-    pub fn set_error(&mut self, text: impl Into<String>) {
-        self.message = Some(Message::failed(text));
-    }
-
-    /// Put a message on the history row it is about.
-    pub fn warn_on(&mut self, row: usize, text: impl Into<String>) {
-        if let Some(entry) = self.history.get_mut(row) {
-            entry.message = Some(Message::warning(text));
+    /// The panel the messages about the open document belong to: the file view, or the
+    /// collection's list while one is open.
+    pub fn todo_panel(&self) -> Panel {
+        if self.collection.is_some() {
+            Panel::Collection
+        } else {
+            Panel::FileView
         }
     }
 
-    /// The panel message's own words, for a test that asserts what was said.
+    /// The document a panel is showing: the file on screen, and nothing before one is
+    /// open. It is part of a message's address, so two files' line 12 are two rows.
+    pub fn open_file(&self) -> Option<std::path::PathBuf> {
+        self.files.get(self.file_idx).map(|file| file.path.clone())
+    }
+
+    /// The key of the panel the cursor is in.
+    pub fn here_panel(&self) -> PanelKey {
+        match &self.mode {
+            Mode::Adding(_) | Mode::AddingHeading(_) => return PanelKey::of(Panel::Add),
+            Mode::Editing(_) => return PanelKey::of(Panel::Edit),
+            Mode::Creating(_) => return PanelKey::of(Panel::Create),
+            Mode::Searching => return PanelKey::of(Panel::Search),
+            Mode::Help => return PanelKey::of(Panel::Help),
+            Mode::Confirming(_) => return PanelKey::of(Panel::Confirm),
+            Mode::Conflicted => return PanelKey::of(Panel::Conflict),
+            Mode::Normal => {}
+        }
+        match self.pane {
+            Pane::Files => PanelKey::of(Panel::Files),
+            Pane::Outline => PanelKey::of(Panel::Index),
+            Pane::History => PanelKey::of(Panel::History),
+            Pane::FileView | Pane::CollectionView => match self.open_file() {
+                Some(file) => PanelKey::showing(self.todo_panel(), &file),
+                None => PanelKey::of(self.todo_panel()),
+            },
+        }
+    }
+
+    /// Say what happened, in the place the catalogue names for it (RFC-056). One call site
+    /// shape for every message, so the words, the kind and the place have one home.
+    pub fn notify(&mut self, event: &Event) {
+        let message = event.message();
+        // the catalogue's bell column: no row asks for one yet, and the day one does,
+        // this is the only line that has to change (RFC-052's open question)
+        if Event::bell(event) {
+            self.bell = true;
+        }
+        match event.place() {
+            Place::App => self.messages.push_app(message),
+            Place::Panel => {
+                let key = match event.target() {
+                    Target::Here => self.here_panel(),
+                    Target::Panel(panel) => PanelKey::of(panel),
+                };
+                self.messages.push_panel(key, message);
+            }
+        }
+    }
+
+    /// Put a message on the history row it is about, by the write's own id: the row's own
+    /// event, drawn under it rather than in the panel's footer.
+    pub fn warn_on(&mut self, id: u64, event: &Event) {
+        self.messages.push_row(
+            RowKey::of(Panel::History, RowRef::Entry(id)),
+            event.message(),
+        );
+    }
+
+    /// The newest message's words, for a test that asserts what was said.
     #[cfg(test)]
     pub fn message_text(&self) -> String {
-        self.message
-            .as_ref()
+        if let Some(message) = self.messages.app() {
+            return message.text.clone();
+        }
+        let mut newest: Option<&Message> = None;
+        for message in self.messages.rows().flat_map(|(_, held)| held.iter()) {
+            newest = Some(message);
+        }
+        for message in self.messages.panels().flat_map(|(_, held)| held.iter()) {
+            newest = Some(message);
+        }
+        newest
             .map(|message| message.text.clone())
             .unwrap_or_default()
     }
 
     pub fn clear_message(&mut self) {
-        self.message = None;
+        self.messages.clear();
     }
 
     /// What this history row has to say for itself: what just happened to it, else
     /// why it cannot be toggled at all.
     pub fn message_for(&self, global: usize) -> Option<Message> {
+        let id = self.history.get(global)?.id;
         if let Some(message) = self
-            .history
-            .get(global)
-            .and_then(|entry| entry.message.clone())
+            .messages
+            .row(&RowKey::of(Panel::History, RowRef::Entry(id)))
+            .last()
         {
-            return Some(message);
+            return Some(message.clone());
         }
         // a row whose dependency is undone cannot go back on the line. That is a
         // fact about the row the cursor is on, so it is derived, not stored, and
@@ -1085,30 +1154,46 @@ impl App {
         }
         let under = self.dependency(global)?;
         let entry = self.history.get(global)?;
-        (!entry.applied && !self.history[under].applied).then(|| Message::warning(text::BLOCKED))
+        (!entry.applied && !self.history[under].applied).then(|| Message::warn(text::BLOCKED))
     }
 
-    /// The message that belongs to the panel rather than to one of its rows.
+    /// Re-run the query, and put what it says on the search panel: an empty result is
+    /// information about *that* box, not a message about the app.
+    pub fn place_search_message(&mut self) {
+        let said = self.search.refresh(&self.files).is_some();
+        if said {
+            self.notify(&Event::SearchMiss);
+        }
+    }
+
+    /// What the popover that has the keyboard has to say: its own footer, inside its own
+    /// frame, never the panel's underneath (RFC-051 rule 5).
+    pub fn popover_message(&self) -> Option<&Message> {
+        if self.mode == Mode::Normal {
+            return None;
+        }
+        self.messages.panel(&self.here_panel()).last()
+    }
+
+    /// What the files panel has to say about itself, newest last.
     pub fn panel_message(&self) -> Option<&Message> {
-        // a success is drawn in the header, where the window says what is going
-        // on; a panel's own messages are the ones that explain something about it
-        self.message
-            .as_ref()
-            .filter(|message| !message.is_success())
-            .filter(|message| message.place == crate::state::message::Place::Files)
+        self.messages.panel(&PanelKey::of(Panel::Files)).last()
     }
 
-    /// The message the open document has to say about itself: drawn in the file view's
-    /// own footer, where the document is (RFC-011).
-    pub fn todo_message(&self) -> Option<&Message> {
-        self.message
-            .as_ref()
-            .filter(|message| message.place == crate::state::message::Place::Todos)
+    /// The message about the row the cursor is on: drawn under that row, where the thing
+    /// it is about is (RFC-051 rule 4). The three scopes are RFC-051's whole subject.
+    /// The message under a line of the document the cursor is in: what the todo panel has
+    /// to say about that row, and nothing a history entry has.
+    pub fn row_message_at(&self, line: usize) -> Option<&Message> {
+        let file = self.open_file()?;
+        let key = RowKey::line(self.todo_panel(), &file, line);
+        self.messages.row(&key).last()
     }
 
-    /// What worked, for the header's right-hand end.
-    pub fn success_message(&self) -> Option<&Message> {
-        self.message.as_ref().filter(|message| message.is_success())
+    /// What the app has to say, for the header's right-hand end: a success, or an error
+    /// about the program rather than about a panel.
+    pub fn app_message(&self) -> Option<&Message> {
+        self.messages.app()
     }
 
     /// A save hit a file that changed under it: ask, because only the person knows
@@ -1121,7 +1206,7 @@ impl App {
     /// anchored to it.
     pub fn take_theirs(&mut self) -> Result<(), Error> {
         self.reload()?;
-        self.set_info(text::took_theirs());
+        self.notify(&Event::TookTheirs);
         Ok(())
     }
 
@@ -1155,8 +1240,10 @@ impl App {
     pub fn reload(&mut self) -> Result<(), Error> {
         self.open_current()?;
         self.refresh_entry();
-        // a reload drops the history: the lines every entry anchors to are gone
+        // a reload drops the history: the lines every entry anchors to are gone, and so
+        // are the messages that were about its rows (RFC-053 rule 4)
         self.history.clear();
+        self.messages.forget_panel(Panel::History);
         self.history_idx = 0;
         self.task_idx = 0;
         self.mode = Mode::Normal;
@@ -1175,7 +1262,10 @@ impl App {
             let at = shift(self.row_idx, delta, self.rows.len());
             if let Some(Row::File(index)) = self.rows.get(at) {
                 let shown = self.display(&self.files[*index].path);
-                self.set_warning(text::too_long(&shown, aricma_todo_lib::limits::MAX_LINES));
+                self.notify(&Event::FileTooLong {
+                    file: shown.clone(),
+                    lines: aricma_todo_lib::limits::MAX_LINES,
+                });
             }
             return Ok(());
         };
@@ -1192,15 +1282,15 @@ impl App {
     /// there is a trail to lose (RFC-046).
     pub fn tidy(&mut self) -> Option<Action> {
         if !self.doc.tidy() {
-            // about the document in hand, so it is said under the document
-            self.message = Some(crate::state::message::Message::note(text::TIDY_NOTHING));
+            // the document in hand, so it is said in the panel that shows it
+            self.notify(&Event::NothingToTidy);
             return None;
         }
         // this file's entries, not the session's: the other files did not move
         let path = self.current().path.clone();
         self.history.retain(|entry| entry.path != path);
         self.history_idx = 0;
-        self.message = Some(crate::state::message::Message::success(text::tidied()));
+        self.notify(&Event::Tidied);
         Some(self.save_action())
     }
 
@@ -1242,14 +1332,16 @@ impl App {
     /// Record a write and ask for it to be saved.
     pub fn record(&mut self, label: String, forward: Inverse) -> Action {
         self.sync_item(&forward);
+        let id = self.next_entry;
+        self.next_entry += 1;
         self.history.insert(
             0,
             Entry {
+                id,
                 path: self.current().path.clone(),
                 label,
                 forward,
                 applied: true,
-                message: None,
             },
         );
         self.history_idx = 0;

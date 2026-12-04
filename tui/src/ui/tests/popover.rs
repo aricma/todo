@@ -366,7 +366,7 @@ fn the_cursor_follows_the_text_into_the_next_row_of_the_field() {
 }
 
 /// `F` on a file that already reads right says so under the document, as a note: grey,
-/// prefixed, and out of the files panel's way (RFC-011).
+/// prefixed, and out of the files panel's way (RFC-050).
 #[test]
 fn nothing_to_tidy_is_a_note_under_the_document() {
     let (_tmp, mut app) = app(&[("TODOs.md", "# a\n\n- [ ] (A) a\n")]);

@@ -51,7 +51,7 @@ fn the_end_of_the_list_that_is_blocked_says_why() {
     assert!(
         app.message_text().contains("not opened"),
         "{:?}",
-        app.message
+        app.messages
     );
 
     // `G` on a list whose last file is blocked lands on the last openable one

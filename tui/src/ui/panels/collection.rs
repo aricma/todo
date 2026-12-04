@@ -13,9 +13,10 @@ use ratatui::widgets::Paragraph;
 use ratatui::Frame;
 use unicode_width::UnicodeWidthStr;
 
+use crate::state::message::Panel;
 use crate::state::App;
 use crate::text;
-use crate::ui::components::frame::{footer, panel};
+
 use crate::ui::helpers::rows;
 use crate::ui::helpers::rows::{cursor_at, offset_for};
 
@@ -27,8 +28,8 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect, focused: bool) {
         return;
     };
     let title = text::titled(0, &format!("{} {}", collection, text::TODOS));
-    let block = panel(&title, focused).title_bottom(footer(app, focused));
-    let inner = block.inner(area);
+    let (block, inner, messages) =
+        crate::ui::components::frame::framed(app, focused, &title, area, Panel::Collection);
     let width = inner.width as usize;
     let height = inner.height as usize;
     let gutter = gutter(app);
@@ -104,6 +105,14 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect, focused: bool) {
             .block(block),
         area,
     );
+    if !messages.is_empty() {
+        let at = Rect {
+            y: inner.bottom(),
+            height: crate::helpers::as_u16(messages.len()),
+            ..inner
+        };
+        frame.render_widget(Paragraph::new(messages), at);
+    }
 
     crate::ui::components::scroll::bar(
         frame,

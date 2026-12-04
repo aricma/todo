@@ -3,10 +3,13 @@
 use ratatui::layout::{Alignment, Rect};
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
+
+use crate::helpers::as_u16;
 use ratatui::widgets::{Block, BorderType, Padding};
 
 use aricma_todo_lib::model::Stats;
 
+use crate::state::message::{Panel, PanelKey};
 use crate::state::App;
 use crate::ui::helpers::consts::{ACCENT, ASSIGNEE, PAD, TAG};
 use crate::ui::helpers::spans;
@@ -14,10 +17,54 @@ use crate::ui::helpers::spans;
 /// A panel and the space inside it: the title on top, the counts under it.
 ///
 /// The one call a panel makes before it decides what to put in the middle.
-pub fn framed(app: &App, focused: bool, title: &str, area: Rect) -> (Block<'static>, Rect) {
-    let block = panel(title, focused).title_bottom(footer(app, focused));
+pub fn framed(
+    app: &App,
+    focused: bool,
+    title: &str,
+    area: Rect,
+    of: Panel,
+) -> (Block<'static>, Rect, Vec<Line<'static>>) {
+    let block = panel(title, focused).title_bottom(counts(app, focused));
     let inner = block.inner(area);
-    (block, inner)
+    let messages = message_footer(app, of, inner.width as usize);
+    let list = Rect {
+        height: inner.height.saturating_sub(as_u16(messages.len())),
+        ..inner
+    };
+    (block, list, messages)
+}
+
+/// A panel's messages as rows above its bottom border: at most three, each wrapped to the
+/// panel's width, oldest first (RFC-051 rule 3). They take their rows from the list, never
+/// from the frame, so nothing under them moves when one arrives.
+pub fn message_footer(app: &App, of: Panel, width: usize) -> Vec<Line<'static>> {
+    let key = match of {
+        Panel::Index | Panel::FileView | Panel::Collection => match app.open_file() {
+            Some(file) => PanelKey::showing(of, &file),
+            None => PanelKey::of(of),
+        },
+        other => PanelKey::of(other),
+    };
+    let mut rows = Vec::new();
+    for message in app.messages.panel(&key) {
+        let mark = crate::ui::helpers::consts::message_prefix(message.kind);
+        let style = crate::ui::helpers::consts::message_style(message.kind);
+        let room = width
+            .saturating_sub(mark.len())
+            .max(crate::ui::helpers::consts::MIN_WRAP);
+        for (index, chunk) in crate::ui::helpers::wrap::lines(&message.text, room)
+            .into_iter()
+            .enumerate()
+        {
+            let lead = if index == 0 {
+                mark.to_owned()
+            } else {
+                " ".repeat(mark.len())
+            };
+            rows.push(Line::from(Span::styled(format!("{lead}{chunk}"), style)));
+        }
+    }
+    rows
 }
 
 /// A section's frame: a rounded border and the title in it, with nothing between the
@@ -107,17 +154,10 @@ pub fn counts(app: &App, focused: bool) -> Line<'static> {
 /// A panel with no list of its own — the file view, a collection — has nowhere under
 /// its rows to put a message, and a message that shifted the document would be worse
 /// than the thing it reports, so it takes the footer for the one keystroke it lasts.
-pub fn footer(app: &App, focused: bool) -> Line<'static> {
-    match app.panel_message() {
-        Some(message) => Line::from(vec![
-            Span::raw(" "),
-            Span::styled(
-                message.text.clone(),
-                crate::ui::helpers::consts::message_style(message.tone),
-            ),
-            Span::raw(" "),
-        ])
-        .alignment(Alignment::Right),
-        None => counts(app, focused),
+pub fn footer(app: &App, focused: bool, of: Panel) -> Line<'static> {
+    match of {
+        // the numbers are the todos panel's: a panel that shows no todos has none to count
+        Panel::FileView | Panel::Collection => counts(app, focused),
+        _ => Line::default(),
     }
 }

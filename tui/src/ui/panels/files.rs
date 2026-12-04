@@ -396,8 +396,8 @@ fn notes(app: &App) -> Vec<Line<'static>> {
     }
     if let Some(message) = app.panel_message() {
         rows.push(Line::from(Span::styled(
-            format!("{}{}", message_prefix(message.tone), message.text),
-            message_style(message.tone),
+            format!("{}{}", message_prefix(message.kind), message.text),
+            message_style(message.kind),
         )));
     }
     rows.extend(warning_rows(app));

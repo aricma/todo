@@ -19,7 +19,7 @@ use crate::state::App;
 use crate::text;
 use crate::ui::components::frame;
 use crate::ui::components::scroll;
-use crate::ui::helpers::consts::MIN_LIST_ROWS;
+use crate::ui::helpers::consts::MIN_WRAP;
 use crate::ui::helpers::lines;
 use crate::ui::helpers::rows::{self, row_count};
 
@@ -49,7 +49,7 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect) {
         // says so — the footer is where a panel talks about itself, and the body of a
         // document that is not read yet is empty. No bar: a body that is not here
         // would claim a length it does not know
-        let (block, inner) = frame::framed(app, focused, &title, area);
+        let (block, inner, _messages) = frame::framed(app, focused, &title, area, app.todo_panel());
         frame.render_widget(block, area);
         let footer = Rect {
             y: inner.bottom().saturating_sub(1),
@@ -59,19 +59,7 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect) {
         frame.render_widget(Paragraph::new(reading()), footer);
         return;
     }
-    let (block, inner) = frame::framed(app, focused, &title, area);
-    // a note about the document goes under it, and takes its row from the document, not
-    // from the frame: the panel still runs corner to corner (RFC-011, RFC-028)
-    let (inner, note) = match app.todo_message() {
-        Some(message) if inner.height > MIN_LIST_ROWS => (
-            Rect {
-                height: inner.height - 1,
-                ..inner
-            },
-            Some(message),
-        ),
-        _ => (inner, None),
-    };
+    let (block, inner, messages) = frame::framed(app, focused, &title, area, app.todo_panel());
     // the number column: the digits of the last line, and a space after it. The whole
     // document is numbered, prose included, so a todo is the same number here, in an
     // editor, and in a collection (RFC-002)
@@ -89,29 +77,20 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect) {
         markdown::rows(app, &tasks, inner, width, gutter)
     };
     frame.render_widget(Paragraph::new(rendered.rows).block(block), area);
-    if let Some(message) = note {
-        let footer = Rect {
+    // what the panel has to say sits above its bottom border, in the rows the list gave up
+    if !messages.is_empty() {
+        let at = Rect {
             y: inner.bottom(),
-            height: 1,
+            height: crate::helpers::as_u16(messages.len()),
             ..inner
         };
-        frame.render_widget(
-            Paragraph::new(Line::from(Span::styled(
-                format!(
-                    "{}{}",
-                    crate::ui::helpers::consts::message_prefix(message.tone),
-                    message.text
-                ),
-                crate::ui::helpers::consts::message_style(message.tone),
-            ))),
-            footer,
-        );
+        frame.render_widget(Paragraph::new(messages.clone()), at);
     }
     scroll::bar(
         frame,
         area,
         Rect {
-            height: inner.height + u16::from(note.is_some()),
+            height: inner.height + crate::helpers::as_u16(messages.len()),
             ..inner
         },
         inner.height as usize,
@@ -161,6 +140,7 @@ pub(super) fn heights(
     gap: &[bool],
     width: usize,
     roomy: Option<usize>,
+    under: Option<(usize, usize)>,
 ) -> Vec<usize> {
     lines
         .iter()
@@ -175,11 +155,58 @@ pub(super) fn heights(
             let rows = tasks
                 .get(&index)
                 .map_or(1, |task| row_count(task, &task.body, width));
-            if roomy == Some(index) {
-                rows + 2
-            } else {
-                rows
-            }
+            let air = usize::from(roomy == Some(index)) * 2;
+            // the message the cursor's row carries takes as many rows as its words need
+            let message = match under {
+                Some((line, height)) if line == index => height,
+                _ => 0,
+            };
+            rows + air + message
         })
         .collect()
+}
+
+/// The rows the message under the cursor's row takes: what a key had to say about *that*
+/// todo, drawn where the row is instead of under the panel (RFC-051 rule 4).
+///
+/// No number in the gutter: the row above it is the document's line, and a message is not
+/// a line of the file. The words wrap like any other row's, so a long sentence is read
+/// rather than cut, and the height the caller counts is this length.
+pub(super) fn message_rows(
+    message: &crate::state::message::Message,
+    gutter: usize,
+    width: usize,
+) -> Vec<Line<'static>> {
+    let room = width.saturating_sub(gutter).max(MIN_WRAP);
+    let style = crate::ui::helpers::consts::message_style(message.kind);
+    crate::ui::helpers::wrap::lines(&message.text, room)
+        .into_iter()
+        .enumerate()
+        .map(|(index, chunk)| {
+            // the mark is on the first row of the message and the rest line up under it
+            let mark = crate::ui::helpers::consts::message_prefix(message.kind);
+            let lead = if index == 0 {
+                mark.to_owned()
+            } else {
+                " ".repeat(mark.len())
+            };
+            Line::from(Span::styled(
+                format!("{}{lead}{chunk}", " ".repeat(gutter)),
+                style,
+            ))
+        })
+        .collect()
+}
+
+/// How many rows a message takes under its row: the same wrap the drawing does, so the
+/// scroll and the bar count what is on screen.
+pub(super) fn message_height(
+    message: &crate::state::message::Message,
+    gutter: usize,
+    width: usize,
+) -> usize {
+    let room = width.saturating_sub(gutter).max(MIN_WRAP);
+    crate::ui::helpers::wrap::lines(&message.text, room)
+        .len()
+        .max(1)
 }

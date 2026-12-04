@@ -17,29 +17,28 @@ pub struct Search {
     pub query: Prompt,
     pub hits: Vec<Hit>,
     pub selected: usize,
-    /// What the last search has to say: nothing found, or why it could not run.
-    pub message: Option<Message>,
 }
 
 impl Search {
-    /// Re-run the query over every file's todos. The files are asked for rather
-    /// than kept: the app's list is what is on disk right now, and a copy here
-    /// would be one more thing to remember to update. A file that cannot be read
-    /// says why under the query.
-    pub fn refresh(&mut self, files: &[Entry]) {
-        match search::find(files, self.query.text()) {
+    /// Re-run the query over every file's todos, and say what came of it: an empty result
+    /// is information, and a query that could not run is an error. The files are asked for
+    /// rather than kept: the app's list is what is on disk right now, and a copy here would
+    /// be one more thing to remember to update.
+    pub fn refresh(&mut self, files: &[Entry]) -> Option<Message> {
+        let message = match search::find(files, self.query.text()) {
             Ok(hits) => {
-                // an empty result is information, not a failure: nothing is wrong
-                // with the query, there is simply nothing that matches it
-                self.message = hits.is_empty().then(|| Message::info(text::NO_MATCH));
+                // nothing is wrong with a query that matches nothing
+                let message = hits.is_empty().then(|| Message::info(text::NO_MATCH));
                 self.hits = hits;
+                message
             }
             Err(error) => {
-                self.message = Some(Message::failed(error.to_string()));
                 self.hits.clear();
+                Some(Message::failed(error.to_string()))
             }
-        }
+        };
         self.selected = self.selected.min(self.hits.len().saturating_sub(1));
+        message
     }
 
     pub fn select(&mut self, delta: isize) {
@@ -64,8 +63,8 @@ impl Search {
 
     /// How tall the popover has to be to show what it has: the query row, the
     /// message if there is one, and one row per hit.
-    pub fn height(&self) -> u16 {
-        let message = u16::from(self.message.is_some());
+    pub fn height(&self, message: bool) -> u16 {
+        let message = u16::from(message);
         u16::try_from(self.hits.len())
             .unwrap_or(u16::MAX)
             .saturating_add(1 + message)
@@ -84,11 +83,18 @@ mod tests {
         aricma_todo_lib::discover::scan(root).unwrap().entries
     }
 
-    fn typed(search: &mut Search, files: &[aricma_todo_lib::discover::Entry], text: &str) {
+    /// Type a query and answer with what the last search had to say.
+    fn typed(
+        search: &mut Search,
+        files: &[aricma_todo_lib::discover::Entry],
+        text: &str,
+    ) -> Option<crate::state::message::Message> {
+        let mut said = None;
         for character in text.chars() {
             search.query.insert(character);
-            search.refresh(files);
+            said = search.refresh(files);
         }
+        said
     }
 
     #[test]
@@ -157,13 +163,14 @@ mod tests {
         let (_tmp, app) = app(&[("TODOs.md", "- [ ] buy milk\n- [ ] pay rent\n")]);
         let files = files(&app.root);
         let mut search = Search::default();
-        search.refresh(&files);
+        assert_eq!(search.refresh(&files), None, "two hits, nothing to say");
         // two hits and the query row
-        assert_eq!(search.height(), 3);
+        assert_eq!(search.height(false), 3);
 
-        typed(&mut search, &files, "zzz");
+        let message = typed(&mut search, &files, "zzz");
         // nothing found: the query row and the line that says so
-        assert_eq!(search.height(), 2, "{:?}", search.message);
+        assert!(message.is_some(), "an empty result is information");
+        assert_eq!(search.height(true), 2, "the query row and the message");
     }
 
     #[test]

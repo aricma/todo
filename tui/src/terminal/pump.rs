@@ -37,7 +37,9 @@ pub fn pump(terminal: &mut ratatui::DefaultTerminal, app: &mut App) -> Result<()
         if !event::poll(wait)? {
             if !app.reading() {
                 if let Err(error) = app.refresh_from_disk() {
-                    app.set_error(error.to_string());
+                    app.notify(&crate::state::catalogue::Event::ReadFailed(
+                        error.to_string(),
+                    ));
                 }
             }
             continue;

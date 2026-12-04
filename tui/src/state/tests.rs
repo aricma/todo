@@ -757,22 +757,25 @@ fn space_on_a_history_entry_reverts_it_and_space_again_redoes_it() {
 
 #[test]
 fn reverting_a_stale_entry_is_refused_with_a_message() {
-    let (_tmp, mut app) = app(&[(
-        "TODOs.md", "- [ ] a
-",
-    )]);
+    let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] a\n")]);
     app.pane = Pane::FileView;
-    app.press(KeyCode::Char('x'));
-    app.pane = Pane::History;
+    // two writes of the session's own: the checkbox, then the title the checkbox was
+    // recorded against. Nothing from outside the file is needed to make the first stale.
+    press(&mut app, KeyCode::Char('x'));
+    press(&mut app, KeyCode::Char('e'));
+    app.on_paste("b");
+    press(&mut app, KeyCode::Enter);
+    assert_eq!(app.history.len(), 2, "checked, then renamed");
 
-    app.doc = Doc::parse(
-        "- [x] someone else
-",
+    app.pane = Pane::History;
+    app.history_idx = 1;
+    assert_eq!(press(&mut app, KeyCode::Char(' ')), None);
+    assert!(
+        app.history[1].applied,
+        "the rename is the newest: it goes first"
     );
-    assert_eq!(app.press(KeyCode::Char(' ')), None);
-    assert!(app.history[0].applied);
-    let message = app.history[0].message.clone().expect("the row says why");
-    assert!(message.text.contains("changed since then"), "{message:?}");
+    let message = app.message_for(1).expect("the row says why");
+    assert!(message.text.contains("no longer reads"), "{message:?}");
 }
 
 #[test]
@@ -1324,7 +1327,7 @@ fn an_external_write_is_picked_up_without_leaving_a_note() {
 
     assert_eq!(app.doc.render(), "- [ ] a\n- [ ] written elsewhere\n");
     // the screen is the notice: nothing is carried around to say so
-    assert_eq!(app.message, None);
+    assert!(app.messages.is_empty());
 }
 
 #[test]
@@ -1471,11 +1474,11 @@ fn a_write_cannot_be_redone_before_the_one_under_it() {
     assert_eq!(press(&mut app, KeyCode::Char(' ')), None, "no write");
     assert_eq!(app.doc.render(), before);
     // the row says why by itself, without anything being stored
-    assert_eq!(app.message, None, "nothing is carried around");
+    assert!(app.messages.is_empty(), "nothing is carried around");
     let message = app.message_for(0).expect("the row says why");
     assert!(message.text.contains("below"), "{message:?}");
     // a rule being explained is a warning, not a failure
-    assert_eq!(message.tone, crate::state::message::Tone::Warning);
+    assert_eq!(message.kind, crate::state::message::Kind::Warn);
 
     // bottom up, and it works
     app.history_idx = 2;
@@ -1585,18 +1588,23 @@ fn d_on_a_stale_history_entry_keeps_it() {
     let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] a\n")]);
     app.pane = Pane::FileView;
     press(&mut app, KeyCode::Char('x'));
+    // the session's own second write, so the first can no longer go back on top of it
+    press(&mut app, KeyCode::Char('e'));
+    app.on_paste("b");
+    press(&mut app, KeyCode::Enter);
     app.pane = Pane::History;
-    app.doc = Doc::parse("- [x] written by someone else\n");
+    // the checkbox is the older write, and the rename is why it will not go back
+    app.history_idx = 1;
 
     assert_eq!(press(&mut app, KeyCode::Char('d')), None);
     assert_eq!(
         app.history.len(),
-        1,
+        2,
         "an applied write is not forgotten silently"
     );
     // the row says it, not the panel: the message belongs to the entry it is about
-    let message = app.history[0].message.clone().expect("the row says why");
-    assert!(message.text.contains("reloads on its own"), "{message:?}");
+    let message = app.message_for(1).expect("the row says why");
+    assert!(message.text.contains("no longer reads"), "{message:?}");
 }
 
 /// One OPS task, as `c` writes it and as another tool would hand it over.
@@ -1623,7 +1631,7 @@ fn a_pasted_ops_document_lands_as_todo_lines_under_the_cursor() {
     assert!(
         app.message_text().contains("pasted 2 todos"),
         "{:?}",
-        app.message
+        app.messages
     );
 }
 
@@ -1637,7 +1645,7 @@ fn a_paste_that_is_not_ops_writes_nothing() {
     assert!(
         app.message_text().contains("not an OPS document"),
         "{:?}",
-        app.message
+        app.messages
     );
 }
 
@@ -1661,7 +1669,7 @@ fn a_paste_into_a_field_is_text_and_a_paste_into_a_file_list_says_where() {
     assert!(
         app.message_text().contains("goes into a file's todos"),
         "{:?}",
-        app.message
+        app.messages
     );
     assert_eq!(app.doc.render(), "- [ ] first\n");
 }
@@ -1680,7 +1688,7 @@ fn c_copies_the_file_path_the_ops_document_or_the_collection_name() {
     assert!(
         app.message_text().contains("copied"),
         "it says what happened: {:?}",
-        app.message
+        app.messages
     );
 
     // a todo gives an OPS document: the todo as data, not as a line
@@ -1711,7 +1719,7 @@ fn c_copies_the_file_path_the_ops_document_or_the_collection_name() {
     assert!(
         app.message_text().contains("copied - [ ] (A) pay rent"),
         "{:?}",
-        app.message
+        app.messages
     );
 
     // `c` was the copy key once and is nobody's now: one key, one meaning, no alias
@@ -1734,7 +1742,7 @@ fn c_copies_the_file_path_the_ops_document_or_the_collection_name() {
     assert!(
         app.message_text().contains("copied #home"),
         "{:?}",
-        app.message
+        app.messages
     );
 
     app.pane = Pane::History;
@@ -2006,9 +2014,16 @@ fn a_collection_refuses_what_a_view_cannot_do() {
     press(&mut app, KeyCode::Char('n'));
     assert_eq!(app.mode, Mode::Normal, "no field opens here");
 
-    // and no moving: a collection's order is the files' order
+    // and no moving: a collection's order is the files' order, and a key the bar does not
+    // offer says nothing at all
+    let before = app.task_idx;
     press(&mut app, KeyCode::Char('J'));
-    assert!(app.message_text().contains("no order"), "{:?}", app.message);
+    assert_eq!(app.task_idx, before, "the cursor did not move");
+    assert!(
+        app.messages.is_empty(),
+        "and nothing was said: {:?}",
+        app.messages
+    );
     assert_eq!(app.items()[0].body, "one #home", "nothing moved");
 
     // deleting a todo still works, and takes it out of the collection
@@ -2152,26 +2167,14 @@ fn a_comment_todo_takes_only_the_keys_that_make_sense_for_it() {
         );
     }
 
-    // and the keys themselves say why instead of doing nothing
-    press(&mut app, KeyCode::Char('x'));
-    assert!(
-        app.message_text().contains("closed by deleting it"),
-        "{:?}",
-        app.message_text()
-    );
-    press(&mut app, KeyCode::Char('n'));
+    // and the keys themselves do nothing, silently: the bar already does not offer them,
+    // and a message for a key that does not exist is the program answering a question
+    // nobody asked
+    for key in [KeyCode::Char('x'), KeyCode::Char('K'), KeyCode::Char('n')] {
+        assert_eq!(press(&mut app, key), None, "{key:?}");
+        assert!(app.messages.is_empty(), "{key:?} said {:?}", app.messages);
+    }
     assert!(!matches!(app.mode, Mode::Adding(_)));
-    assert!(
-        app.message_text().contains("written by hand"),
-        "{:?}",
-        app.message_text()
-    );
-    press(&mut app, KeyCode::Char('K'));
-    assert!(
-        app.message_text().contains("stays with the code"),
-        "{:?}",
-        app.message_text()
-    );
     // the line never moved
     assert_eq!(app.doc.render(), "// TODO: (B) fix it\nlet x = 1;\n");
 }
@@ -2521,7 +2524,7 @@ fn f_asks_before_it_drops_a_history_and_the_answer_tidies() {
         "# a\n\n- [ ] (A) a\n\n\n## Done ✅\n\n- [x] (B) b\n- [x] c\n"
     );
     assert!(app.history.is_empty(), "the entries moved with the lines");
-    assert!(app.message_text().contains("tidied"), "{:?}", app.message);
+    assert!(app.message_text().contains("tidied"), "{:?}", app.messages);
 }
 
 #[test]
@@ -2569,11 +2572,11 @@ fn f_does_nothing_for_a_readme_a_code_file_or_a_tidy_document() {
     assert!(
         tidy.message_text().contains("nothing to tidy"),
         "{:?}",
-        tidy.message
+        tidy.messages
     );
     assert!(
-        tidy.todo_message().is_some(),
-        "said under the document, not under the file list"
+        !tidy.messages.panel(&tidy.here_panel()).is_empty(),
+        "said in the document's own footer, not under the file list"
     );
     assert!(
         tidy.panel_message().is_none(),

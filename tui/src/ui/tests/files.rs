@@ -325,7 +325,7 @@ fn a_too_long_file_is_marked_and_not_opened() {
     assert!(
         app.message_text().contains("not opened"),
         "{:?}",
-        app.message
+        app.messages
     );
 }
 

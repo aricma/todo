@@ -7,15 +7,19 @@ use ratatui::widgets::Paragraph;
 use ratatui::Frame;
 
 use crate::helpers::{as_u16, truncate};
+use crate::state::message::Panel;
 use crate::state::App;
 use crate::text;
-use crate::ui::components::frame::panel;
+use crate::ui::components::frame::{footer, panel};
 use crate::ui::helpers::consts::MIN_WRAP;
 use crate::ui::helpers::{rows as row_helpers, wrap};
 
 pub fn draw(frame: &mut Frame, app: &App, area: Rect, focused: bool) {
     let title = text::titled(2, text::INDEX);
-    let width = panel(&title, focused).inner(area).width as usize;
+    let width = panel(&title, focused)
+        .title_bottom(footer(app, focused, Panel::Index))
+        .inner(area)
+        .width as usize;
     let mut rows: Vec<Line<'static>> = Vec::new();
     // how many rows each heading takes, so a long one can be scrolled to
     let mut heights = Vec::new();
@@ -64,14 +68,16 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect, focused: bool) {
 
     // the cursor can land on a wrapped heading near the bottom, so the panel follows
     // it: the offset is counted in rows
-    let inner = panel(&title, focused).inner(area);
+    let inner = panel(&title, focused)
+        .title_bottom(footer(app, focused, Panel::Index))
+        .inner(area);
     let height = inner.height as usize;
     let (line, skip) = row_helpers::offset_for(&heights, Some(app.outline_idx), height);
     let scroll: usize = heights.iter().take(line).sum::<usize>() + skip;
     frame.render_widget(
         Paragraph::new(rows)
             .scroll((as_u16(scroll), 0))
-            .block(panel(&title, focused)),
+            .block(panel(&title, focused).title_bottom(footer(app, focused, Panel::Index))),
         area,
     );
     crate::ui::components::scroll::bar(

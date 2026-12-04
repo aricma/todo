@@ -26,7 +26,14 @@ pub(super) fn rows(
     let keep = vec![true; lines.len()];
     let gap = vec![false; lines.len()];
     let roomy = app.roomy.then_some(selected).flatten();
-    let heights = heights(lines, tasks, &keep, &gap, width, roomy);
+    // the message a refusal left takes the rows under the row it is about, as many as
+    // its words need
+    let under = app
+        .row_message_at(selected.unwrap_or_default())
+        .and_then(|message| {
+            selected.map(|line| (line, super::message_height(message, gutter, width)))
+        });
+    let heights = heights(lines, tasks, &keep, &gap, width, roomy, under);
     let offset = offset_for(&heights, selected, height);
 
     let mut rows = Vec::new();
@@ -56,6 +63,16 @@ pub(super) fn rows(
             None => rows.push(prose(lines.get(index).map_or("", String::as_str), width)),
         }
         number(&mut rows[first..], index, gutter);
+        if under.is_some_and(|(line, _)| line == index) {
+            if let Some(message) = app.row_message_at(index) {
+                for row in super::message_rows(message, gutter, width) {
+                    if rows.len() >= height {
+                        break;
+                    }
+                    rows.push(row);
+                }
+            }
+        }
     }
     // rows from the top: `offset.0` alone is a line number (RFC-028 rule 6)
     let scroll: usize = heights.iter().take(offset.0).sum::<usize>() + offset.1;

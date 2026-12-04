@@ -4,7 +4,7 @@
 use ratatui::style::Modifier;
 
 use super::support::{numbers_style, texts};
-use crate::testing::{app, press, screen, screen_at, single};
+use crate::testing::{app, press, screen, single};
 use crate::ui::helpers::consts;
 
 #[test]
@@ -90,28 +90,6 @@ fn the_border_is_rounded_and_the_header_says_where_we_are() {
     assert!(
         lines.iter().any(|line| line.trim_start().starts_with('╰')),
         "a bottom corner"
-    );
-}
-
-#[test]
-fn a_rule_explained_stays_with_the_panel_it_is_about() {
-    let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] one #home\n")]);
-    // a collection has no order of its own: `J` is answered beside the list
-    app.pane = crate::state::action::Pane::Files;
-    app.row_idx = app.files.len();
-    press(&mut app, ratatui::crossterm::event::KeyCode::Right);
-    press(&mut app, ratatui::crossterm::event::KeyCode::Char('J'));
-
-    let lines = screen_at(&app, 96, 16);
-    assert!(
-        lines.iter().any(|line| line.contains("no order")),
-        "{}",
-        lines.join("\n")
-    );
-    assert!(
-        !lines[0].contains("no order"),
-        "the header carries what worked, not what did not: {}",
-        lines[0]
     );
 }
 

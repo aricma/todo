@@ -14,6 +14,7 @@ use super::create::Create;
 use super::prompt::{Mode, Prompt};
 use super::row::Row;
 use crate::helpers::shift;
+use crate::state::catalogue::Event;
 use crate::text;
 
 /// What the line being typed will become when it is committed.
@@ -211,9 +212,8 @@ impl App {
     fn create(&mut self, create: &Create) -> Option<Action> {
         match self.create_file(&create.folder()) {
             Ok(()) => None,
-            // the field is gone, so this one has to be said under the file list
             Err(error) => {
-                self.set_error(error.to_string());
+                self.notify(&Event::CreateFailed(error.to_string()));
                 None
             }
         }
@@ -232,11 +232,11 @@ impl App {
             KeyCode::End => self.search.query.end(),
             KeyCode::Backspace => {
                 self.search.query.backspace();
-                self.search.refresh(&self.files);
+                self.place_search_message();
             }
             KeyCode::Char(character) => {
                 self.search.query.insert(character);
-                self.search.refresh(&self.files);
+                self.place_search_message();
             }
             _ => {}
         }
@@ -251,7 +251,7 @@ impl App {
             return;
         }
         self.mode = Mode::Searching;
-        self.search.refresh(&self.files);
+        self.place_search_message();
     }
 
     /// `ctrl+u`: empty the query. It cannot be `x` — this is a text field, and a
@@ -271,7 +271,7 @@ impl App {
         self.mode = Mode::Normal;
         // the todo is what the search was for, so it is what the view shows
         if let Err(error) = self.jump_to(&hit.path, hit.line) {
-            self.set_warning(error.to_string());
+            self.notify(&Event::OpenFailed(error.to_string()));
         }
         None
     }
@@ -299,14 +299,16 @@ impl App {
                 }
                 // a line the rules refuse keeps the field open with what was typed:
                 // throwing it away is the worse answer
+                // the field is reopened first: the message is about that box, and the
+                // panel an event lands in is the one with the keyboard
                 match what {
                     Typing::NewTodo => {
-                        self.set_warning(text::NEEDS_A_TITLE);
                         self.mode = Mode::Adding(Prompt::new(&text));
+                        self.notify(&Event::NeedsATitle);
                     }
                     Typing::NewHeading => {
-                        self.set_warning(text::NEEDS_A_HEADING);
                         self.mode = Mode::AddingHeading(Prompt::new(&text));
+                        self.notify(&Event::NeedsAHeading);
                     }
                     Typing::EditTodo => {}
                 }
@@ -349,7 +351,7 @@ impl App {
         match code {
             KeyCode::Char('Y') => {
                 self.mode = Mode::Normal;
-                self.set_info(text::kept_mine());
+                self.notify(&Event::KeptMine);
                 Some(Action::Overwrite {
                     text: self.doc.render(),
                 })
@@ -357,7 +359,7 @@ impl App {
             KeyCode::Char('t') => {
                 match self.take_theirs() {
                     Ok(()) => {}
-                    Err(error) => self.set_error(error.to_string()),
+                    Err(error) => self.notify(&Event::ReloadFailed(error.to_string())),
                 }
                 self.mode = Mode::Normal;
                 None
@@ -393,7 +395,7 @@ impl App {
                 match self.delete_file(&path) {
                     Ok(()) => None,
                     Err(error) => {
-                        self.set_error(error.to_string());
+                        self.notify(&Event::DeleteFailed(error.to_string()));
                         None
                     }
                 }
@@ -419,7 +421,7 @@ impl App {
             KeyCode::Right => {
                 // a collection row reads its todos; a file row opens the file view
                 if let Err(error) = self.enter_view() {
-                    self.set_warning(error.to_string());
+                    self.notify(&Event::OpenFailed(error.to_string()));
                 }
                 None
             }
@@ -433,7 +435,7 @@ impl App {
             KeyCode::Enter if self.pane == Pane::CollectionView => {
                 if let Some(item) = self.items.get(self.task_idx).cloned() {
                     if let Err(error) = self.jump_to(&item.path, item.line) {
-                        self.set_warning(error.to_string());
+                        self.notify(&Event::OpenFailed(error.to_string()));
                     }
                 }
                 None
@@ -513,12 +515,12 @@ impl App {
                 self.show_all = !self.show_all;
                 let focus = self.current().path.clone();
                 if let Err(error) = self.rescan(&focus) {
-                    self.set_warning(error.to_string());
+                    self.notify(&Event::RescanFailed(error.to_string()));
                     return None;
                 }
                 if let Some(collection) = self.collection.clone() {
                     if let Err(error) = self.load_collection(&collection) {
-                        self.set_warning(error.to_string());
+                        self.notify(&Event::CollectionNotReady(error.to_string()));
                     }
                 }
                 None
@@ -581,7 +583,7 @@ impl App {
         match self.pane {
             Pane::Files => {
                 if let Err(error) = self.select_file(delta) {
-                    self.set_warning(error.to_string());
+                    self.notify(&Event::OpenFailed(error.to_string()));
                 }
                 self.sync_outline();
             }
@@ -612,7 +614,7 @@ impl App {
         };
         self.task_idx = shift(self.task_idx, delta, count);
         if let Err(error) = self.follow_item() {
-            self.set_warning(error.to_string());
+            self.notify(&Event::OpenFailed(error.to_string()));
         }
         self.sync_outline();
         None
@@ -693,7 +695,7 @@ impl App {
         if let Some(target) = target {
             self.task_idx = target;
             if let Err(error) = self.follow_item() {
-                self.set_warning(error.to_string());
+                self.notify(&Event::OpenFailed(error.to_string()));
             }
             self.sync_outline();
         }
@@ -739,7 +741,7 @@ impl App {
                     - i64::try_from(self.row_idx).unwrap_or(0);
                 let delta = isize::try_from(delta).unwrap_or(isize::MAX);
                 if let Err(error) = self.select_file(delta) {
-                    self.set_warning(error.to_string());
+                    self.notify(&Event::OpenFailed(error.to_string()));
                 }
             }
             Pane::Outline => {
@@ -755,7 +757,7 @@ impl App {
                 };
                 self.task_idx = if last { count.saturating_sub(1) } else { 0 };
                 if let Err(error) = self.follow_item() {
-                    self.set_warning(error.to_string());
+                    self.notify(&Event::OpenFailed(error.to_string()));
                 }
                 self.sync_outline();
             }
@@ -777,7 +779,8 @@ impl App {
         // a comment has no checkbox to flip, and its only "done" is being deleted —
         // or copied into a todo file to be tracked there
         if self.comment() {
-            self.set_warning(text::COMMENT_NO_CHECK);
+            // a comment has no checkbox, so `x` and `space` are not offered here (the bar
+            // says so), and a key that does not exist answers with nothing at all
             return None;
         }
         match self.pane {
@@ -821,21 +824,18 @@ impl App {
             return None;
         }
         let mut doc = self.doc.clone();
-        match retrace(&mut doc, &entry.forward, false) {
-            Ok(applied) => {
-                self.doc = doc;
-                // a redo applies the write itself — only an undo applies its flip
-                self.history[global].forward = applied.clone();
-                self.history[global].applied = true;
-                self.refresh_stats();
-                self.follow(&applied);
-                Some(self.save_action())
-            }
-            Err(reason) => {
-                self.warn_on(global, format!("{reason} — {}", text::IT_RELOADS));
-                None
-            }
-        }
+        let Ok(applied) = retrace(&mut doc, &entry.forward, false) else {
+            let id = self.history.get(global).map_or(0, |entry| entry.id);
+            self.warn_on(id, &Event::NotRedone);
+            return None;
+        };
+        self.doc = doc;
+        // a redo applies the write itself — only an undo applies its flip
+        self.history[global].forward = applied.clone();
+        self.history[global].applied = true;
+        self.refresh_stats();
+        self.follow(&applied);
+        Some(self.save_action())
     }
 
     /// `F`: tidy the file, asking first when the answer costs the history it holds.
@@ -886,7 +886,7 @@ impl App {
                     // rather than quietly putting the markdown on the clipboard, and
                     // leaving a paste to guess
                     Err(error) => {
-                        self.set_warning(error.to_string());
+                        self.notify(&Event::CopyFailed(error.to_string()));
                         return None;
                     }
                 }
@@ -898,7 +898,7 @@ impl App {
             }
             Pane::History => return None,
         };
-        self.message = Some(crate::state::message::Message::success(text::copied(&what)));
+        self.notify(&Event::Copied(what.clone()));
         Some(Action::Copy { text })
     }
 
@@ -921,7 +921,7 @@ impl App {
             return action;
         }
         if self.pane != Pane::FileView || self.comment() {
-            self.set_warning(text::PASTE_NOT_HERE);
+            self.notify(&Event::PasteNotHere);
             return None;
         }
         let after = self
@@ -931,12 +931,12 @@ impl App {
             Ok(written) => written,
             Err(error) => {
                 let _ = error;
-                self.set_warning(text::NOT_OPS);
+                self.notify(&Event::NotOps);
                 return None;
             }
         };
         let Some(&first) = written.first() else {
-            self.set_warning(text::NO_TODOS_IN_OPS);
+            self.notify(&Event::NoTodosInOps);
             return None;
         };
         // one entry per line: the history is per line, and undo peels the paste from
@@ -954,7 +954,7 @@ impl App {
             .iter()
             .position(|task| task.line == first)
             .unwrap_or(0);
-        self.set_info(text::pasted(written.len()));
+        self.notify(&Event::Pasted(written.len()));
         Some(self.save_action())
     }
 
@@ -990,13 +990,12 @@ impl App {
                 continue;
             }
             let forward = self.history[*index].forward.clone();
-            match retrace(&mut doc, &forward, true) {
-                Ok(inverse) => done.push((*index, inverse)),
-                Err(reason) => {
-                    self.warn_on(*index, format!("{reason} — {}", text::IT_RELOADS));
-                    return false;
-                }
-            }
+            let Ok(inverse) = retrace(&mut doc, &forward, true) else {
+                let id = self.history.get(*index).map_or(0, |entry| entry.id);
+                self.warn_on(id, &Event::NotRedone);
+                return false;
+            };
+            done.push((*index, inverse));
         }
         self.doc = doc;
         for (index, inverse) in done {
@@ -1088,7 +1087,7 @@ impl App {
         // a comment todo file's todo is a comment in the code: where it goes is the
         // person's decision and the line is written by hand (RFC-016)
         if self.comment() {
-            self.set_warning(text::COMMENT_NO_ADD);
+            // not offered in a comment file: the note is written by hand, in its own line
             return None;
         }
         let after = self.current_task().map(|task| task.line);
@@ -1149,13 +1148,13 @@ impl App {
     fn move_task(&mut self, up: bool) -> Option<Action> {
         // a collection's order is its files' order, so there is nothing to move
         if self.collection.is_some() {
-            self.set_warning(text::NO_MOVING);
+            // `K`/`J` are not offered in a collection: it has no order of its own
             return None;
         }
         // a comment's line is where the code needs it: moving it would move the
         // note away from the thing it is about
         if self.comment() {
-            self.set_warning(text::COMMENT_NO_MOVE);
+            // not offered: the note sits where the code needs it
             return None;
         }
         let line = self.current_task()?.line;
@@ -1165,7 +1164,7 @@ impl App {
                 // a move that cannot happen says why: silence here reads as "the
                 // key does not work"
                 let way = if up { "above" } else { "below" };
-                self.set_warning(text::nothing_to_swap(way));
+                self.notify(&Event::NothingToSwap(way));
                 return None;
             }
         };

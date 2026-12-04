@@ -174,9 +174,6 @@ pub fn history_of(path: &str) -> String {
     format!("{} · {path}", titled(3, HISTORY))
 }
 
-/// A collection is a view, not a place: there is no line to move a todo to.
-pub const NO_MOVING: &str = "a collection has no order of its own to move in";
-
 /// A conflict, resolved by taking the file's version.
 pub fn took_theirs() -> String {
     "took the file's version".to_owned()
@@ -225,27 +222,12 @@ pub const NO_TODOS_IN_OPS: &str = "that document holds no todos";
 /// A paste where a todo has no file to go in.
 pub const PASTE_NOT_HERE: &str = "a pasted todo goes into a file's todos";
 
-/// A check on a comment todo: the only way to close one is to remove the comment,
-/// and the only way to track one is to copy it into a todo file.
-pub const COMMENT_NO_CHECK: &str =
-    "a todo comment is closed by deleting it, or copied into a todo file";
-
-/// A new todo in a file whose todos are comments: the line is written by hand, in
-/// the code that needs it, because only a person knows where in the code it goes.
-pub const COMMENT_NO_ADD: &str = "a todo comment is written by hand, in its own line of code";
-
-/// A move of a todo that is a comment: the line sits where the code around it
-/// needs it, and moving it would move it away from what it is about.
-pub const COMMENT_NO_MOVE: &str = "a todo comment stays with the code it is about";
-
 /// A search with no result is not an error, so it is not coloured like one.
 pub const NO_MATCH: &str = "no todo matches";
 
-/// The line a write anchored to no longer reads as it left it.
-pub const LINE_MOVED: &str = "that line changed since then";
-
-/// Appended to `LINE_MOVED`: the app re-reads the file on its own.
-pub const IT_RELOADS: &str = "it reloads on its own";
+/// The line a write anchored to no longer reads as it left it. The write is named by the
+/// row the message hangs under, so this says only why the line will not take it back.
+pub const LINE_MOVED: &str = "that line no longer reads as the write left it";
 
 /// A write cannot be redone before the write it undoes.
 pub const BLOCKED: &str = "enable the write below it first";
