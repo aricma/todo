@@ -12,6 +12,9 @@ release.
 
 ## Added
 
+A file keeps the todo its cursor was on. Switching to another file and back lands on that
+todo, with the view's place in the file, so a trip to a neighbour is not a trip to the top.
+
 The version of `lazytodo` now stands in the lower right corner of the status bar, spelled
 the way a release tag spells it: `v0.1.1`. `--version` and `--help` print the same
 string, so one number answers all three.
