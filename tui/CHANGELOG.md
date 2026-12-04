@@ -127,6 +127,15 @@ Scrolling the terminal no longer slides the screen away from you.
 
 ## Removed
 
+The history panel and the undo are removed, with the three keys that served them: `space`
+(undo / redo), `d forget` and `h hide` in that panel.
+The reason is that the trail only held while this app was the only writer of a file. A reload,
+another editor or a formatter made every entry point at a line that had moved, and the undo
+then either refused or wrote over the other change. What it remembered is what `git` already
+keeps, across sessions and machines, with a message saying why the line reads the way it does.
+The window loses the history panel with it: the files and the index share the left column,
+half each, or take the whole of it when a session has only one.
+
 A key that a file does not offer says nothing now, where it used to print a line about why not.
 Most keys are not offered in most places, so explaining a few refusals while the rest stay
 silent reads as a rule that is not there. A key that does nothing now says nothing too.
