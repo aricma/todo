@@ -401,8 +401,8 @@ and no label moves for it.
 
 A row can only go back on top of the write it undoes, so `x` on a row whose dependency
 is undone refuses with `enable the write below it first`. An undo that would write a
-line no longer as it was left refuses with `that line changed since then`. Nothing is
-left half undone. Quitting forgets the history: it is this session's, and there is no
+line no longer as it was left refuses with `that line no longer reads as the write left it`.
+Nothing is left half undone. Quitting forgets the history: it is this session's, and there is no
 undo file.
 
 ### Opening the file behind a collection
@@ -483,18 +483,17 @@ reads it fresh, and a write by anyone else arrives within a second.
 A **hint** is the reminder of a key — `tab index`, `f search` — and lives in the status
 bar, which is the keys and nothing else. A **message** is about something that just
 happened. It is drawn in a colour that says which kind, and as close to the thing it is
-about as the screen allows: under the row it explains, in the field being typed in, or
-in the focused panel's bottom border — where it takes the place of the counts for the
-keystroke it lasts, so the rows never move for it.
+about as the screen allows: under the row it explains, in the field being typed in, or in
+a footer the focused panel gives up a row for, so the rows never move for it.
 
 | message | tone | where |
 | --- | --- | --- |
 | `enable the write below it first` | orange | under the history row, while that row is selected, until the row below is switched back on |
-| `that line changed since then — it reloads on its own` | orange | under the history row that refused |
+| `that line no longer reads as the write left it` | orange | under the history row that refused |
 | `a todo needs a title` | orange | in the field, under what was typed |
 | `… more than 10000 lines, not opened` | orange | the bottom of the files panel |
-| `nothing below it to swap with`, `nothing above it to swap with` | orange | the focused panel's bottom border |
-| `no todo matches` | dim | under the query, in the popover |
+| `nothing below it to swap with`, `nothing above it to swap with` | orange | the focused panel's footer |
+| `no todo matches` | blue | under the query, in the popover |
 | `[note] nothing to tidy` | grey | the bottom of the panel showing the file, prefixed because it is a line of log |
 | `copied - [ ] pay rent #home`, `pasted 2 todos` | green | the right-hand end of the header |
 | a write that did not land | red | beside the thing that failed, until the save goes through |

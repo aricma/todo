@@ -1,7 +1,7 @@
 # About asking before a tidy
 
 - **Date:** 2026-12-05
-- **Related:** [RFC-009](RFC-009-keys.md), [RFC-011](RFC-011-where-messages-go.md), [RFC-014](RFC-014-copying-a-todo.md), [RFC-044](RFC-044-pasting-a-todo.md), [RFC-045](RFC-045-tidying-a-todo-document.md)
+- **Related:** [RFC-009](RFC-009-keys.md), [RFC-051](RFC-051-message-scopes.md), [RFC-014](RFC-014-copying-a-todo.md), [RFC-044](RFC-044-pasting-a-todo.md), [RFC-045](RFC-045-tidying-a-todo-document.md)
 
 ## Context
 

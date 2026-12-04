@@ -1,7 +1,7 @@
 # About the hints at the bottom
 
 - **Date:** 2026-12-05
-- **Related:** [RFC-009](RFC-009-keys.md), [RFC-011](RFC-011-where-messages-go.md), [RFC-047](RFC-047-space-between-panels.md)
+- **Related:** [RFC-009](RFC-009-keys.md), [RFC-051](RFC-051-message-scopes.md), [RFC-047](RFC-047-space-between-panels.md)
 
 ## Context
 
@@ -19,7 +19,7 @@ reading. The hint is furniture; it should look like furniture.
 
 1. **The bar's contents MUST be hints**: the keys that work where the cursor is, and the
    version. Nothing in it is a **message**, a result or a failure — those belong where their
-   subject is (RFC-011).
+   subject is (RFC-050).
 2. **Every hint MUST be dimmed**, keys and version alike, using the terminal's own dim modifier —
    the same one the prose and the inactive borders wear. A hint **MUST NOT** be coloured: no
    accent, no grey of our own choosing.

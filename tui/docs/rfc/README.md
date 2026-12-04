@@ -50,7 +50,6 @@ Everything a person reads on screen has a name, and the names are in
 | 008 | [History and undo](RFC-008-history-and-undo.md) | the session's own trail, one entry per act, and when an undo must refuse |
 | 009 | [Keys, focus and crossing](RFC-009-keys.md) | every binding, what it does, and why that key — with the unmodified spellings |
 | 010 | [The two fields](RFC-010-the-two-fields.md) | a new todo under its row, a new file with offers and refusals |
-| 011 | [Where messages go](RFC-011-where-messages-go.md) | success in the header, failures and refusals by the keys, the rest beside their panel |
 | 012 | [Chapter clusters](RFC-012-chapter-clusters.md) | a chapter is its heading, its own text, then its todos — and no key splits that block |
 | 013 | [A todo is a checkbox](RFC-013-a-todo-is-a-checkbox.md) | a bullet is a shape; a checkbox is a state, and only a state is a todo |
 | 014 | [Copying a todo](RFC-014-copying-a-todo.md) | select one todo, press one key: a copy is the todo, not the line |
@@ -86,6 +85,13 @@ Everything a person reads on screen has a name, and the names are in
 | 047 | [About the space between panels](RFC-047-space-between-panels.md) | the frames do the separating: no column of air between panels, like lazygit and spf |
 | 048 | [About the hints at the bottom](RFC-048-hints-at-the-bottom.md) | the bar's keys and its version are hints: dim, and never coloured |
 | 049 | [About jumping between blocks](RFC-049-jumping-between-blocks.md) | `{` and `}` move by the blank line, the way vim's paragraph motion does |
+| 050 | [About messages](RFC-050-messages.md) | one line about one event, with a kind, drawn where its subject is |
+| 051 | [About message scopes](RFC-051-message-scopes.md) | app, panel, row: one place each, one, three and five messages at a time |
+| 052 | [About message kinds](RFC-052-message-kinds.md) | success, info, warn, error, note, and which event takes which |
+| 053 | [About the message state](RFC-053-message-state.md) | one app slot, a map per panel, a map per row, and the oldest goes |
+| 054 | [About message colours](RFC-054-message-colours.md) | green, blue, orange, red, grey, and never the colour alone |
+| 055 | [About drawing a message](RFC-055-drawing-a-message.md) | the next key replaces it; no timeouts, no queue, no history |
+| 056 | [About the message catalogue](RFC-056-message-catalogue.md) | every message is one row of one table: event, words, kind, scope |
 
 ### Next
 

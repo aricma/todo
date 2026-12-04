@@ -1,7 +1,7 @@
 # RFC-008: History and undo
 
 - **Date:** 2026-10-02
-- **Related:** [RFC-003](RFC-003-editing-in-place.md), [RFC-011](RFC-011-where-messages-go.md)
+- **Related:** [RFC-003](RFC-003-editing-in-place.md), [RFC-051](RFC-051-message-scopes.md)
 
 ## Context
 

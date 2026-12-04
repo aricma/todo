@@ -26,7 +26,8 @@ none, and the bar offers the spelling that always arrives.
    `0`–`3`, `g`/`G`, `home`/`end`, `f`, `?`, `q`, `ctrl+c` anywhere — because none of
    it is about the thing under the cursor. Which key each panel gets, and why, is
    [RFC-031](RFC-031-panel-navigation.md)'s to answer.
-3. A panel **MUST** own its verbs: `n`, `d`, `x`, `e`, `A`–`D`, `K`/`J`, `y`,
+3. A key that a panel does not offer **MUST** do nothing and say nothing — the bar already
+   leaves it out, and a message about a key that does not exist is noise. A panel **MUST** own its verbs: `n`, `d`, `x`, `e`, `A`–`D`, `K`/`J`, `y`,
    `v`, `h` act only where they make sense, and the status bar **MUST** offer only the
    ones that work here *and* have something under the cursor. A key that would do
    nothing is worse than a shorter line.

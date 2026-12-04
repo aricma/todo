@@ -1,0 +1,68 @@
+# About drawing a message
+
+- **Date:** 2026-12-05
+- **Related:** [RFC-008](RFC-008-history-and-undo.md), [RFC-050](RFC-050-messages.md), [RFC-051](RFC-051-message-scopes.md), [RFC-053](RFC-053-message-state.md), [RFC-056](RFC-056-message-catalogue.md)
+
+## Context
+
+A message that never leaves is furniture, and one that leaves on a timer is a message a person can
+miss. The two shapes the world uses — **until the next keystroke** and **for N seconds** — are not
+equivalent: the first is tied to what a person is doing, the second to a clock they are not watching.
+
+There is a third left over from the first design of this program: a *history* of messages, so a
+person could scroll back and read what the screen said while they were typing. It sounds helpful and
+it makes the model twice as large: every message needs a place in a list, a key to open it, a way to
+say which of the list is on screen, and a rule for how old is old enough to drop. All of that to
+answer a question the **history panel** already answers better, because it lists writes and what
+became of them ([RFC-008](RFC-008-history-and-undo.md)).
+
+## Behaviour
+
+1. **A stored message MUST be replaced by the next key press.** The key is the unit of attention:
+   what the screen said a keystroke ago has been read or has been abandoned.
+2. **A message that describes a state still true MUST stay while its cause does** — the file list
+   growing, a row that cannot be redone — and **MUST** be derived rather than stored, so it cannot
+   outlive its cause ([RFC-053](RFC-053-message-state.md) rule 6).
+3. **`esc` MUST clear the stored messages of the scope that has the keyboard**, and nothing else: it
+   is the one key whose whole job is "not that".
+4. **A message MUST be drawn as soon as its event happens**, in the same frame as the state change it
+   describes: never on a timer, never on the next frame's refresh.
+5. **There MUST NOT be a timeout.** No message disappears because a clock passed.
+6. **There MUST NOT be a queue or a history of messages.** A scope holds its bound
+   ([RFC-051](RFC-051-message-scopes.md)) and the oldest goes; nothing is kept to be read later.
+7. **A message MUST NOT be redrawn in a scope it does not belong to** when the first scope is closed
+   or full: it goes with its scope ([RFC-051](RFC-051-message-scopes.md) rule 6).
+
+## Why not the alternative
+
+**A timeout** — three seconds, five, whatever. It makes the screen's content depend on how fast a
+person reads, and it hides the one message that mattered while they were looking elsewhere. The keys
+are the clock here: a person's own pace.
+
+**A queue** — every message waits its turn. Two facts about one action (a copy that landed and a
+clipboard that could not be set) would then be shown one after the other, and the second arrives when
+the first is stale.
+
+**A history of messages**, scrollable in a popover. It doubles the state for a use nobody asked for,
+and the history panel already lists the writes with the reason each cannot be undone. A message is
+about *now*; the panel is about *what happened*.
+
+**Keeping the last message until it is replaced**, without a clear key. It is close to rule 1 and it
+removes `esc`'s job; today `esc` is the key that says "I read it, take it away", and nothing else in
+the app can say that.
+
+## Consequences
+
+- **A message is always the newest fact**, which is why the capacity drops the oldest
+  ([RFC-053](RFC-053-message-state.md) rule 3): the newest is the one the last keystroke made.
+- **Derived messages are the exception**, and they are what makes the model honest: the loading line
+  and "why can't this be redone" cost no state and cannot go stale.
+- **Nothing is lost that was worth keeping**: an event that matters is also a write (in the history
+  panel) or a change on screen (the row itself).
+
+## Open questions
+
+- Should a stored message survive a mode change (a key that opens a popover is also a key)? Today it
+  does not: the popover is a key press, and the message goes with it.
+- Should `esc` clear *all* scopes at once, or only the one with the keyboard? Today only the latter,
+  and a message in another panel waits for its own next key.

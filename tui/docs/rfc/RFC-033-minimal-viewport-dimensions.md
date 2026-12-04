@@ -1,7 +1,7 @@
 # Minimal viewport dimensions
 
 - **Date:** 2026-12-02
-- **Related:** [RFC-001](RFC-001-panels-and-their-names.md), [RFC-009](RFC-009-keys.md), [RFC-011](RFC-011-where-messages-go.md)
+- **Related:** [RFC-001](RFC-001-panels-and-their-names.md), [RFC-009](RFC-009-keys.md), [RFC-051](RFC-051-message-scopes.md)
 
 ## Context
 
