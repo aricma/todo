@@ -30,8 +30,8 @@ like an open todo.
 by title, the finished ones move under `## Done ✅` (added when the file has none), and the
 blank lines are rebuilt to one between blocks and two before a heading. Only a file named
 for todos can be tidied, so a README or a code file is never reordered, and a file that
-already reads right is left alone. A tidy drops the file's undo history, so it asks first
-with `Y` or `esc` when there is one to lose.
+already reads right is left alone, and nothing is written unless `Y` answers the question
+that comes first.
 
 ## Changed
 
@@ -40,9 +40,9 @@ speed: it is smaller to download, and a tool that draws a screen in a millisecon
 to win back. We do not expect anyone to debug a release build; a debug build is what that is
 for.
 
-Messages were refactored: one model behind them, three scopes to say where one belongs (the
-session, a panel, a row), and new tests for each scope. What a message talks about is now what
-it stands next to.
+Messages were refactored: one model behind them, two scopes to say where one belongs (the
+session and a panel), and tests for each. What a message talks about is now what it stands next
+to.
 
 `{` and `}` move between blocks, the way vim's paragraph motion does. A block is a run of todos
 with nothing drawn between them: a blank row in a document, that `…` in a code file. In a
@@ -134,7 +134,7 @@ silent reads as a rule that is not there. A key that does nothing now says nothi
 `v` is gone from the file panel. It cycled which rows the panel listed — files and
 collections, tags only, people only, files only — and the collections are now sorted
 biggest first, so the busy ones are already at the top of the list and a name is a
-`f` away. One key less to learn, one state less to be in: every collection is listed.
+`f` away. Every collection is listed, and no key is spent on hiding some.
 
 ## 0.1.1
 
