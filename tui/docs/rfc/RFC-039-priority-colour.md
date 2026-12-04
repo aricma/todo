@@ -13,14 +13,18 @@ turns a fact into a reflex, and it makes the priority more fun to touch.
 ## Behaviour
 
 1. **Each value MUST have exactly one colour, the same everywhere a todo is drawn**: first red,
-   second yellow, third blue, fourth grey (RFC-036's order). Not per panel, per file or per kind.
+   second orange, third blue, fourth grey (RFC-036's order). Not per panel, per file or per kind.
 2. **The letter MUST always be drawn, and the colour added to it, never instead of it.** A
    monochrome terminal, a colour-blind reader and a screenshot keep the same information
    (RFC-040 is where that is made concrete: off the red and green pair, and the first value bold).
 3. **Each colour MUST be legible both as a letter on the dark ground and as the band behind the
    letter on the row the cursor is on** (RFC-001).
-4. **The four MUST stay distinguishable from what else is in the row** — the tag colour, the person
-   colour and the warning colour — and **MUST NOT** be the red that means a failure.
+4. **The four MUST be the four colours the messages use**, taken from them by reference rather
+   than copied: the failure's red, the warning's orange, the program's blue and the note's grey.
+   **MUST NOT** be a fifth red or a second blue, and **MUST** stay distinguishable from the tag
+   colour and the person colour, which no message shares. What keeps the two readings of a colour
+   apart is the token and the place, never the hue: a rank is a letter at the start of a row, a
+   message is a sentence in a footer, and neither is ever drawn inside the other's home.
 
 ## Why not the alternative
 

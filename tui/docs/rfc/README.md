@@ -92,7 +92,8 @@ Everything a person reads on screen has a name, and the names are in
 | 054 | [About message colours](RFC-054-message-colours.md) | green, blue, orange, red, grey, and never the colour alone |
 | 055 | [About drawing a message](RFC-055-drawing-a-message.md) | the next key replaces it; no timeouts, no queue, no history |
 | 056 | [About the message catalogue](RFC-056-message-catalogue.md) | every message is one row of one table: event, words, kind, scope |
-| 057 | [What takes a write back](RFC-057-what-takes-a-write-back.md) | one key, eight steps: `u` puts the file back as it was before each of the last eight writes, and no list is drawn |
+| 057 | [What takes a write back](RFC-057-what-takes-a-write-back.md) | the file's version control takes a wrong write back; the app keeps no list of its own |
+| 058 | [About what a finished todo looks like](RFC-058-what-a-finished-todo-looks-like.md) | green checkbox, grey words, and the priority, tags and people still theirs |
 
 ### Next
 

@@ -17,7 +17,7 @@ the letter a weight that reads when there is no colour at all.
 
 1. **No two values MAY be told apart by the difference between red and green alone.** The four
    colours **MUST** stay separable by lightness as well as by hue — which is what makes red next
-   to yellow work, where red next to green would collapse into one.
+   to orange work, where red next to green would collapse into one.
 2. **The first value's letter MUST be bold, and the other three MUST NOT be.** It is the one
    weight difference on a row, so a terminal with no colour at all, a black and white screenshot
    and a reader who sees four greys all still find the urgent todo.

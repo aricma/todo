@@ -19,8 +19,9 @@ has no colour at all.
 1. **The five kinds MUST have these five colours**: success green, info blue, warn orange, error red,
    note grey.
 2. **The colours MUST be used for their kind and nothing else.** Red is a failure and never a rule;
-   orange is a rule or a limit and never a result; the green of a success is never used for a
-   priority or a tag.
+   orange is a rule or a limit and never a result. **The four ranks wear these four colours too**
+   (RFC-039 rule 4), green excepted: one red, one orange, one blue and one grey on the screen, and
+   the rank's letter and the message's mark are what say which reading is meant.
 3. **Info MUST be the blue the program already uses for talking about itself** — the light blue of
    `[info] reading` — so one fact has one colour across the whole screen.
 4. **Every colour MUST be readable as text on a dark ground and on a light one**, which is why they
@@ -51,7 +52,7 @@ keep rule 2 (red for failures only) and rule 4 (legible both ways).
 ## Consequences
 
 - **Five colours are spent** and the rest of the screen has to leave them alone: a tag is cyan and a
-  person is magenta, ranks are red, yellow, blue and grey — and a rank's red is not the error's red.
+  person is magenta, and the four ranks are the four message colours, so no hue is spent twice.
 - **The palette is greyer than it could be**, because legibility on both light and dark terminals
   rules out the brightest four.
 - **The colour never travels alone**, so a screenshot in a readme, a monochrome terminal and a

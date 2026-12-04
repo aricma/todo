@@ -104,6 +104,11 @@ todos` heading and opened.
 The body is stored as written: an action changes its own part of the line and nothing
 else, so spacing, tags and anything the tool does not understand survive it.
 
+A finished todo is drawn as one: its `[x]` is green, the bullet in front of it and the
+words after it are the grey of a note, and its priority, tags and people keep the colours
+that say what the todo was about. A list reads then in two weights, the open work loud and
+the done work quiet, without losing what the done work was.
+
 ### A todo in a comment
 
 ```rust
@@ -210,11 +215,13 @@ a next thing to do:
 Read as a queue: A first, then B, then C, then D.
 
 Each letter has its own colour, in the body of the todo and everywhere the todo is shown: A
-red, B yellow, C blue, D grey. The colour stays with the letter even on the row the cursor
-is on, where it moves behind it, so a list can be read for what is urgent without reading
-what any of it says. The letter is always drawn too, and A is the only one in bold: on a
-terminal with no colour at all, that weight is what still marks the urgent todo, and the four
-never lean on telling red from green.
+red, B orange, C blue, D grey. They are the colours the messages use too, so the screen
+spends four hues and not eight: what tells a rank from a message is the letter and the place,
+not the shade. The colour stays with the letter even on the row the cursor is on, where it
+moves behind it, so a list can be read for what is urgent without reading what any of it
+says. The letter is always drawn too, and A is the only one in bold: on a terminal with no
+colour at all, that weight is what still marks the urgent todo, and the four never lean on
+telling red from green.
 
 ### Tidying a file
 
