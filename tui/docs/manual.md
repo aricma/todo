@@ -417,8 +417,8 @@ file's row, the index comes back on the heading over the todo, the view scrolls 
 and the history shows that file's writes.
 
 `x`, `e`, `A`–`D`, `d` and `y` work on a collection's todos, and each write goes to the
-file that todo came from. `n` and moving do nothing and say why; `h` is not offered at
-all, because this panel is for reading todos.
+file that todo came from. `n` and moving do nothing, and say nothing either; `h` is not
+offered at all, because this panel is for reading todos.
 
 Collections are listed biggest first, a tie falls back to the name.
 
@@ -436,9 +436,9 @@ number; the `…` has none.
 | `d` | delete the whole line, with `Y` to confirm |
 | `y` | copy it as an OPS document — the way into a todo file, where it can be checked and moved |
 
-`x`, `Space`, `n`, `K`/`J` and `Ctrl+↑`/`Ctrl+↓` are not offered and say why: a comment
-has no checkbox, the tool does not know where in the code a new comment belongs, and
-moving it would take it away from the code it is about.
+`x`, `Space`, `n`, `K`/`J` and `Ctrl+↑`/`Ctrl+↓` are not offered, and pressing one does
+nothing and says nothing: a comment has no checkbox, the tool does not know where in the code
+a new comment belongs, and moving it would take it away from the code it is about.
 
 A collection can hold comment todos and document todos at once; the keys offered are
 the ones the highlighted row's file allows.
