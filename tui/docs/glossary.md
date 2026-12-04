@@ -32,12 +32,11 @@ them "the todos panel" made every sentence about the screen ambiguous.
 | --- | --- | --- |
 | **files panel** | `files` | one row per file that holds todos, then one row per collection. It is the list of places, not of todos |
 | **index panel** | `index` | the headings of the open file, with the todos under them folded away. Where a heading is made |
-| **history panel** | `history` | what this session did, newest first, and the undo cursor — see **history** below |
 | **todos panel** | `<tag> todos` / `@<person> todos` | the todos of one collection, gathered from the files they are in. Numbered, one row per todo, wrapping under its own body. A file's todos are read in the file view, not here |
 | **file view** | the file's path | the whole document: prose, headings and todos, every line numbered — in a folder session and in a session on one file alike |
 
-**files panel, index panel, history panel, todos panel, file view.** Never "the
-left panel", "the right side", "the middle" — the layout moves, the names do not.
+**files panel, index panel, todos panel, file view.** Never "the left panel", "the
+right side", "the middle" — the layout moves, the names do not.
 The right-hand column takes the file view, or a collection's todos panel while one
 is open.
 
@@ -70,7 +69,6 @@ is open.
 | **root** | the folder (or the one file) the session was opened on. The header shows it resolved |
 | **single-file session** | a session opened on one file. No files panel; the file itself is the right-hand column, and the index is there only when the file is markdown |
 | **scan** | the walk that finds listed files: git's own file list when there is a work tree, the folder list otherwise, up to ten levels deep and never into what git ignores (RFC-017) |
-| **dependency** | a todo that names another todo. Drawn as a chain in the history panel's graph, not in the todos panel |
 | **todo document** | a `.md` file whose `- [ ]` lines are its todos. The original source, and the one the keys were written for |
 | **comment todo file** | any other text file the tree holds, whose todo comments are its todos. A code file with one note in it is a comment todo file (RFC-015). The markers that count are its own language's, from the extension — `#` is a comment in `.py` and an attribute in `.rs` (RFC-020) |
 | **comment todo** | one todo comment, one line: `    // TODO: (A) fix the retry #infra`, `# FIXME(@alice): #102 the retry is wrong`. A severity word in capitals, a marker the file's language starts a comment with somewhere in front of it, and no quote between, or a word in a sentence would be a todo. Everything in front of the text is the line's, and the tool never rewrites it (RFC-016, RFC-021). Finding one is a guess that leans narrow — what it misses is RFC-019's table |
@@ -83,9 +81,8 @@ is open.
 | --- | --- |
 | **edit** | changing a todo's body where it sits (`e`), the row becoming the field |
 | **add** | a new todo: the empty row goes in first and the cursor moves onto it, then the field floats over the screen for the words. Enter fills the row in, `esc` takes it back out |
-| **check / uncheck** | the one key that changes a todo's state, and a **history entry** |
+| **check / uncheck** | the one key that changes a todo's state |
 | **move** | changing which todo a line sits after. The file's order is the only order, and across a heading the todo joins the far chapter's **cluster** |
-| **history** | the session's own list of edits that can be undone, with the file's real history read from it — a **history entry** names what it did (`new todo`, `set prio B`) and carries a dot, `●` (U+25CF) in effect or `○` (U+25CB) undone, never a checkbox (RFC-008) |
 | **copy** | putting the selected thing on the clipboard: a path or a heading as plain text, a **todo** as an OPS document (RFC-043). The key is `y`, vim's *yank* — the gesture is borrowed, the word is not: the bar says `y copy` and the header says `copied` (RFC-042) |
 | **paste** | a string arriving from the clipboard. Text in a field; an OPS document anywhere todos live, written out as todo lines — the file never receives JSON |
 | **tidy** | `F`: the one action that reorders a file — each **chapter**'s todos as one **cluster** sorted by priority and then by title, the finished ones moved to `## Done ✅`, and the blank lines rebuilt by rule. Only for a **todo document**, and it asks before it drops the file's **history** (RFC-045, RFC-046) |
