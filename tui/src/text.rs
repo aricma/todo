@@ -17,7 +17,6 @@ pub const VERSION: &str = concat!("v", env!("CARGO_PKG_VERSION"));
 
 pub const FILES: &str = "files";
 pub const INDEX: &str = "index";
-pub const HISTORY: &str = "history";
 pub const TODOS: &str = "todos";
 
 /// A panel with nothing in it *yet*: the tree is being read, and saying so is the
@@ -29,49 +28,10 @@ pub const READING: &str = "[info] reading";
 /// still growing says so beside itself rather than in a row of it.
 pub const READING_FILES: &str = "[info] reading files";
 
-/// A panel's title: `[n] files`, the number being the key that jumps to it.
-///
-/// Fixed numbers, not reading order: the layout changes between a folder session and
-/// a single-file one, and a number that moved with the layout would be a different key
-/// in each (RFC-001).
-pub fn titled(number: u8, name: &str) -> String {
-    format!("[{number}] {name}")
-}
-pub const COLLECTION: &str = "collection";
-pub const FILE_VIEW: &str = "file view";
-pub const GENERAL: &str = "general";
-/// The keys a field takes: a modal rather than a panel, but it is still a place the
-/// keyboard can be, and the page has to say what works there.
-pub const TYPING: &str = "typing";
-/// Under the collection's own key: the rest are the todo panel's rows, save two. Two
-/// lines, because one row of forty cells is wider than a column of keys.
-pub const COLLECTION_KEYS_NOTE: [&str; 2] = ["the todo keys above,", "but no n and no K / J"];
-
-// --- what a history entry calls what it did ---------------------------------
-//
-// One shape for all of them — a verb and its object, in the same three or four
-// words — because a column of entries is read down, not across, and "add" beside
-// "priority B" makes the eye do the work. `set prio B` not `priority B`: the letter
-// is a value, and what happened to it is `set`.
-
-// `new todo` and `delete todo` are the popups' titles too: one word for one thing
-pub const EDIT_TODO: &str = "edit todo";
-pub const MOVE_TODO: &str = "move todo";
-pub const CHECK_TODO: &str = "check todo";
-pub const UNCHECK_TODO: &str = "uncheck todo";
-pub const CLEAR_PRIO: &str = "clear prio";
-
 /// The one action that reorders a person's file, and what it says afterwards.
 pub const TIDY_NOTHING: &str = "nothing to tidy";
 pub fn tidied() -> String {
-    // the history is dropped with it: the writes it held were anchored to lines that
-    // have moved (RFC-045)
-    "tidied, history cleared".to_owned()
-}
-
-/// The priority a todo was given: `set prio B`.
-pub fn set_prio(letter: char) -> String {
-    format!("set prio {letter}")
+    "tidied".to_owned()
 }
 
 // --- the one switch that says which way it goes -----------------------------
@@ -82,11 +42,6 @@ pub fn set_prio(letter: char) -> String {
 
 pub const HIDE_MD: &str = "hide *.md";
 pub const UNHIDE_MD: &str = "unhide *.md";
-/// The history panel's `h`: a write's label clipped to one row, or wrapped. The bar
-/// names the action, so `hide` is what pressing it would do while the labels are
-/// wrapped, and `unhide` while they are one line.
-pub const HIDE: &str = "hide";
-pub const UNHIDE: &str = "unhide";
 
 // --- popup titles -----------------------------------------------------------
 
@@ -113,11 +68,10 @@ pub const DELETE_TODO: &str = "delete todo";
 pub const DELETE_FILE: &str = "delete file";
 pub const TIDY_FILE: &str = "tidy";
 /// What the tidy is, in the words the question uses: the reassurance first, then the
-/// one thing it takes away, then the ask (RFC-046).
+/// one thing it costs, then the ask (RFC-046).
 pub const TIDY_WHAT: &str =
     "Tidying is not destructive: every todo stays, and only the order and the blank lines are rebuilt.";
-pub const TIDY_LOSE: &str =
-    "The history of this file is dropped, though, because its entries point at lines that move.";
+pub const TIDY_LOSE: &str = "The whole file is rewritten in place, though, and there is no undo.";
 pub const TIDY_ASK: &str = "Confirm to proceed.";
 
 // --- controls, right-aligned in a popup's bottom border ---------------------
@@ -167,11 +121,6 @@ pub fn search_keys(can_jump: bool) -> String {
 /// collection is a view of files, not a file.
 pub fn collection_heading(kind: &str, name: &str) -> String {
     format!("# {kind} {name} todo collection")
-}
-
-/// What the history panel is showing while a collection is open.
-pub fn history_of(path: &str) -> String {
-    format!("{} · {path}", titled(3, HISTORY))
 }
 
 /// A conflict, resolved by taking the file's version.
@@ -225,13 +174,6 @@ pub const PASTE_NOT_HERE: &str = "a pasted todo goes into a file's todos";
 /// A search with no result is not an error, so it is not coloured like one.
 pub const NO_MATCH: &str = "no todo matches";
 
-/// The line a write anchored to no longer reads as it left it. The write is named by the
-/// row the message hangs under, so this says only why the line will not take it back.
-pub const LINE_MOVED: &str = "that line no longer reads as the write left it";
-
-/// A write cannot be redone before the write it undoes.
-pub const BLOCKED: &str = "enable the write below it first";
-
 /// There is nothing above or below to swap with.
 pub fn nothing_to_swap(way: &str) -> String {
     format!("nothing {way} it to swap with")
@@ -250,4 +192,27 @@ pub fn keep_inside(root: &str) -> String {
 /// A file over the line limit is listed, never opened.
 pub fn too_long(shown: &str, lines: usize) -> String {
     format!("{shown}: more than {lines} lines, not opened")
+}
+
+pub const COLLECTION: &str = "collection";
+
+pub const FILE_VIEW: &str = "file view";
+
+pub const GENERAL: &str = "general";
+
+/// The keys a field takes: a modal rather than a panel, but it is still a place the
+/// keyboard can be, and the page has to say what works there.
+pub const TYPING: &str = "typing";
+
+/// Under the collection's own key: the rest are the todo panel's rows, save two. Two
+/// lines, because one row of forty cells is wider than a column of keys.
+pub const COLLECTION_KEYS_NOTE: [&str; 2] = ["the todo keys above,", "but no n and no K / J"];
+
+/// A panel's title: `[n] files`, the number being the key that jumps to it.
+///
+/// Fixed numbers, not reading order: the layout changes between a folder session and
+/// a single-file one, and a number that moved with the layout would be a different key
+/// in each (RFC-001).
+pub fn titled(number: u8, name: &str) -> String {
+    format!("[{number}] {name}")
 }

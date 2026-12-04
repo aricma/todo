@@ -10,7 +10,7 @@ use std::collections::HashMap;
 
 use aricma_todo_lib::model::Task;
 use ratatui::layout::Rect;
-use ratatui::text::{Line, Span};
+use ratatui::text::Line;
 use ratatui::widgets::Paragraph;
 use ratatui::Frame;
 
@@ -19,7 +19,6 @@ use crate::state::App;
 use crate::text;
 use crate::ui::components::frame;
 use crate::ui::components::scroll;
-use crate::ui::helpers::consts::MIN_WRAP;
 use crate::ui::helpers::lines;
 use crate::ui::helpers::rows::{self, row_count};
 
@@ -140,7 +139,6 @@ pub(super) fn heights(
     gap: &[bool],
     width: usize,
     roomy: Option<usize>,
-    under: Option<(usize, usize)>,
 ) -> Vec<usize> {
     lines
         .iter()
@@ -156,57 +154,7 @@ pub(super) fn heights(
                 .get(&index)
                 .map_or(1, |task| row_count(task, &task.body, width));
             let air = usize::from(roomy == Some(index)) * 2;
-            // the message the cursor's row carries takes as many rows as its words need
-            let message = match under {
-                Some((line, height)) if line == index => height,
-                _ => 0,
-            };
-            rows + air + message
+            rows + air
         })
         .collect()
-}
-
-/// The rows the message under the cursor's row takes: what a key had to say about *that*
-/// todo, drawn where the row is instead of under the panel (RFC-051 rule 4).
-///
-/// No number in the gutter: the row above it is the document's line, and a message is not
-/// a line of the file. The words wrap like any other row's, so a long sentence is read
-/// rather than cut, and the height the caller counts is this length.
-pub(super) fn message_rows(
-    message: &crate::state::message::Message,
-    gutter: usize,
-    width: usize,
-) -> Vec<Line<'static>> {
-    let room = width.saturating_sub(gutter).max(MIN_WRAP);
-    let style = crate::ui::helpers::consts::message_style(message.kind);
-    crate::ui::helpers::wrap::lines(&message.text, room)
-        .into_iter()
-        .enumerate()
-        .map(|(index, chunk)| {
-            // the mark is on the first row of the message and the rest line up under it
-            let mark = crate::ui::helpers::consts::message_prefix(message.kind);
-            let lead = if index == 0 {
-                mark.to_owned()
-            } else {
-                " ".repeat(mark.len())
-            };
-            Line::from(Span::styled(
-                format!("{}{lead}{chunk}", " ".repeat(gutter)),
-                style,
-            ))
-        })
-        .collect()
-}
-
-/// How many rows a message takes under its row: the same wrap the drawing does, so the
-/// scroll and the bar count what is on screen.
-pub(super) fn message_height(
-    message: &crate::state::message::Message,
-    gutter: usize,
-    width: usize,
-) -> usize {
-    let room = width.saturating_sub(gutter).max(MIN_WRAP);
-    crate::ui::helpers::wrap::lines(&message.text, room)
-        .len()
-        .max(1)
 }

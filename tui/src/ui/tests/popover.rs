@@ -372,6 +372,7 @@ fn nothing_to_tidy_is_a_note_under_the_document() {
     let (_tmp, mut app) = app(&[("TODOs.md", "# a\n\n- [ ] (A) a\n")]);
     app.pane = crate::state::action::Pane::FileView;
     press(&mut app, ratatui::crossterm::event::KeyCode::Char('F'));
+    press(&mut app, ratatui::crossterm::event::KeyCode::Char('Y'));
 
     let text = screen(&app).join("\n");
     assert!(text.contains("[note] nothing to tidy"), "{text}");
@@ -388,8 +389,6 @@ fn nothing_to_tidy_is_a_note_under_the_document() {
 fn the_tidy_question_names_the_file_the_trade_and_the_key() {
     let (_tmp, mut app) = app(&[("TODOs.md", "# a\n\n- [ ] (B) b\n- [ ] (A) a\n")]);
     app.pane = crate::state::action::Pane::FileView;
-    // a write first: with no history there is nothing to ask about
-    press(&mut app, ratatui::crossterm::event::KeyCode::Char('x'));
     press(&mut app, ratatui::crossterm::event::KeyCode::Char('F'));
 
     let lines = screen(&app);
@@ -416,10 +415,7 @@ fn the_tidy_question_names_the_file_the_trade_and_the_key() {
         flat.contains("only the order and the blank lines are rebuilt"),
         "{flat}"
     );
-    assert!(
-        flat.contains("The history of this file is dropped"),
-        "{flat}"
-    );
+    assert!(flat.contains("there is no undo"), "what it takes: {flat}");
     assert!(flat.contains("Confirm to proceed."), "{flat}");
     let status = &lines[lines.len() - 2..];
     assert!(status[1].contains("esc cancel · Y tidy"), "{status:?}");
@@ -437,6 +433,6 @@ fn the_help_page_is_titled_help_and_the_bar_offers_it() {
     );
     press(&mut app, ratatui::crossterm::event::KeyCode::Char('?'));
     let text = screen(&app).join("\n");
-    assert!(text.contains("╭ help"), "the page says what it is: {text}");
-    assert!(!text.contains("╭ keys"), "and not what it holds: {text}");
+    assert!(text.contains("help ─"), "the page says what it is: {text}");
+    assert!(!text.contains("keys ─"), "and not what it holds: {text}");
 }

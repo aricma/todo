@@ -779,7 +779,7 @@ fn collection_row_index(app: &crate::state::App) -> usize {
 /// end — and never its numbers.
 #[test]
 fn a_long_tag_or_assignee_is_cut_at_its_end_and_keeps_its_numbers() {
-    let tag = "a-very-long-tag-name-that-no-sidebar-could-ever-hold";
+    let tag = "a-very-long-tag-name-that-no-sidebar-could-hold";
     let person = "a-very-long-person-name-that-no-sidebar-could-hold";
     let (_tmp, mut app) = app(&[("TODOs.md", &format!("- [ ] pay rent #{tag} @{person}\n"))]);
     app.row_idx = 0;
@@ -831,7 +831,8 @@ fn the_tag_under_the_cursor_wraps_and_reads_in_full() {
 /// and nothing is dropped silently.
 #[test]
 fn a_name_too_tall_for_the_panel_marks_its_cut() {
-    let tag = "a-very-long-tag-name-that-no-sidebar-could-ever-hold";
+    // taller than the panel: a name that fits would wrap instead of being cut
+    let tag = "tag-".repeat(40);
     let (_tmp, mut app) = app(&[("TODOs.md", &format!("- [ ] pay rent #{tag}\n"))]);
     app.row_idx = collection_row_index(&app);
 

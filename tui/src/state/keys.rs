@@ -1,10 +1,8 @@
 //! Keys to state: the whole key map in one place.
 
 use aricma_todo_lib::error::Error;
-use aricma_todo_lib::model::{Blocker, Inverse, Prio, Task};
+use aricma_todo_lib::model::{Blocker, Inverse, Prio};
 
-use super::label::label;
-use super::retrace::retrace;
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 
 use super::action::{Action, Pane};
@@ -15,7 +13,6 @@ use super::prompt::{Mode, Prompt};
 use super::row::Row;
 use crate::helpers::shift;
 use crate::state::catalogue::Event;
-use crate::text;
 
 /// What the line being typed will become when it is committed.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -337,8 +334,7 @@ impl App {
         // the new heading is the last one, so the cursor lands on what was just
         // written
         self.outline_idx = self.headings().len().saturating_sub(1);
-        let subject = text.trim_start_matches('#').trim();
-        Some(self.record(format!("heading · {subject}"), inverse))
+        Some(self.record(&inverse))
     }
 
     /// A save hit a file that changed under it, and the two versions cannot both
@@ -388,7 +384,7 @@ impl App {
                 let task = self.current_task()?;
                 let inverse = self.doc.delete(task.line)?;
                 self.clamp_task();
-                Some(self.record(label(text::DELETE_TODO, &task), inverse))
+                Some(self.record(&inverse))
             }
             Confirm::File => {
                 let path = self.current().path.clone();
@@ -452,10 +448,6 @@ impl App {
             // where the cursor is on todos: the files panel and the help page have their
             // own units, and a key that moves something else is worse than no key
             KeyCode::Char(brace @ ('{' | '}')) if self.pane.todos() => self.block(brace == '}'),
-            // `x` checks a todo; a history entry is a write, not a todo, so the undo is
-            // `space` alone — there is no checkbox for `x` to be the twin of
-            KeyCode::Char('x') if self.pane == Pane::History => None,
-            KeyCode::Char(' ') if self.pane == Pane::History => self.toggle(),
             KeyCode::Char('x' | ' ') => self.toggle(),
             // the plain fallback: a terminal that eats the arrow's modifier still
             // sends a letter, and `K`/`J` sit beside the cursor keys
@@ -476,7 +468,7 @@ impl App {
                 Pane::FileView => self.ask_add(),
                 Pane::Outline => self.ask_heading(),
                 // a collection is a view of files: a new todo has no file to go in
-                Pane::CollectionView | Pane::History => None,
+                Pane::CollectionView => None,
             },
             // `f` finds: a plain letter, because the terminals that matter keep
             // `cmd+f` for their own search and a key nobody can press is not a key
@@ -505,12 +497,6 @@ impl App {
             // changes what the *scan* found, and the collection panel is reading
             // todos rather than looking for files. A previewed collection is
             // gathered again, or it would keep showing todos from a hidden file
-            // `h` in the history is the same idea one panel over: show less of a row.
-            // A wrapped write name is readable and pushes the trail off the panel
-            KeyCode::Char('h') if self.pane == Pane::History => {
-                self.history_one_line = !self.history_one_line;
-                None
-            }
             KeyCode::Char('h') if self.pane == Pane::Files => {
                 self.show_all = !self.show_all;
                 let focus = self.current().path.clone();
@@ -567,7 +553,6 @@ impl App {
         let pane = match digit {
             '1' => Pane::Files,
             '2' => Pane::Outline,
-            '3' => Pane::History,
             // `0` is the right-hand column: a collection while one is open, the
             // file view otherwise
             _ if self.viewing().is_some() => Pane::CollectionView,
@@ -593,9 +578,6 @@ impl App {
             }
             Pane::FileView | Pane::CollectionView => {
                 self.todo(delta);
-            }
-            Pane::History => {
-                self.history_idx = shift(self.history_idx, delta, self.file_history().len());
             }
         }
         None
@@ -761,10 +743,6 @@ impl App {
                 }
                 self.sync_outline();
             }
-            Pane::History => {
-                let count = self.file_history().len();
-                self.history_idx = if last { count.saturating_sub(1) } else { 0 };
-            }
         }
         None
     }
@@ -784,69 +762,18 @@ impl App {
             return None;
         }
         match self.pane {
-            Pane::History => self.toggle_entry(),
             Pane::FileView | Pane::CollectionView => {
                 let task = self.current_task()?;
                 let inverse = self.doc.check(task.line)?;
-                let after = self.task_at(task.line)?;
-                let action = if after.done {
-                    text::CHECK_TODO
-                } else {
-                    text::UNCHECK_TODO
-                };
-                Some(self.record(label(action, &after), inverse))
+                Some(self.record(&inverse))
             }
             Pane::Files | Pane::Outline => None,
         }
     }
 
-    /// Uncheck a history entry to undo its write; check it again to redo it.
-    fn toggle_entry(&mut self) -> Option<Action> {
-        let global = *self.file_history().get(self.history_idx)?;
-        let entry = self.history.get(global)?.clone();
-        if entry.applied {
-            // undoing a write takes the writes that hang on it — and only those:
-            // a write that changed something else on the line stays applied
-            let mut step = self.dependents(global);
-            step.push(global);
-            if !self.undo(&step) {
-                return None;
-            }
-            self.follow(&entry.forward);
-            return Some(self.save_action());
-        }
-        // and a write can only go back on top of the one it undoes; the row says
-        // so by itself while it is selected
-        if self
-            .dependency(global)
-            .is_some_and(|under| !self.history[under].applied)
-        {
-            return None;
-        }
-        let mut doc = self.doc.clone();
-        let Ok(applied) = retrace(&mut doc, &entry.forward, false) else {
-            let id = self.history.get(global).map_or(0, |entry| entry.id);
-            self.warn_on(id, &Event::NotRedone);
-            return None;
-        };
-        self.doc = doc;
-        // a redo applies the write itself — only an undo applies its flip
-        self.history[global].forward = applied.clone();
-        self.history[global].applied = true;
-        self.refresh_stats();
-        self.follow(&applied);
-        Some(self.save_action())
-    }
-
-    /// `F`: tidy the file, asking first when the answer costs the history it holds.
-    ///
-    /// The tidy itself deletes nothing, so the only thing to decide is the trail: a
-    /// file with no writes to lose is tidied at once, and one with a history gets the
-    /// question (RFC-046).
+    /// `F`: tidy the file, always after asking: one key rewrites the whole document and
+    /// there is no undo (RFC-046, RFC-057).
     fn ask_tidy(&mut self) -> Option<Action> {
-        if self.file_history().is_empty() {
-            return self.tidy();
-        }
         self.mode = Mode::Confirming(Confirm::Tidy);
         None
     }
@@ -896,7 +823,6 @@ impl App {
                 let heading = self.headings().get(self.outline_idx)?.text.clone();
                 (heading.clone(), heading)
             }
-            Pane::History => return None,
         };
         self.notify(&Event::Copied(what.clone()));
         Some(Action::Copy { text })
@@ -939,15 +865,9 @@ impl App {
             self.notify(&Event::NoTodosInOps);
             return None;
         };
-        // one entry per line: the history is per line, and undo peels the paste from
-        // the bottom up, which is how a paste into a file someone cares about is safe
         for line in &written {
             let text = self.doc.lines().get(*line)?.clone();
-            let task = self.task_at(*line)?;
-            self.record(
-                label(text::NEW_TODO, &task),
-                Inverse::Insert { line: *line, text },
-            );
+            self.record(&Inverse::Insert { line: *line, text });
         }
         self.task_idx = self
             .tasks()
@@ -980,32 +900,6 @@ impl App {
         }
     }
 
-    /// Put these writes back, newest first, on a copy of the document: a write
-    /// whose line moved stops the whole step, so nothing ends up half undone.
-    fn undo(&mut self, step: &[usize]) -> bool {
-        let mut doc = self.doc.clone();
-        let mut done = Vec::new();
-        for index in step {
-            if !self.history[*index].applied {
-                continue;
-            }
-            let forward = self.history[*index].forward.clone();
-            let Ok(inverse) = retrace(&mut doc, &forward, true) else {
-                let id = self.history.get(*index).map_or(0, |entry| entry.id);
-                self.warn_on(id, &Event::NotRedone);
-                return false;
-            };
-            done.push((*index, inverse));
-        }
-        self.doc = doc;
-        for (index, inverse) in done {
-            self.history[index].forward = inverse.flip();
-            self.history[index].applied = false;
-        }
-        self.refresh_stats();
-        true
-    }
-
     /// `d`: delete the selected todo, the selected file, or forget the selected
     /// history entry.
     ///
@@ -1015,7 +909,6 @@ impl App {
     /// left to ask about and nothing to record.
     fn ask_delete(&mut self) -> Option<Action> {
         match self.pane {
-            Pane::History => self.forget_entry(),
             Pane::FileView | Pane::CollectionView => {
                 if self.current_task().is_some() {
                     self.mode = Mode::Confirming(Confirm::Todo);
@@ -1038,32 +931,6 @@ impl App {
         self.selected_file()?;
         self.mode = Mode::Confirming(Confirm::File);
         None
-    }
-
-    /// Undo a history entry's write and drop the entry. A refused revert leaves
-    /// both alone, because an applied write is not something to forget silently.
-    fn forget_entry(&mut self) -> Option<Action> {
-        let global = *self.file_history().get(self.history_idx)?;
-        let applied = self.history.get(global)?.applied;
-        let mut wrote = false;
-        if applied {
-            // forgetting a write means undoing it, and its dependents go with it
-            let mut step = self.dependents(global);
-            step.push(global);
-            if !self.undo(&step) {
-                return None;
-            }
-            wrote = true;
-        }
-        self.history.remove(global);
-        self.history_idx = self
-            .history_idx
-            .min(self.file_history().len().saturating_sub(1));
-        if wrote {
-            Some(self.save_action())
-        } else {
-            None
-        }
     }
 
     /// `n` in the file panel: a folder for a new todo file, starting from the
@@ -1135,12 +1002,11 @@ impl App {
         // out, and redoing puts that same line back
         self.doc.set_body(line, body)?;
         self.add = None;
-        let done = self.task_at(line)?;
         let entry = Inverse::Insert {
             line,
             text: self.doc.lines().get(line)?.clone(),
         };
-        Some(self.record(label(text::NEW_TODO, &done), entry))
+        Some(self.record(&entry))
     }
 
     /// `opt+↑` / `opt+↓` (or `K` / `J`): swap the selected todo with the nearest one
@@ -1169,15 +1035,13 @@ impl App {
             }
         };
         self.follow(&inverse);
-        let moved = self.current_task()?;
-        Some(self.record(label(text::MOVE_TODO, &moved), inverse))
+        Some(self.record(&inverse))
     }
 
     fn edit(&mut self, body: &str) -> Option<Action> {
         let task = self.current_task()?;
         let inverse = self.doc.set_body(task.line, body)?;
-        let after = self.task_at(task.line)?;
-        Some(self.record(label(text::EDIT_TODO, &after), inverse))
+        Some(self.record(&inverse))
     }
 
     fn priority(&mut self, prio: Option<Prio>) -> Option<Action> {
@@ -1188,16 +1052,6 @@ impl App {
             other => other,
         };
         let inverse = self.doc.set_prio(task.line, prio)?;
-        let after = self.task_at(task.line)?;
-        let action = match prio {
-            Some(prio) => text::set_prio(prio.letter()),
-            None => text::CLEAR_PRIO.to_owned(),
-        };
-        Some(self.record(label(&action, &after), inverse))
-    }
-
-    /// One task by its line, read back after an edit.
-    fn task_at(&self, line: usize) -> Option<Task> {
-        self.tasks().into_iter().find(|task| task.line == line)
+        Some(self.record(&inverse))
     }
 }

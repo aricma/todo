@@ -7,7 +7,6 @@ mod support;
 mod collection;
 mod files;
 mod frame;
-mod history;
 mod index;
 mod loading;
 mod messages;

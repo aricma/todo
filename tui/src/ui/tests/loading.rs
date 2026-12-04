@@ -22,8 +22,6 @@ fn a_screen_with_nothing_read_yet_says_it_is_reading() {
     // a panel with nothing to show is not on screen at all: no list of files, no index
     assert!(!text.contains("[1] files"), "{text}");
     assert!(!text.contains("[2] index"), "{text}");
-    // and the history is this session's writes, which are already known
-    assert!(text.contains("[3] history"), "{text}");
     insta::assert_snapshot!(masked(&app, &text));
 }
 

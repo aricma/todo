@@ -4,7 +4,9 @@
 use ratatui::style::Modifier;
 
 use super::support::masked;
-use crate::testing::{app, press, screen, screen_at, single, terminal, HEIGHT, WIDTH};
+use crate::testing::{
+    app, press, screen, screen_at, single, single_named, terminal, HEIGHT, WIDTH,
+};
 use crate::ui::helpers::consts;
 
 #[test]
@@ -138,7 +140,7 @@ fn the_whole_screen_at_80x24() {
     app.press(ratatui::crossterm::event::KeyCode::Char('x'));
     // one check, then undo it from the history: the screen shows a hollow dot and a
     // band on the row the cursor is on
-    app.pane = crate::state::action::Pane::History;
+    app.pane = crate::state::action::Pane::Outline;
     app.press(ratatui::crossterm::event::KeyCode::Char(' '));
     insta::assert_snapshot!(masked(&app, &screen(&app).join("\n")));
 }
@@ -176,5 +178,31 @@ fn the_two_columns_touch() {
     assert!(
         !lines.iter().any(|line| line.contains("╮  ╭")),
         "and nothing stands between them: {text}"
+    );
+}
+
+/// A session with nothing for the left column gives the document the whole width: a code
+/// file has no headings to index and one file has nothing to choose between, so a reserved
+/// column would be a column of the screen given to nothing (RFC-001 rule 0).
+#[test]
+fn a_session_with_no_sidebar_gives_the_document_the_whole_width() {
+    let (_tmp, app) = single_named("retry.rs", "fn main() {\n    // TODO: wire it up\n}\n");
+    assert!(app.sections().is_empty(), "no files panel, no index");
+
+    let lines = screen_at(&app, 96, 14);
+    // the view's frame starts in the first column and ends in the last
+    let frame = lines
+        .iter()
+        .skip(1)
+        .find(|line| line.contains("[0]"))
+        .unwrap_or_else(|| panic!("the view is on screen: {}", lines.join("\n")));
+    assert!(
+        frame.starts_with('╭'),
+        "the frame begins at the left edge: {frame:?}"
+    );
+    assert_eq!(
+        unicode_width::UnicodeWidthStr::width(frame.trim_end()),
+        96,
+        "and runs to the right one: {frame:?}"
     );
 }

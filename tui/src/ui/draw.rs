@@ -11,11 +11,8 @@ use crate::helpers::{shorten, shown_path, truncate};
 use crate::state::{App, Pane};
 use crate::text;
 use crate::ui::components::{popover, status};
-use crate::ui::helpers::consts::{
-    FILES_WEIGHT, HEADER_ROWS, SIDEBAR_PERCENT, SIDE_WEIGHT, STATUS_ROWS, TODOS_WEIGHT,
-    VIEW_PERCENT,
-};
-use crate::ui::panels::{collection, files, history, index, todos};
+use crate::ui::helpers::consts::{HEADER_ROWS, SIDEBAR_PERCENT, STATUS_ROWS, VIEW_PERCENT};
+use crate::ui::panels::{collection, files, index, todos};
 use unicode_width::UnicodeWidthStr;
 
 /// The whole screen: what this is and where it is, the sections, one status line.
@@ -32,15 +29,21 @@ pub fn draw(frame: &mut Frame, app: &App) {
     // The columns touch, the way the stacked sections do: a frame is already a
     // border, and a column of air between two of them is a column given to nothing —
     // it is the text's, and the two frames still say where one ends (RFC-047).
-    let [sidebar, view] = Layout::horizontal([
-        Constraint::Percentage(SIDEBAR_PERCENT),
-        Constraint::Percentage(VIEW_PERCENT),
-    ])
-    .areas(panes);
+    // A session with nothing for the left column gives the whole window to the document:
+    // a code file has no headings to index, and one file has nothing to choose between,
+    // so there is no column to spend on a frame that would hold nothing.
+    let (sidebar, view) = if app.sections().is_empty() {
+        (Rect { width: 0, ..panes }, panes)
+    } else {
+        let [sidebar, view] = Layout::horizontal([
+            Constraint::Percentage(SIDEBAR_PERCENT),
+            Constraint::Percentage(VIEW_PERCENT),
+        ])
+        .areas(panes);
+        (sidebar, view)
+    };
     // The same window either way: the sections down the left column, one panel on the
-    // right. A single-file session only loses the files panel — there is one file, so
-    // there is nothing to choose between — and the right-hand panel is the same file
-    // view it would be in a folder session, prose and context included.
+    // right, and the right-hand panel is the same file view it would be with a sidebar.
     stack(frame, app, sidebar, &app.sections());
     if app.viewing().is_some() {
         collection::draw(frame, app, view, app.pane == Pane::CollectionView);
@@ -98,27 +101,15 @@ fn header_line(frame: &mut Frame, app: &App, area: Rect) {
     }
 }
 
-/// How much room a section asks for, in arbitrary units that are normalised
-/// over whichever sections are actually on screen.
-fn weight(pane: Pane) -> u32 {
-    match pane {
-        Pane::Files => FILES_WEIGHT,
-        // the collection is the whole right-hand side, like the file view
-        Pane::FileView | Pane::CollectionView => TODOS_WEIGHT,
-        Pane::Outline | Pane::History => SIDE_WEIGHT,
-    }
-}
-
 /// Lay the given sections out down an area, one frame each.
 fn stack(frame: &mut Frame, app: &App, area: Rect, panes: &[Pane]) {
     if panes.is_empty() {
         return;
     }
-    let total: u32 = panes.iter().map(|pane| weight(*pane)).sum();
-    let constraints: Vec<Constraint> = panes
-        .iter()
-        .map(|pane| Constraint::Ratio(weight(*pane), total))
-        .collect();
+    // the sections share the column equally, and one section is the whole column: the
+    // right-hand panel is the view's, not a section's
+    let count = u32::try_from(panes.len()).unwrap_or(1).max(1);
+    let constraints: Vec<Constraint> = panes.iter().map(|_| Constraint::Ratio(1, count)).collect();
     let areas = Layout::vertical(constraints).split(area);
     for (pane, area) in panes.iter().zip(areas.iter()) {
         let focused = app.pane == *pane;
@@ -126,7 +117,6 @@ fn stack(frame: &mut Frame, app: &App, area: Rect, panes: &[Pane]) {
             Pane::Files => files::draw(frame, app, *area, focused),
             Pane::Outline => index::draw(frame, app, *area, focused),
             Pane::FileView | Pane::CollectionView => {}
-            Pane::History => history::draw(frame, app, *area, focused),
         }
     }
 }

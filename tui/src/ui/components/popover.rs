@@ -308,12 +308,7 @@ fn help_columns(app: &App) -> [Vec<Line<'static>>; 3] {
             group(text::TYPING, &additions(&[Where::TYPING])),
         ]
         .concat(),
-        [
-            column(Pane::Files),
-            column(Pane::Outline),
-            column(Pane::History),
-        ]
-        .concat(),
+        [column(Pane::Files), column(Pane::Outline)].concat(),
         [column(Pane::FileView), collection].concat(),
     ];
     for column in &mut columns {
@@ -330,7 +325,6 @@ fn bindings(pane: Pane) -> Vec<&'static hints::Binding> {
         Pane::Outline => vec![Where::OUTLINE],
         Pane::FileView => vec![Where::TODO],
         Pane::CollectionView => vec![Where::COLLECTION],
-        Pane::History => vec![Where::HISTORY],
     };
     additions(&panes)
 }

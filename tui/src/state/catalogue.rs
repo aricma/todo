@@ -44,8 +44,6 @@ pub enum Event {
     KeptMine,
     /// A write that cannot be toggled because the file changed under it: the row's own
     /// reason, in the history.
-    NotRedone,
-
     // -- info: what the program is doing, with nothing to do about it
     SearchMiss,
 
@@ -85,7 +83,6 @@ impl Event {
             Self::Tidied => Message::success(text::tidied()),
             Self::TookTheirs => Message::info(text::took_theirs()),
             Self::KeptMine => Message::info(text::kept_mine()),
-            Self::NotRedone => Message::warn(text::LINE_MOVED),
             Self::SearchMiss => Message::info(text::NO_MATCH),
             Self::NeedsATitle => Message::warn(text::NEEDS_A_TITLE),
             Self::NeedsAHeading => Message::warn(text::NEEDS_A_HEADING),

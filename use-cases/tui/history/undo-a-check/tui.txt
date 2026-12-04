@@ -1,9 +1,0 @@
-wait: pay rent
-key: right
-key: x
-key: left
-key: tab
-key: tab
-wait: ● check todo · pay rent
-key: space
-wait: [ ] (A) pay rent

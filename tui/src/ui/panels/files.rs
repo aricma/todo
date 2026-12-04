@@ -180,7 +180,7 @@ fn file_rows(
 ) -> Vec<Line<'static>> {
     let file = &app.files[index];
     let shown = app.display(&file.path);
-    let mut pieces = tail_spans(app, file, selected);
+    let mut pieces = tail_spans(file, selected);
     let mut rows: Vec<Vec<Span<'static>>>;
     if selected {
         // the row under the cursor is the one being read: its path wraps at its own
@@ -216,7 +216,7 @@ fn file_rows(
             *last = truncate(&format!("{last}…"), width);
         }
         rows = chunks.iter().map(|chunk| path_spans(chunk)).collect();
-        let mut pieces = tail_spans(app, file, selected).into_iter();
+        let mut pieces = tail_spans(file, selected).into_iter();
         // the numbers are the row's point, so they get a row of their own when the path
         // has filled its last one; the writing rides along after them and is dropped if
         // there is no room left for it
@@ -328,11 +328,7 @@ fn path_rows(path: &str, width: usize) -> Vec<String> {
 /// Everything a file row says that is not its path. The two counts are names — a tag and a
 /// person — so they are drawn by the function that draws every other name, with the row's
 /// own highlight in mind.
-fn tail_spans(
-    app: &App,
-    file: &aricma_todo_lib::discover::Entry,
-    selected: bool,
-) -> Vec<Span<'static>> {
+fn tail_spans(file: &aricma_todo_lib::discover::Entry, selected: bool) -> Vec<Span<'static>> {
     // a file over the line limit is listed, marked, and never opened
     let numbers = if file.too_long {
         "  too long".to_owned()
@@ -357,17 +353,6 @@ fn tail_spans(
             format!("  @{}", file.stats.assignees),
             ASSIGNEE,
             selected,
-        ));
-    }
-    // how many writes this session holds for the file: they are still undoable,
-    // and the history panel is per file, so the list says which files have one
-    let written = app.history_count(&file.path);
-    if written > 0 {
-        // orange, like the other warnings: it is the one thing on the row that is
-        // worth a second look
-        spans.push(Span::styled(
-            format!("  h{written}"),
-            Style::default().fg(WARNING),
         ));
     }
     spans

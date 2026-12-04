@@ -27,12 +27,7 @@ pub(super) fn rows(
     let at: Vec<usize> = tasks.keys().copied().collect();
     let (keep, gap) = fold::visible(lines.len(), &at);
     let roomy = app.roomy.then_some(selected).flatten();
-    let under = app
-        .row_message_at(selected.unwrap_or_default())
-        .and_then(|message| {
-            selected.map(|line| (line, super::message_height(message, gutter, width)))
-        });
-    let heights = heights(lines, tasks, &keep, &gap, width, roomy, under);
+    let heights = heights(lines, tasks, &keep, &gap, width, roomy);
     let offset = offset_for(&heights, selected, height);
 
     let mut rows = Vec::new();
@@ -73,16 +68,6 @@ pub(super) fn rows(
         }
         if numbered {
             number(&mut rows[first..], index, gutter);
-        }
-        if under.is_some_and(|(line, _)| line == index) {
-            if let Some(message) = app.row_message_at(index) {
-                for row in super::message_rows(message, gutter, width) {
-                    if rows.len() >= height {
-                        break;
-                    }
-                    rows.push(row);
-                }
-            }
         }
     }
     // rows from the top: `offset.0` alone is a line number (RFC-028 rule 6)

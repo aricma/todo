@@ -20,10 +20,6 @@ pub const STATUS_ROWS: u16 = 2;
 /// the view reads fine in the rest.
 pub const SIDEBAR_PERCENT: u16 = 38;
 pub const VIEW_PERCENT: u16 = 62;
-/// What a section asks for, in units normalised over the sections on screen.
-pub const FILES_WEIGHT: u32 = 34;
-pub const TODOS_WEIGHT: u32 = 45;
-pub const SIDE_WEIGHT: u32 = 33;
 /// The selection moves through the top third of a panel before the rest scrolls.
 pub const SCROLL_MARGIN_NUM: usize = 3;
 pub const SCROLL_MARGIN_DEN: usize = 10;

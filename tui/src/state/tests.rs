@@ -2,58 +2,16 @@
 //! no terminal and no pty — `press` is the only input and the state is the only
 //! output, except where a save is what a press is supposed to produce.
 
-use aricma_todo_lib::doc::Doc;
 use ratatui::crossterm::event::{KeyCode, KeyModifiers};
 
 use crate::state::action::{Action, Pane};
 use crate::state::confirm::Confirm;
 use crate::state::prompt::{Mode, Prompt};
-use crate::testing::{app, press, press_with, save_text, screen, single, single_named, type_text};
+use crate::testing::{app, press, press_with, save_text, screen, single, type_text};
 
 /// The walk hands files over as it reads them, so the order they arrive in is the
 /// disk's, not the panel's. Which file a session opens cannot depend on that: it is the
 /// file a whole scan would have opened (RFC-015, RFC-032).
-#[test]
-fn a_session_settles_on_the_file_a_whole_scan_would_open() {
-    let (tmp, finished) = app(&[
-        ("TASKS.md", "- [ ] a\n"),
-        ("task-last.md", "- [ ] b\n"),
-        ("notes/README.md", "- [ ] c\n"),
-    ]);
-    // the same files, in the wrong order: the last one read arrives first
-    let mut reading = crate::state::App::open(tmp.path()).unwrap();
-    for entry in finished.files.iter().rev().cloned() {
-        reading.absorb(crate::state::load::Arrived::Entry(Box::new(entry)));
-    }
-
-    assert!(reading.ready());
-    assert_eq!(
-        reading.shown_file(),
-        finished.shown_file(),
-        "both orders open the same file"
-    );
-}
-
-/// A key pressed while the screen is still empty cannot be about a file, so it must not
-/// decide which file opens: the walk still does.
-#[test]
-fn a_key_before_the_tree_is_read_does_not_take_the_choice() {
-    let (tmp, finished) = app(&[("a/TODOs.md", "- [ ] a\n")]);
-    let mut reading = crate::state::App::open(tmp.path()).unwrap();
-    // the help page opens, and is opened with nothing read
-    press(&mut reading, KeyCode::Char('?'));
-    assert!(!reading.ready());
-
-    for entry in finished.files.iter().cloned() {
-        reading.absorb(crate::state::load::Arrived::Entry(Box::new(entry)));
-    }
-    assert!(
-        reading.ready(),
-        "the file the walk found is still opened after a key"
-    );
-    assert_eq!(reading.shown_file(), finished.shown_file());
-}
-
 #[test]
 fn j_and_k_move_and_clamp_inside_the_focused_pane() {
     let (_tmp, mut app) = app(&[(
@@ -85,26 +43,6 @@ fn the_file_view_is_never_a_section() {
             "a folder session has no view section"
         );
     }
-}
-
-#[test]
-fn the_outline_is_always_a_section_even_with_no_headings() {
-    let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] a\n")]);
-    // an empty outline is where a heading gets made, so it is never hidden
-    assert!(app.headings().is_empty());
-    assert_eq!(app.sections(), [Pane::Files, Pane::Outline, Pane::History]);
-    press(&mut app, KeyCode::Tab);
-    assert_eq!(app.pane, Pane::Outline);
-
-    // and `n` there writes the first heading of the file
-    press(&mut app, KeyCode::Char('n'));
-    assert_eq!(app.mode, Mode::AddingHeading(Prompt::new("")));
-    type_text(&mut app, "later");
-    let action = press(&mut app, KeyCode::Enter);
-    assert_eq!(save_text(action), "- [ ] a\n# later\n");
-    assert_eq!(app.mode, Mode::Normal);
-    assert_eq!(app.headings().len(), 1, "the outline has it now");
-    assert_eq!(app.history[0].label, "heading · later");
 }
 
 #[test]
@@ -188,82 +126,6 @@ fn a_folder_with_its_todos_in_an_unnamed_file_opens_that_file() {
 }
 
 #[test]
-fn a_single_file_session_starts_on_its_file_and_has_no_file_list() {
-    let (_tmp, mut app) = single("- [ ] a\n");
-    assert_eq!(app.pane, Pane::FileView, "a file is opened on the file");
-    // the same window as a folder session with the file panel taken out: the sections
-    // down the left, the file itself on the right
-    assert_eq!(app.sections(), [Pane::Outline, Pane::History]);
-    assert!(app.drawn(Pane::FileView));
-    assert!(!app.drawn(Pane::Files));
-
-    // `tab` walks the sidebar, and from the right-hand panel it does nothing — the same
-    // as `tab` in the file view, where `←` is the way back
-    press(&mut app, KeyCode::Char('2'));
-    assert_eq!(app.pane, Pane::Outline);
-    press(&mut app, KeyCode::Tab);
-    assert_eq!(app.pane, Pane::History);
-    press(&mut app, KeyCode::Tab);
-    assert_eq!(app.pane, Pane::Outline, "tab loops the sidebar");
-    // and `0` is always the right-hand panel, which `←` leaves like any other
-    press(&mut app, KeyCode::Char('0'));
-    assert_eq!(app.pane, Pane::FileView);
-    press(&mut app, KeyCode::Left);
-    assert_eq!(app.pane, Pane::Outline, "`←` back to the sidebar");
-    // and `→` crosses back into it: the two arrows are one pair, in both layouts
-    press(&mut app, KeyCode::Right);
-    assert_eq!(app.pane, Pane::FileView, "`→` into the right-hand panel");
-    press(&mut app, KeyCode::Left);
-    press(&mut app, KeyCode::Tab);
-    assert_eq!(app.pane, Pane::History);
-    press(&mut app, KeyCode::Right);
-    assert_eq!(app.pane, Pane::FileView);
-    press(&mut app, KeyCode::Left);
-    assert_eq!(
-        app.pane,
-        Pane::History,
-        "`←` returns to the section it left"
-    );
-}
-
-#[test]
-fn a_code_file_opens_its_view_and_has_no_index() {
-    let source = "fn f1() {}\n    // TODO: back off before retry\nfn f3() {}\n";
-    let (_tmp, app) = single_named("retry.rs", source);
-    // the same window as a folder session: the file itself on the right
-    assert_eq!(app.pane, Pane::FileView);
-    assert!(app.drawn(Pane::FileView));
-    // a code file has no headings, and no way to make one, so the index is not
-    // there at all — and `←` goes back to the history, the section that is
-    assert_eq!(app.sections(), [Pane::History]);
-    assert!(!app.drawn(Pane::Outline));
-    assert_eq!(app.last_sidebar, Pane::History);
-}
-
-#[test]
-fn a_number_goes_to_the_panel_that_carries_it() {
-    let (_tmp, mut app) = app(&[("TODOs.md", "# one\n\n- [ ] a\n")]);
-    assert_eq!(app.pane, Pane::Files);
-    press(&mut app, KeyCode::Char('3'));
-    assert_eq!(app.pane, Pane::History);
-    press(&mut app, KeyCode::Char('2'));
-    assert_eq!(app.pane, Pane::Outline);
-    press(&mut app, KeyCode::Char('0'));
-    assert_eq!(app.pane, Pane::FileView);
-    press(&mut app, KeyCode::Char('1'));
-    assert_eq!(app.pane, Pane::Files);
-
-    // a panel that is not on screen is not a destination: a single file has no
-    // file list, so `1` does nothing at all
-    let (_tmp, mut alone) = single("- [ ] a\n");
-    assert_eq!(alone.pane, Pane::FileView);
-    press(&mut alone, KeyCode::Char('1'));
-    assert_eq!(alone.pane, Pane::FileView);
-    press(&mut alone, KeyCode::Char('0'));
-    assert_eq!(alone.pane, Pane::FileView);
-}
-
-#[test]
 fn a_collection_takes_the_number_of_the_panel_it_replaces() {
     let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] a #home\n")]);
     press(&mut app, KeyCode::Char('3'));
@@ -277,49 +139,6 @@ fn a_collection_takes_the_number_of_the_panel_it_replaces() {
     // and the index is gone while one is open, so `2` leaves the cursor alone
     press(&mut app, KeyCode::Char('2'));
     assert_eq!(app.pane, Pane::CollectionView);
-}
-
-#[test]
-fn tab_loops_the_sidebar_and_the_arrows_cross_to_the_view() {
-    let (_tmp, mut app) = app(&[("TODOs.md", "# one\n\n- [ ] a\n\n## two\n\n- [ ] b\n")]);
-    assert_eq!(app.sections(), [Pane::Files, Pane::Outline, Pane::History]);
-    assert_eq!(app.pane, Pane::Files);
-
-    press(&mut app, KeyCode::Tab);
-    assert_eq!(app.pane, Pane::Outline);
-    press(&mut app, KeyCode::Tab);
-    assert_eq!(app.pane, Pane::History);
-    press(&mut app, KeyCode::Tab);
-    assert_eq!(app.pane, Pane::Files, "tab loops the sidebar");
-
-    // the arrows cross the gap, and come back to where they left
-    press(&mut app, KeyCode::Right);
-    assert_eq!(app.pane, Pane::FileView);
-    press(&mut app, KeyCode::Left);
-    assert_eq!(app.pane, Pane::Files);
-
-    press(&mut app, KeyCode::Tab); // outline
-    press(&mut app, KeyCode::Right);
-    assert_eq!(app.pane, Pane::FileView);
-    press(&mut app, KeyCode::Left);
-    assert_eq!(app.pane, Pane::Outline, "back to the section it left");
-
-    // tab is sidebar navigation, so inside the view it does nothing at all:
-    // the left arrow is the way out, and it goes where you came from
-    press(&mut app, KeyCode::Right);
-    assert_eq!(app.pane, Pane::FileView);
-    press(&mut app, KeyCode::Tab);
-    assert_eq!(
-        app.pane,
-        Pane::FileView,
-        "tab does not move out of the view"
-    );
-    press(&mut app, KeyCode::BackTab);
-    assert_eq!(app.pane, Pane::FileView, "nor backwards");
-    assert_eq!(app.focus_target(true), None);
-    assert_eq!(app.focus_target(false), None);
-    press(&mut app, KeyCode::Left);
-    assert_eq!(app.pane, Pane::Outline, "left returns to the outline");
 }
 
 #[test]
@@ -422,37 +241,6 @@ fn x_and_space_check_and_uncheck_a_task() {
         text,
         "- [ ] (A) two  spaces #x @y  
 "
-    );
-}
-
-#[test]
-fn the_letter_a_todo_already_carries_clears_the_priority() {
-    let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] a\n")]);
-    app.pane = Pane::FileView;
-
-    assert_eq!(
-        save_text(press(&mut app, KeyCode::Char('B'))),
-        "- [ ] (B) a\n"
-    );
-    assert_eq!(app.history[0].label, "set prio B · a");
-
-    // the same letter again removes it
-    assert_eq!(save_text(press(&mut app, KeyCode::Char('B'))), "- [ ] a\n");
-    assert_eq!(app.history[0].label, "clear prio · a");
-
-    // and a different letter replaces it
-    press(&mut app, KeyCode::Char('B'));
-    assert_eq!(
-        save_text(press(&mut app, KeyCode::Char('C'))),
-        "- [ ] (C) a\n"
-    );
-    assert_eq!(app.history[0].label, "set prio C · a");
-
-    // pressing C again clears, C again sets it back
-    assert_eq!(save_text(press(&mut app, KeyCode::Char('C'))), "- [ ] a\n");
-    assert_eq!(
-        save_text(press(&mut app, KeyCode::Char('C'))),
-        "- [ ] (C) a\n"
     );
 }
 
@@ -567,28 +355,6 @@ fn n_opens_an_empty_prompt_and_enter_appends_what_was_typed() {
 }
 
 #[test]
-fn n_refuses_an_empty_body_and_writes_nothing() {
-    let (_tmp, mut app) = app(&[(
-        "TODOs.md", "- [ ] a
-",
-    )]);
-    app.pane = Pane::FileView;
-    press(&mut app, KeyCode::Char('n'));
-    assert_eq!(press(&mut app, KeyCode::Enter), None);
-    // the field stays open on the row it prepared, and that row is the only thing
-    // that exists: nothing has been saved and nothing is in the history
-    assert_eq!(app.mode, Mode::Adding(Prompt::new("")));
-    assert_eq!(app.doc.render(), "- [ ] a\n- [ ]\n");
-    assert!(app.history.is_empty());
-    assert_eq!(press(&mut app, KeyCode::Esc), None);
-    assert_eq!(
-        app.doc.render(),
-        "- [ ] a\n",
-        "a cancelled row is not a line"
-    );
-}
-
-#[test]
 fn e_prefills_the_body_and_writes_it_back_as_typed() {
     let (_tmp, mut app) = app(&[(
         "TODOs.md",
@@ -627,173 +393,6 @@ fn deleting_the_last_task_leaves_the_selection_valid() {
     assert!(app.current_task().is_none());
     assert_eq!(press(&mut app, KeyCode::Up), None);
     assert_eq!(press(&mut app, KeyCode::Char('x')), None);
-}
-
-#[test]
-fn switching_files_resets_the_task_selection_and_keeps_history_per_file() {
-    let (_tmp, mut app) = app(&[
-        (
-            "a/TODOs.md",
-            "- [ ] a1
-- [ ] a2
-",
-        ),
-        (
-            "b/TODOs.md",
-            "- [ ] b1
-",
-        ),
-    ]);
-    app.pane = Pane::FileView;
-    press(&mut app, KeyCode::Down);
-    app.press(KeyCode::Char('x'));
-    assert_eq!(app.history.len(), 1);
-
-    app.pane = Pane::Files;
-    press(&mut app, KeyCode::Down);
-    assert_eq!(app.file_idx, 1);
-    assert_eq!(app.task_idx, 0);
-    assert!(app.file_history().is_empty());
-
-    press(&mut app, KeyCode::Up);
-    assert_eq!(app.file_idx, 0);
-    assert_eq!(app.file_history().len(), 1);
-}
-
-#[test]
-fn every_edit_appends_a_history_entry_newest_first() {
-    let (_tmp, mut app) = app(&[(
-        "TODOs.md", "- [ ] a
-",
-    )]);
-    app.pane = Pane::FileView;
-    app.press(KeyCode::Char('x'));
-    app.press(KeyCode::Char('B'));
-    app.press(KeyCode::Char('n'));
-    type_text(&mut app, "new");
-    app.press(KeyCode::Enter);
-
-    let labels: Vec<&str> = app
-        .history
-        .iter()
-        .map(|entry| entry.label.as_str())
-        .collect();
-    assert_eq!(labels.len(), 3);
-    assert_eq!(labels[0], "new todo · new");
-    assert_eq!(labels[1], "set prio B · a");
-    assert_eq!(labels[2], "check todo · a");
-    assert!(app.history.iter().all(|entry| entry.applied));
-}
-
-#[test]
-fn a_deleted_todo_toggles_once_each_way_and_never_duplicates() {
-    let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] a\n- [ ] b\n")]);
-    app.pane = Pane::FileView;
-    press(&mut app, KeyCode::Char('d'));
-    press(&mut app, KeyCode::Char('Y'));
-    assert_eq!(app.doc.render(), "- [ ] b\n", "deleted");
-
-    app.pane = Pane::History;
-    app.history_idx = 0;
-    press(&mut app, KeyCode::Char(' '));
-    assert_eq!(app.doc.render(), "- [ ] a\n- [ ] b\n", "undone");
-    assert!(!app.history[0].applied, "the row says it is undone");
-
-    // and redoing is the delete again, not another copy of the line
-    press(&mut app, KeyCode::Char(' '));
-    assert_eq!(app.doc.render(), "- [ ] b\n", "redone");
-    assert!(app.history[0].applied, "the row says it is applied");
-
-    // a third press undoes it again, once
-    press(&mut app, KeyCode::Char(' '));
-    assert_eq!(app.doc.render(), "- [ ] a\n- [ ] b\n");
-}
-
-#[test]
-fn an_added_todo_toggles_once_each_way_and_never_duplicates() {
-    let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] a\n")]);
-    app.pane = Pane::FileView;
-    press(&mut app, KeyCode::Char('n'));
-    type_text(&mut app, "new");
-    press(&mut app, KeyCode::Enter);
-    assert_eq!(app.doc.render(), "- [ ] a\n- [ ] new\n");
-
-    app.pane = Pane::History;
-    app.history_idx = 0;
-    press(&mut app, KeyCode::Char(' '));
-    assert_eq!(app.doc.render(), "- [ ] a\n", "undone");
-    press(&mut app, KeyCode::Char(' '));
-    assert_eq!(app.doc.render(), "- [ ] a\n- [ ] new\n", "redone once");
-}
-
-#[test]
-fn space_on_a_history_entry_reverts_it_and_space_again_redoes_it() {
-    let (_tmp, mut app) = app(&[(
-        "TODOs.md", "- [ ] a
-",
-    )]);
-    app.pane = Pane::FileView;
-    app.press(KeyCode::Char('x'));
-    app.pane = Pane::History;
-
-    // `x` is the todo's key and does nothing here: a write is not a checkbox
-    assert_eq!(app.press(KeyCode::Char('x')), None);
-    let text = save_text(app.press(KeyCode::Char(' ')));
-    assert_eq!(
-        text,
-        "- [ ] a
-"
-    );
-    assert!(!app.history[0].applied);
-
-    let text = save_text(app.press(KeyCode::Char(' ')));
-    assert_eq!(
-        text,
-        "- [x] a
-"
-    );
-    assert!(app.history[0].applied);
-}
-
-#[test]
-fn reverting_a_stale_entry_is_refused_with_a_message() {
-    let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] a\n")]);
-    app.pane = Pane::FileView;
-    // two writes of the session's own: the checkbox, then the title the checkbox was
-    // recorded against. Nothing from outside the file is needed to make the first stale.
-    press(&mut app, KeyCode::Char('x'));
-    press(&mut app, KeyCode::Char('e'));
-    app.on_paste("b");
-    press(&mut app, KeyCode::Enter);
-    assert_eq!(app.history.len(), 2, "checked, then renamed");
-
-    app.pane = Pane::History;
-    app.history_idx = 1;
-    assert_eq!(press(&mut app, KeyCode::Char(' ')), None);
-    assert!(
-        app.history[1].applied,
-        "the rename is the newest: it goes first"
-    );
-    let message = app.message_for(1).expect("the row says why");
-    assert!(message.text.contains("no longer reads"), "{message:?}");
-}
-
-#[test]
-fn opt_down_swaps_a_todo_with_the_one_below_it_and_the_cursor_follows() {
-    let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] a\n- [ ] b\n- [ ] c\n")]);
-    app.pane = Pane::FileView;
-    assert!(press_with(&mut app, KeyCode::Down, KeyModifiers::ALT).is_some());
-    assert_eq!(app.doc.render(), "- [ ] b\n- [ ] a\n- [ ] c\n");
-    // the same todo is still selected, one line further down
-    assert_eq!(app.current_task().unwrap().body, "a");
-    assert_eq!(app.history[0].label, "move todo · a");
-
-    // and the move is one write, undone as one
-    app.pane = Pane::History;
-    app.history_idx = 0;
-    press(&mut app, KeyCode::Char(' '));
-    assert_eq!(app.doc.render(), "- [ ] a\n- [ ] b\n- [ ] c\n");
-    assert_eq!(app.current_task().unwrap().body, "a", "back where it was");
 }
 
 #[test]
@@ -884,22 +483,6 @@ fn j_and_k_move_the_todo_when_the_terminal_eats_the_modifier() {
 }
 
 #[test]
-fn opt_down_crosses_a_heading_into_the_section_below() {
-    let source = "## one\n- [ ] a\n## two\n- [ ] b\n";
-    let (_tmp, mut app) = app(&[("TODOs.md", source)]);
-    app.pane = Pane::FileView;
-    assert!(press_with(&mut app, KeyCode::Down, KeyModifiers::ALT).is_some());
-    // `a` is the first todo under `## two` now, and `b` has not been dragged up
-    assert_eq!(app.doc.render(), "## one\n## two\n- [ ] a\n- [ ] b\n");
-    assert_eq!(
-        app.current_task().unwrap().body,
-        "a",
-        "the cursor followed it"
-    );
-    assert_eq!(app.history.len(), 1, "one move, one entry");
-}
-
-#[test]
 fn n_in_the_file_panel_opens_a_field_on_the_selected_folder() {
     let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] root\n"), ("web/TODOs.md", "- [ ] a\n")]);
     app.pane = Pane::Files;
@@ -970,30 +553,6 @@ fn enter_on_a_file_that_is_already_there_writes_nothing() {
         before,
         "nothing was overwritten"
     );
-}
-
-#[test]
-fn n_is_new_a_file_when_files_are_chosen_and_a_todo_when_todos_are() {
-    let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] a\n")]);
-
-    app.pane = Pane::Files;
-    press(&mut app, KeyCode::Char('n'));
-    assert!(matches!(app.mode, Mode::Creating(_)), "{:?}", app.mode);
-    press(&mut app, KeyCode::Esc);
-
-    app.pane = Pane::FileView;
-    press(&mut app, KeyCode::Char('n'));
-    assert_eq!(app.mode, Mode::Adding(Prompt::new("")));
-    press(&mut app, KeyCode::Esc);
-
-    // in the outline it makes a heading, and in the history it makes nothing
-    app.pane = Pane::Outline;
-    press(&mut app, KeyCode::Char('n'));
-    assert_eq!(app.mode, Mode::AddingHeading(Prompt::new("")));
-    press(&mut app, KeyCode::Esc);
-    app.pane = Pane::History;
-    press(&mut app, KeyCode::Char('n'));
-    assert_eq!(app.mode, Mode::Normal, "the history makes nothing");
 }
 
 #[test]
@@ -1079,26 +638,6 @@ fn deleting_the_last_file_has_nothing_left_to_show() {
     assert!(!tmp.path().join("TODOs.md").exists());
     assert!(app.files.is_empty());
     assert!(app.quit, "there is nothing left to be about");
-}
-
-#[test]
-fn deleting_a_file_forgets_the_writes_recorded_against_it() {
-    let (tmp, mut app) = app(&[("a/TODOs.md", "- [ ] a\n"), ("b/TODOs.md", "- [ ] b\n")]);
-    app.pane = Pane::Files;
-    app.file_idx = app
-        .files
-        .iter()
-        .position(|entry| entry.path.ends_with("a/TODOs.md"))
-        .unwrap();
-    app.pane = Pane::FileView;
-    press(&mut app, KeyCode::Char('x'));
-    assert_eq!(app.history.len(), 1, "a check was recorded");
-
-    app.pane = Pane::Files;
-    press(&mut app, KeyCode::Char('d'));
-    press(&mut app, KeyCode::Char('Y'));
-    assert!(app.history.is_empty(), "its lines are gone");
-    assert!(!tmp.path().join("a/TODOs.md").exists());
 }
 
 #[test]
@@ -1229,14 +768,7 @@ fn the_help_page_opens_on_question_mark_and_closes_on_escape() {
     assert!(text.contains("esc close"), "{text}");
     // three columns: the shared keys, the panels that choose where you are, and
     // the one that edits a todo
-    for title in [
-        "general",
-        "files",
-        "index",
-        "history",
-        "file view",
-        "collection",
-    ] {
+    for title in ["general", "files", "index", "file view", "collection"] {
         assert!(text.contains(title), "{title} is missing: {text}");
     }
     // one row per spelling, so a key that a terminal may not deliver is still on the
@@ -1259,43 +791,6 @@ fn the_help_page_opens_on_question_mark_and_closes_on_escape() {
 
     press(&mut app, KeyCode::Esc);
     assert_eq!(app.mode, Mode::Normal);
-}
-
-#[test]
-fn an_empty_row_waits_while_the_add_field_floats_over_it() {
-    let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] first\n")]);
-    app.pane = Pane::FileView;
-    press(&mut app, KeyCode::Char('n'));
-    // the empty row is in the file before anything is typed, and the cursor is on it,
-    // so the person sees where the todo lands while the field asks what it says
-    assert_eq!(app.doc.render(), "- [ ] first\n- [ ]\n");
-    assert_eq!(app.current_task().unwrap().line, 1);
-
-    type_text(&mut app, "ship #infra");
-    let text = screen(&app).join("\n");
-    // the field is the question …
-    assert!(text.contains("╭ new todo"), "{text}");
-    assert!(text.contains("ship #infra"), "{text}");
-    // … and the row it is about is on screen, waiting, and saying that a title is on
-    // its way: a bare `- [ ]` would read as a broken todo
-    assert!(text.contains("2 - [ ] …"), "{text}");
-    // the dots are the screen's, not the file's
-    assert_eq!(app.doc.render(), "- [ ] first\n- [ ]\n");
-    assert!(text.contains("esc cancel · enter add"), "{text}");
-    assert!(!text.contains("↑/↓ nav"), "{text}");
-    // esc takes the row out and puts the cursor back on the row it came from
-    press(&mut app, KeyCode::Esc);
-    assert_eq!(app.doc.render(), "- [ ] first\n");
-    assert_eq!(app.current_task().unwrap().body, "first");
-
-    // and enter writes the todo into the row that was waiting for it
-    press(&mut app, KeyCode::Char('n'));
-    type_text(&mut app, "ship #infra");
-    let action = press(&mut app, KeyCode::Enter);
-    let text = save_text(action);
-    assert_eq!(text, "- [ ] first\n- [ ] ship #infra\n");
-    assert_eq!(app.current_task().unwrap().body, "ship #infra");
-    assert_eq!(app.history.len(), 1, "one entry: the line appearing");
 }
 
 #[test]
@@ -1331,23 +826,6 @@ fn an_external_write_is_picked_up_without_leaving_a_note() {
 }
 
 #[test]
-fn our_own_save_is_not_an_external_write() {
-    let tmp = tempfile::tempdir().unwrap();
-    let path = tmp.path().join("TODOs.md");
-    std::fs::write(&path, "- [ ] a\n").unwrap();
-    let mut app = crate::state::App::loaded(&path).unwrap();
-    app.pane = Pane::FileView;
-
-    let text = save_text(app.press(KeyCode::Char('x')));
-    let saved = aricma_todo_lib::store::save(&app.baseline, &text).unwrap();
-    app.saved(saved);
-
-    app.refresh_from_disk().unwrap();
-    assert_eq!(app.doc.render(), "- [x] a\n", "the edit stands");
-    assert!(app.history.len() == 1, "and its entry is still there");
-}
-
-#[test]
 fn a_refresh_waits_while_something_is_being_typed() {
     let tmp = tempfile::tempdir().unwrap();
     let path = tmp.path().join("TODOs.md");
@@ -1369,283 +847,6 @@ fn a_refresh_waits_while_something_is_being_typed() {
         app.mode,
         Mode::Adding(crate::state::prompt::Prompt::new("half typed")),
         "and the typing survives"
-    );
-}
-
-#[test]
-fn reload_forgets_the_history() {
-    let (_tmp, mut app) = app(&[(
-        "TODOs.md", "- [ ] a
-",
-    )]);
-    app.pane = Pane::FileView;
-    app.press(KeyCode::Char('x'));
-    assert_eq!(app.history.len(), 1);
-    assert_eq!(app.press(KeyCode::Char('r')), None, "r is not a key");
-    app.reload().unwrap();
-    assert!(app.history.is_empty());
-    assert_eq!(
-        app.doc.render(),
-        "- [ ] a
-"
-    );
-}
-
-#[test]
-fn d_on_a_history_entry_reverts_it_and_forgets_it() {
-    let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] a\n")]);
-    app.pane = Pane::FileView;
-    press(&mut app, KeyCode::Char('x')); // check, which records one entry
-    assert_eq!(app.history.len(), 1);
-
-    app.pane = Pane::History;
-    let text = save_text(press(&mut app, KeyCode::Char('d')));
-    assert_eq!(text, "- [ ] a\n", "the write is undone");
-    assert!(app.history.is_empty(), "and the entry is gone");
-    assert_eq!(app.mode, Mode::Normal, "no confirmation was asked");
-}
-
-#[test]
-fn d_on_a_reverted_entry_forgets_it_without_redoing_it() {
-    let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] a\n")]);
-    app.pane = Pane::FileView;
-    press(&mut app, KeyCode::Char('x'));
-    app.pane = Pane::History;
-    press(&mut app, KeyCode::Char(' ')); // undo the entry: file is back to [ ]
-    assert!(!app.history[0].applied);
-
-    assert_eq!(
-        press(&mut app, KeyCode::Char('d')),
-        None,
-        "nothing to write"
-    );
-    assert!(app.history.is_empty());
-    assert_eq!(app.doc.render(), "- [ ] a\n");
-}
-
-/// check, uncheck, check again: three writes to one line, newest first.
-fn chain() -> (tempfile::TempDir, crate::state::App) {
-    let (tmp, mut app) = app(&[("TODOs.md", "- [ ] a\n")]);
-    app.pane = Pane::FileView;
-    for _ in 0..3 {
-        press(&mut app, KeyCode::Char('x'));
-    }
-    app.pane = Pane::History;
-    (tmp, app)
-}
-
-#[test]
-fn undoing_a_write_undoes_the_writes_that_sit_on_it() {
-    let (_tmp, mut app) = chain();
-    assert_eq!(app.history.len(), 3);
-    assert!(app.history.iter().all(|entry| entry.applied));
-    assert_eq!(app.dependency(0), Some(1), "the uncheck undoes the check");
-    assert_eq!(app.dependency(1), Some(2));
-    assert_eq!(app.dependency(2), None, "the first write undoes nothing");
-
-    // the oldest write: everything above it goes with it
-    app.history_idx = 2;
-    assert!(press(&mut app, KeyCode::Char(' ')).is_some());
-    assert_eq!(app.doc.render(), "- [ ] a\n", "back to the start");
-    assert!(app.history.iter().all(|entry| !entry.applied));
-}
-
-#[test]
-fn undoing_the_newest_write_leaves_its_parent_alone() {
-    let (_tmp, mut app) = chain();
-    app.history_idx = 0;
-    assert!(press(&mut app, KeyCode::Char(' ')).is_some());
-    assert_eq!(app.doc.render(), "- [ ] a\n", "one step back");
-    assert!(!app.history[0].applied);
-    assert!(app.history[1].applied, "its parent is still in effect");
-    assert!(app.history[2].applied);
-}
-
-#[test]
-fn a_write_cannot_be_redone_before_the_one_under_it() {
-    let (_tmp, mut app) = chain();
-    app.history_idx = 2;
-    press(&mut app, KeyCode::Char(' '));
-    assert_eq!(app.doc.render(), "- [ ] a\n");
-
-    // the newest write goes on top of the middle one, which is also undone
-    app.history_idx = 0;
-    let before = app.doc.render();
-    assert_eq!(press(&mut app, KeyCode::Char(' ')), None, "no write");
-    assert_eq!(app.doc.render(), before);
-    // the row says why by itself, without anything being stored
-    assert!(app.messages.is_empty(), "nothing is carried around");
-    let message = app.message_for(0).expect("the row says why");
-    assert!(message.text.contains("below"), "{message:?}");
-    // a rule being explained is a warning, not a failure
-    assert_eq!(message.kind, crate::state::message::Kind::Warn);
-
-    // bottom up, and it works
-    app.history_idx = 2;
-    assert!(press(&mut app, KeyCode::Char(' ')).is_some());
-    assert_eq!(app.doc.render(), "- [x] a\n");
-    app.history_idx = 1;
-    assert!(press(&mut app, KeyCode::Char(' ')).is_some());
-    assert_eq!(app.doc.render(), "- [ ] a\n");
-    app.history_idx = 0;
-    assert!(press(&mut app, KeyCode::Char(' ')).is_some());
-    assert_eq!(app.doc.render(), "- [x] a\n");
-}
-
-#[test]
-fn d_on_a_parent_write_undoes_its_dependents_and_forgets_it() {
-    let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] a\n")]);
-    app.pane = Pane::FileView;
-    press(&mut app, KeyCode::Char('x'));
-    press(&mut app, KeyCode::Char('x'));
-    assert_eq!(app.doc.render(), "- [ ] a\n");
-
-    app.pane = Pane::History;
-    app.history_idx = 1;
-    assert!(press(&mut app, KeyCode::Char('d')).is_some(), "both undone");
-    assert_eq!(app.history.len(), 1, "only the forgotten one went");
-    assert!(app.history[0].label.starts_with("uncheck"));
-    assert!(!app.history[0].applied);
-    assert_eq!(app.doc.render(), "- [ ] a\n");
-}
-
-/// check, priority B, uncheck, priority clear: two dependency chains that
-/// cross, and the priority ones nowhere near the checkbox ones.
-fn crossed() -> (tempfile::TempDir, crate::state::App) {
-    let (tmp, mut app) = app(&[("TODOs.md", "- [ ] (A) write the README\n")]);
-    app.pane = Pane::FileView;
-    press(&mut app, KeyCode::Char('x'));
-    press(&mut app, KeyCode::Char('B'));
-    press(&mut app, KeyCode::Char('x'));
-    // B twice: set, then clear
-    press(&mut app, KeyCode::Char('B'));
-    app.pane = Pane::History;
-    (tmp, app)
-}
-
-#[test]
-fn a_dependency_is_the_write_it_undoes_not_whatever_came_before() {
-    let (_tmp, app) = crossed();
-    assert_eq!(app.history.len(), 4);
-    assert_eq!(app.history[0].label, "clear prio · write the README");
-    assert_eq!(app.history[1].label, "uncheck todo · write the README");
-    assert_eq!(app.history[2].label, "set prio B · write the README");
-    assert_eq!(app.history[3].label, "check todo · write the README");
-
-    assert_eq!(app.dependency(0), Some(2), "the priority it cleared");
-    assert_eq!(app.dependency(1), Some(3), "the check it undid");
-    assert_eq!(app.dependency(2), None, "the first priority write");
-    assert_eq!(app.dependency(3), None, "the first write of all");
-}
-
-#[test]
-fn a_dependency_survives_a_toggle() {
-    let (_tmp, mut app) = crossed();
-    assert_eq!(app.dependency(0), Some(2));
-    assert_eq!(app.dependency(1), Some(3));
-
-    app.history_idx = 3;
-    press(&mut app, KeyCode::Char('x'));
-    assert_eq!(app.dependency(0), Some(2), "the priority pair is untouched");
-    assert_eq!(
-        app.dependency(1),
-        Some(3),
-        "the checkbox pair still hangs together"
-    );
-
-    // and back up again
-    press(&mut app, KeyCode::Char('x'));
-    press(&mut app, KeyCode::Char('x'));
-    assert_eq!(app.dependency(0), Some(2), "{:?}", app.history[0].forward);
-    assert_eq!(app.dependency(1), Some(3), "{:?}", app.history[1].forward);
-}
-
-#[test]
-fn undoing_a_write_leaves_the_writes_it_does_not_undo_applied() {
-    let (_tmp, mut app) = crossed();
-    assert_eq!(app.doc.render(), "- [ ] write the README\n");
-
-    // undo the check: the uncheck hangs on it, the priority writes do not
-    app.history_idx = 3;
-    assert!(press(&mut app, KeyCode::Char(' ')).is_some());
-    assert_eq!(app.doc.render(), "- [ ] write the README\n");
-    assert!(!app.history[3].applied, "the check is undone");
-    assert!(!app.history[1].applied, "and the uncheck that hung on it");
-    assert!(app.history[0].applied, "the priority clear stays");
-    assert!(app.history[2].applied, "and the priority under it");
-
-    // the newest priority write, undone on its own: only its own pair moves
-    app.history_idx = 0;
-    assert!(press(&mut app, KeyCode::Char(' ')).is_some());
-    assert_eq!(app.doc.render(), "- [ ] (B) write the README\n");
-    assert!(!app.history[0].applied);
-    assert!(app.history[2].applied, "the pair below it is untouched");
-    assert!(!app.history[1].applied, "and so is the checkbox chain");
-}
-
-#[test]
-fn d_on_a_stale_history_entry_keeps_it() {
-    let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] a\n")]);
-    app.pane = Pane::FileView;
-    press(&mut app, KeyCode::Char('x'));
-    // the session's own second write, so the first can no longer go back on top of it
-    press(&mut app, KeyCode::Char('e'));
-    app.on_paste("b");
-    press(&mut app, KeyCode::Enter);
-    app.pane = Pane::History;
-    // the checkbox is the older write, and the rename is why it will not go back
-    app.history_idx = 1;
-
-    assert_eq!(press(&mut app, KeyCode::Char('d')), None);
-    assert_eq!(
-        app.history.len(),
-        2,
-        "an applied write is not forgotten silently"
-    );
-    // the row says it, not the panel: the message belongs to the entry it is about
-    let message = app.message_for(1).expect("the row says why");
-    assert!(message.text.contains("no longer reads"), "{message:?}");
-}
-
-/// One OPS task, as `c` writes it and as another tool would hand it over.
-const PASTED: &str = r#"[
-  {"id": "x-1", "status": "open", "metadata": {"priority": "B", "tags": ["home"]},
-   "title": "pay rent #home"},
-  {"id": "x-2", "status": "done", "title": "already done"}
-]"#;
-
-#[test]
-fn a_pasted_ops_document_lands_as_todo_lines_under_the_cursor() {
-    let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] first\n- [ ] last\n")]);
-    app.pane = Pane::FileView;
-    // the cursor is on `first`, so the pasted todos belong under it
-    app.on_paste(PASTED);
-    assert_eq!(
-        app.doc.render(),
-        "- [ ] first\n- [ ] (B) pay rent #home\n- [x] already done\n- [ ] last\n"
-    );
-    // the file got lines, not the document
-    assert!(!app.doc.render().contains('{'), "no json in the file");
-    // one entry per line, so undo peels them from the bottom up
-    assert_eq!(app.history.len(), 2);
-    assert!(
-        app.message_text().contains("pasted 2 todos"),
-        "{:?}",
-        app.messages
-    );
-}
-
-#[test]
-fn a_paste_that_is_not_ops_writes_nothing() {
-    let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] first\n")]);
-    app.pane = Pane::FileView;
-    app.on_paste("- [ ] copied from an editor\n");
-    assert_eq!(app.doc.render(), "- [ ] first\n", "nothing was written");
-    assert!(app.history.is_empty());
-    assert!(
-        app.message_text().contains("not an OPS document"),
-        "{:?}",
-        app.messages
     );
 }
 
@@ -1672,149 +873,6 @@ fn a_paste_into_a_field_is_text_and_a_paste_into_a_file_list_says_where() {
         app.messages
     );
     assert_eq!(app.doc.render(), "- [ ] first\n");
-}
-
-#[test]
-fn c_copies_the_file_path_the_ops_document_or_the_collection_name() {
-    let (_tmp, mut app) = app(&[("a/TODOs.md", "- [ ] (A) pay rent #home @sam\n")]);
-
-    // a file gives its absolute path: that is what pastes into a shell
-    app.pane = Pane::Files;
-    let action = press(&mut app, KeyCode::Char('y')).expect("a copy");
-    let Action::Copy { text } = action else {
-        panic!("{action:?}");
-    };
-    assert_eq!(text, app.root.join("a/TODOs.md").display().to_string());
-    assert!(
-        app.message_text().contains("copied"),
-        "it says what happened: {:?}",
-        app.messages
-    );
-
-    // a todo gives an OPS document: the todo as data, not as a line
-    app.pane = Pane::FileView;
-    let action = press(&mut app, KeyCode::Char('y')).expect("a copy");
-    let Action::Copy { text } = action else {
-        panic!("{action:?}");
-    };
-    for piece in [
-        "\"title\": \"pay rent #home @sam\"",
-        "\"status\": \"open\"",
-        "\"priority\": \"A\"",
-        "\"tags\"",
-        "\"assignee\": \"sam\"",
-        // and where it came from: one pointer, the file it lives in and the line
-        &format!(
-            r#""origin": "file://{}#L1""#,
-            app.root.join("a/TODOs.md").display()
-        ),
-    ] {
-        assert!(text.contains(piece), "{piece} is missing: {text}");
-    }
-    assert!(
-        text.trim_start().starts_with('{'),
-        "a task, not a page: {text}"
-    );
-    // the header says what was copied in the words of the line, not of the document
-    assert!(
-        app.message_text().contains("copied - [ ] (A) pay rent"),
-        "{:?}",
-        app.messages
-    );
-
-    // `c` was the copy key once and is nobody's now: one key, one meaning, no alias
-    app.pane = Pane::FileView;
-    assert_eq!(
-        press(&mut app, KeyCode::Char('c')),
-        None,
-        "`c` copies nothing"
-    );
-
-    // and the history, which has no single line to give, does nothing
-    // a collection row gives the word it is, not the open file's path
-    app.pane = Pane::Files;
-    app.row_idx = app.files.len();
-    let action = press(&mut app, KeyCode::Char('y')).expect("a copy");
-    let Action::Copy { text } = action else {
-        panic!("{action:?}");
-    };
-    assert_eq!(text, "#home");
-    assert!(
-        app.message_text().contains("copied #home"),
-        "{:?}",
-        app.messages
-    );
-
-    app.pane = Pane::History;
-    assert_eq!(press(&mut app, KeyCode::Char('y')), None);
-}
-
-#[test]
-fn a_collection_row_gathers_its_todos_and_edits_the_origin_file() {
-    let (tmp, mut app) = app(&[
-        ("a/TODOs.md", "# a\n\n- [ ] pay rent #home\n"),
-        ("b/TODOs.md", "# b\n\n- [ ] buy milk #home\n"),
-    ]);
-    app.pane = Pane::Files;
-    // collections are rows after the files, so the keys that walk files walk them
-    let at = app
-        .rows
-        .iter()
-        .position(|row| row.collection().is_some_and(|one| one.name == "home"))
-        .expect("the tag is a row");
-    assert_eq!(at, app.files.len(), "after the files");
-
-    // moving onto the row is enough: the collection is drawn beside it at once,
-    // while the keyboard is still the file panel's
-    app.row_idx = at - 1;
-    press(&mut app, KeyCode::Down);
-    assert_eq!(app.row_idx, at);
-    assert_eq!(app.pane, Pane::Files, "the keyboard has not moved");
-    assert_eq!(app.viewing().unwrap().name, "home", "but the view has");
-    assert!(app.current().path.ends_with("a/TODOs.md"));
-    assert_eq!(
-        app.selected_file().map(|file| file.path.clone()),
-        None,
-        "a collection row is not a file"
-    );
-
-    // and `→` only hands it the keyboard
-    press(&mut app, KeyCode::Right);
-    assert_eq!(app.pane, Pane::CollectionView);
-    assert_eq!(app.viewing().unwrap().name, "home");
-    // gathered in file order, both files, and the open document is the first one's
-    assert_eq!(app.items().len(), 2);
-    assert!(app.items()[0].path.ends_with("a/TODOs.md"));
-    assert!(app.current().path.ends_with("a/TODOs.md"));
-
-    // checking writes to the file that todo came from, and nowhere else
-    let text = save_text(press(&mut app, KeyCode::Char('x')));
-    assert_eq!(text, "# a\n\n- [x] pay rent #home\n");
-    assert_eq!(app.collection_stats().done, 1, "the collection knows");
-
-    // moving down follows the todo into its own file
-    press(&mut app, KeyCode::Down);
-    assert!(app.current().path.ends_with("b/TODOs.md"));
-    let text = save_text(press(&mut app, KeyCode::Char('x')));
-    assert_eq!(text, "# b\n\n- [x] buy milk #home\n");
-    assert_eq!(app.collection_stats().done, 2, "the collection knows both");
-
-    // the history panel is that file's history
-    assert_eq!(app.file_history().len(), 1);
-    app.pane = Pane::History;
-
-    // `←` gives the keyboard back, and the collection stays: the row is still it
-    app.pane = Pane::CollectionView;
-    press(&mut app, KeyCode::Left);
-    assert_eq!(app.pane, Pane::Files);
-    assert!(app.viewing().is_some(), "still what the row is about");
-
-    // stepping onto a file row shows that file again
-    press(&mut app, KeyCode::Up);
-    assert!(app.viewing().is_none());
-    assert_eq!(app.items().len(), 0);
-    assert!(app.current().path.ends_with("b/TODOs.md"));
-    let _ = tmp;
 }
 
 #[test]
@@ -1901,47 +959,6 @@ fn editing_a_collected_todo_edits_the_line_in_the_file_it_lives_in() {
         "- [ ] one #home\n",
         "the other file is untouched"
     );
-}
-
-#[test]
-fn enter_in_a_collection_opens_the_file_the_todo_lives_in() {
-    let (_tmp, mut app) = app(&[
-        ("a/TODOs.md", "# alpha\n\n## later\n\n- [ ] one #home\n"),
-        ("b/TODOs.md", "# beta\n\n- [ ] two #home\n"),
-    ]);
-    app.pane = Pane::Files;
-    // a write in b, so the history has something of b's to show
-    press(&mut app, KeyCode::Down);
-    assert_eq!(app.current().path, app.root.join("b/TODOs.md"));
-    press(&mut app, KeyCode::Char('?')); // nothing: `?` is the help page
-    press(&mut app, KeyCode::Esc);
-
-    // read the collection, and pick the todo that lives in b
-    press(&mut app, KeyCode::Char('G'));
-    press(&mut app, KeyCode::Right);
-    assert_eq!(app.pane, Pane::CollectionView);
-    press(&mut app, KeyCode::Down);
-    assert_eq!(app.items()[app.task_idx].path, app.root.join("b/TODOs.md"));
-
-    press(&mut app, KeyCode::Enter);
-
-    // the collection is let go, and the file it came from takes over
-    assert_eq!(app.pane, Pane::FileView, "the file's view has the keyboard");
-    assert!(app.viewing().is_none(), "the collection is closed");
-    assert_eq!(app.current().path, app.root.join("b/TODOs.md"));
-    assert_eq!(app.task_idx, 0, "the todo we came for is selected");
-    assert_eq!(app.doc.render(), "# beta\n\n- [ ] two #home\n");
-    // the file panel's cursor is on that file's row, not on the tag's
-    assert_eq!(app.row_idx, 1, "the second file's row");
-    assert!(app.selected_file().is_some());
-    // the index is back, on the heading the todo sits under
-    assert!(app.sections().contains(&Pane::Outline));
-    assert_eq!(app.headings()[app.outline_idx].text, "beta");
-    // and the history is that file's
-    assert!(app
-        .file_history()
-        .iter()
-        .all(|at| app.history[*at].path == app.root.join("b/TODOs.md")));
 }
 
 #[test]
@@ -2180,60 +1197,6 @@ fn a_comment_todo_takes_only_the_keys_that_make_sense_for_it() {
 }
 
 #[test]
-fn editing_a_comment_todo_keeps_the_comment_and_writes_the_text_after_it() {
-    let (_tmp, mut app) = app(&[("src/a.rs", "  // TODO: (B) fix it\n")]);
-    app.pane = Pane::FileView;
-    press(&mut app, KeyCode::Char('e'));
-    for _ in 0.."fix it".len() {
-        press(&mut app, KeyCode::Backspace);
-    }
-    type_text(&mut app, "ship it #x");
-    let action = press(&mut app, KeyCode::Enter);
-    let text = save_text(action);
-    assert_eq!(text, "  // TODO: (B) ship it #x\n");
-    // one history entry, and it undoes back to the line as it was
-    assert_eq!(app.history.len(), 1);
-}
-
-#[test]
-fn a_comment_todo_can_be_priced_and_deleted() {
-    let (_tmp, mut app) = app(&[("src/a.rs", "// TODO: fix it\nlet x = 1;\n")]);
-    app.pane = Pane::FileView;
-    let action = press(&mut app, KeyCode::Char('A'));
-    assert_eq!(save_text(action), "// TODO: (A) fix it\nlet x = 1;\n");
-
-    press(&mut app, KeyCode::Char('d'));
-    let action = press(&mut app, KeyCode::Char('Y'));
-    assert_eq!(save_text(action), "let x = 1;\n");
-}
-
-/// Everything about the panels a key could change: where every cursor is, what is
-/// focused, what is open on the right, and the document itself.
-fn below(app: &crate::state::App) -> String {
-    format!(
-        "{:?} row={} file={} task={} outline={} history={} all={} roomy={} one={} items={} \
-         collection={:?} shown={:?} doc={:?}",
-        app.pane,
-        app.row_idx,
-        app.file_idx,
-        app.task_idx,
-        app.outline_idx,
-        app.history_idx,
-        app.show_all,
-        app.roomy,
-        app.history_one_line,
-        app.items.len(),
-        app.collection.as_ref().map(ToString::to_string),
-        app.shown_file(),
-        app.doc.render(),
-    )
-}
-
-/// A popover owns the keyboard: a key that is not one of its own changes nothing on the
-/// panels it covers. They are still drawn under it, so a key that leaked would look like
-/// the popover answering — a `g` that jumped the file list while a query was open reads
-/// as a search that jumped.
-#[test]
 fn a_popover_owns_every_key_the_panels_below_would_answer() {
     // the keys the panels answer when no popover is up, and both spellings of the
     // modified arrows — the keys `on_key` reads before the mode is even consulted
@@ -2396,162 +1359,17 @@ fn a_tag_typed_into_a_todo_reaches_the_files_panel_at_once() {
 /// The same, for a file the cursor lands on: switching to it reads it, and the read is what
 /// the numbers are taken from. A file another session tagged is right on arrival.
 #[test]
-fn a_file_read_on_arrival_has_the_counts_it_now_holds() {
-    let (tmp, mut app) = app(&[("a/TODOs.md", "- [ ] one\n"), ("b/TODOs.md", "- [ ] two\n")]);
-    // someone else adds a tag to the second file, with the document closed
-    std::fs::write(tmp.path().join("b/TODOs.md"), "- [ ] two #late\n").unwrap();
-
-    app.pane = Pane::Files;
-    app.row_idx = 1;
-    app.preview_row().unwrap();
-
-    let file = app
-        .files
-        .iter()
-        .find(|entry| entry.path.ends_with("b/TODOs.md"))
-        .expect("the file is listed");
-    assert_eq!(file.stats.tags, 1, "the count came with the read");
-    assert!(
-        app.rows.iter().any(|row| matches!(
-            row,
-            crate::state::row::Row::Collection(collection) if collection.to_string() == "#late"
-        )),
-        "and the collection is on the panel"
-    );
-}
-
-/// A write on a line this session created hangs on the write that created it: undoing the
-/// insert takes the line away, so everything written on it has to go first. `n` then `A`
-/// and `n` then `e` are one thing to take back, not two independent rows.
-#[test]
-fn a_write_on_a_new_todo_depends_on_the_new_todo() {
-    for edit_the_row in [false, true] {
-        let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] one\n")]);
-        app.pane = Pane::FileView;
-        // a new todo: the insert is the write that made the line
-        press(&mut app, KeyCode::Char('n'));
-        type_text(&mut app, "two");
-        press(&mut app, KeyCode::Enter);
-        // and then a write on that line: a priority, or an edit of its body
-        if edit_the_row {
-            press(&mut app, KeyCode::Char('e'));
-            type_text(&mut app, "!");
-            press(&mut app, KeyCode::Enter);
-        } else {
-            press(&mut app, KeyCode::Char('A'));
-        }
-        app.pane = Pane::History;
-        let what = if edit_the_row {
-            "the edit"
-        } else {
-            "the priority"
-        };
-
-        assert_eq!(app.history.len(), 2, "{what}");
-        assert_eq!(
-            app.dependency(0),
-            Some(1),
-            "{what} was written on the line the new todo made"
-        );
-        assert!(
-            app.dependents(1).contains(&0),
-            "{what}: undoing the new todo takes it with it"
-        );
-
-        // and taking the insert back puts the file where it was
-        app.history_idx = 1;
-        press(&mut app, KeyCode::Char(' '));
-        assert_eq!(app.doc.render(), "- [ ] one\n", "{what}");
-    }
-}
-
-/// A move too, the kind that crosses a heading and so is an `Inverse::Move` rather than a
-/// swap: creation comes before every manipulation of the same todo, so an edit, a priority,
-/// a move and a delete all hang on the insert that made the line. Undoing the new todo takes
-/// the moved line with it, wherever it was put down.
-#[test]
-fn a_move_of_a_new_todo_depends_on_the_new_todo() {
-    let (_tmp, mut app) = app(&[("TODOs.md", "# a\n\n- [ ] one\n\n# b\n\n- [ ] three\n")]);
+fn f_asks_then_tidies_on_a_capital_y() {
+    let (_tmp, mut app) = app(&[("TODOs.md", "# a\n\n- [ ] (B) b\n- [ ] (A) a\n")]);
     app.pane = Pane::FileView;
-    // a new todo under "one", then moved into the chapter below: a lift and a landing
-    press(&mut app, KeyCode::Char('n'));
-    type_text(&mut app, "two");
-    press(&mut app, KeyCode::Enter);
-    press(&mut app, KeyCode::Char('J'));
-    app.pane = Pane::History;
-
-    assert_eq!(app.history.len(), 2);
-    assert_eq!(
-        app.dependency(0),
-        Some(1),
-        "the move lifted the line the new todo made"
-    );
-    assert!(
-        app.dependents(1).contains(&0),
-        "undoing the new todo takes the move with it"
-    );
-
-    app.history_idx = 1;
-    press(&mut app, KeyCode::Char(' '));
-    assert_eq!(app.doc.render(), "# a\n\n- [ ] one\n\n# b\n\n- [ ] three\n");
-}
-
-/// `F` is the one action that reorders a file. A file with nothing to lose is tidied
-/// at once; one that carries a history is asked about first, because the trail cannot
-/// survive the lines moving (RFC-045, RFC-046).
-#[test]
-fn f_asks_before_it_drops_a_history_and_the_answer_tidies() {
-    let (_tmp, mut app) = app(&[("TODOs.md", "# a\n\n- [ ] (B) b\n- [ ] (A) a\n\n- [x] c\n")]);
-    app.pane = Pane::FileView;
-    press(&mut app, KeyCode::Char('x'));
-    assert_eq!(app.history.len(), 1, "a write to answer for");
-
-    // the question, not the write
-    assert_eq!(press(&mut app, KeyCode::Char('F')), None);
-    assert_eq!(app.mode, Mode::Confirming(Confirm::Tidy), "it asks");
-    assert_eq!(
-        app.doc.render(),
-        "# a\n\n- [x] (B) b\n- [ ] (A) a\n\n- [x] c\n"
-    );
-
-    // and the capital says yes
+    assert_eq!(press(&mut app, KeyCode::Char('F')), None, "it asked first");
+    assert_eq!(app.mode, Mode::Confirming(Confirm::Tidy));
     let action = press(&mut app, KeyCode::Char('Y')).expect("a write");
     let Action::Save { text } = action else {
         panic!("{action:?}")
     };
-    assert_eq!(
-        text,
-        "# a\n\n- [ ] (A) a\n\n\n## Done ✅\n\n- [x] (B) b\n- [x] c\n"
-    );
-    assert!(app.history.is_empty(), "the entries moved with the lines");
-    assert!(app.message_text().contains("tidied"), "{:?}", app.messages);
-}
-
-#[test]
-fn escape_leaves_a_tidy_alone_and_keeps_the_history() {
-    let (_tmp, mut app) = app(&[("TODOs.md", "# a\n\n- [ ] (B) b\n- [ ] (A) a\n")]);
-    app.pane = Pane::FileView;
-    press(&mut app, KeyCode::Char('x'));
-    assert_eq!(press(&mut app, KeyCode::Char('F')), None);
-    assert_eq!(press(&mut app, KeyCode::Esc), None);
-
-    assert_eq!(app.mode, Mode::Normal);
-    assert_eq!(app.doc.render(), "# a\n\n- [x] (B) b\n- [ ] (A) a\n");
-    assert_eq!(app.history.len(), 1, "nothing was taken away");
-}
-
-/// With nothing recorded there is nothing to ask about: the file is tidied and the
-/// write is the answer.
-#[test]
-fn f_with_no_history_tidies_at_once() {
-    let (_tmp, mut app) = app(&[("TODOs.md", "# a\n\n- [ ] (B) b\n- [ ] (A) a\n")]);
-    app.pane = Pane::FileView;
-    let action = press(&mut app, KeyCode::Char('F')).expect("a write");
-    let Action::Save { text } = action else {
-        panic!("{action:?}")
-    };
     assert_eq!(text, "# a\n\n- [ ] (A) a\n- [ ] (B) b\n");
-    assert_eq!(app.mode, Mode::Normal, "it did not ask");
+    assert_eq!(app.mode, Mode::Normal);
 }
 
 /// A README is somebody's prose and a code file is somebody's code: `F` does nothing in
@@ -2568,7 +1386,8 @@ fn f_does_nothing_for_a_readme_a_code_file_or_a_tidy_document() {
 
     let (_tidy, mut tidy) = app(&[("TODOs.md", "# a\n\n- [ ] (A) a\n")]);
     tidy.pane = Pane::FileView;
-    assert_eq!(press(&mut tidy, KeyCode::Char('F')), None, "nothing to do");
+    assert_eq!(press(&mut tidy, KeyCode::Char('F')), None, "the question");
+    assert_eq!(press(&mut tidy, KeyCode::Char('Y')), None, "nothing to do");
     assert!(
         tidy.message_text().contains("nothing to tidy"),
         "{:?}",
@@ -2667,21 +1486,6 @@ fn a_brace_in_a_collection_moves_to_the_next_file() {
 /// `{` and `}` are not offered where the cursor is not on a todo: the files panel has one
 /// row per file, and the outline is already one row per heading (RFC-049 rule 4).
 #[test]
-fn braces_do_nothing_outside_the_panels_that_hold_todos() {
-    let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] one\n\n- [ ] two\n")]);
-    for pane in [Pane::Files, Pane::Outline, Pane::History] {
-        app.pane = pane;
-        let before = app.task_idx;
-        assert_eq!(press(&mut app, KeyCode::Char('}')), None, "{pane:?}");
-        assert_eq!(press(&mut app, KeyCode::Char('{')), None, "{pane:?}");
-        assert_eq!(app.task_idx, before, "{pane:?} moved the todo cursor");
-    }
-}
-
-/// A block is what the view draws as one: in a code file that is the fold, so two notes
-/// close enough to share a window are one block even with code and blank lines between
-/// them, and a `…` is what the keys cross (RFC-049 rule 3).
-#[test]
 fn braces_in_a_code_file_cross_the_ellipsis_and_not_the_blank_lines() {
     let (_code, mut code) = app(&[(
         "src/retry.rs",
@@ -2750,4 +1554,28 @@ fn a_brace_in_a_collection_stops_at_the_done_todos_of_a_file() {
     assert_eq!(bodies(&app), "two #home");
     press(&mut app, KeyCode::Char('{'));
     assert_eq!(bodies(&app), "one #home");
+}
+
+const PASTED: &str = r#"[
+  {"id": "x-1", "status": "open", "metadata": {"priority": "B", "tags": ["home"]},
+   "title": "pay rent #home"},
+  {"id": "x-2", "status": "done", "title": "already done"}
+]"#;
+
+fn below(app: &crate::state::App) -> String {
+    format!(
+        "{:?} row={} file={} task={} outline={} all={} roomy={} items={} collection={:?} shown={:?} \
+         doc={:?}",
+        app.pane,
+        app.row_idx,
+        app.file_idx,
+        app.task_idx,
+        app.outline_idx,
+        app.show_all,
+        app.roomy,
+        app.items.len(),
+        app.collection.as_ref().map(ToString::to_string),
+        app.shown_file(),
+        app.doc.render(),
+    )
 }

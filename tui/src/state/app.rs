@@ -23,9 +23,8 @@ use aricma_todo_lib::store::{self, Loaded};
 use super::action::{Action, Pane};
 use super::catalogue::{Event, Place, Target};
 use super::create::FILE_NAME;
-use super::entry::Entry;
 use super::load::{self, Loader};
-use super::message::{Message, Messages, Panel, PanelKey, RowKey, RowRef};
+use super::message::{Message, Messages, Panel, PanelKey};
 use super::prompt::Mode;
 use super::row::Row;
 use super::search::Search;
@@ -56,7 +55,6 @@ pub struct App {
     pub pane: Pane,
     pub task_idx: usize,
     pub outline_idx: usize,
-    pub history_idx: usize,
     pub doc: Doc,
     pub baseline: Loaded,
     /// The path the app was opened on: file paths are shown relative to it.
@@ -72,7 +70,6 @@ pub struct App {
     pub search: Search,
     /// The sidebar section to come back to when leaving the file view.
     pub last_sidebar: Pane,
-    pub history: Vec<Entry>,
     pub mode: Mode,
     /// The empty line a new todo is waiting in, while its field is open: the line, and
     /// the row the cursor goes back to if the field is cancelled. The row is in the
@@ -85,9 +82,6 @@ pub struct App {
     /// (RFC-053). One collection, because one message can be in one place and the
     /// places have to be told apart.
     pub messages: Messages,
-    /// The entry ids handed out so far: a write keeps its id when the list around it is
-    /// reordered, so a message can follow the write rather than the row number.
-    pub next_entry: u64,
     /// Whether the next frame should ring the terminal's bell. Nothing asks for it today
     /// (RFC-052), and the field exists so the catalogue's column has a reader.
     pub bell: bool,
@@ -98,10 +92,6 @@ pub struct App {
     /// has no half-line, so "more line height" costs a whole row per item and
     /// halves what fits. `t` turns it on.
     pub roomy: bool,
-    /// Whether a history entry is one row with an ellipsis rather than as many rows as
-    /// its label needs. On by default: a long write name pushes the rest of the trail
-    /// off the panel, and the trail is what the panel is for. `h` widens it.
-    pub history_one_line: bool,
     pub quit: bool,
     /// Why the session could not be read, when the walk failed after the screen was up:
     /// the loop takes the screen down and prints it.
@@ -150,7 +140,6 @@ impl App {
             file_idx: 0,
             task_idx: 0,
             outline_idx: 0,
-            history_idx: 0,
             root: path,
             single,
             show_all: false,
@@ -165,15 +154,12 @@ impl App {
                 path: PathBuf::new(),
                 text: String::new(),
             },
-            history: Vec::new(),
             mode: Mode::Normal,
             add: None,
             messages: Messages::default(),
-            next_entry: 0,
             bell: false,
             last_key: None,
             roomy: false,
-            history_one_line: true,
             quit: false,
             failed: None,
             loader: Some(loader),
@@ -330,12 +316,10 @@ impl App {
         }
         self.row_idx = index;
         // where `←` goes back to, once there is a file to come back from
-        self.last_sidebar = if !self.single {
-            Pane::Files
-        } else if self.comment() {
-            Pane::History
-        } else {
+        self.last_sidebar = if self.single {
             Pane::Outline
+        } else {
+            Pane::Files
         };
         if !self.single {
             self.pane = Pane::Files;
@@ -469,7 +453,6 @@ impl App {
             // always otherwise: an empty outline is where a heading gets made
             sections.push(Pane::Outline);
         }
-        sections.push(Pane::History);
         sections
     }
 
@@ -614,75 +597,6 @@ impl App {
         self.tasks().get(self.task_idx).cloned()
     }
 
-    /// The write this one undoes, or the write that made the line it is on: the nearest
-    /// older write to the same line that is exactly its inverse, or the insert that put the
-    /// line there. A write that merely came before it is not a dependency.
-    ///
-    /// The insert counts because undoing it removes the line: everything done to a todo this
-    /// session made — an edit, a priority, a delete, a move — is written on ground the insert
-    /// laid down, so the insert is what it hangs on.
-    pub fn dependency(&self, global: usize) -> Option<usize> {
-        let entry = self.history.get(global)?;
-        let mine = entry.change();
-        (global + 1..self.history.len()).find(|index| {
-            let older = &self.history[*index];
-            // a move and a swap touch two lines: the one lifted and the one landed on
-            if older.path != entry.path || !entry.lines().contains(&older.line()) {
-                return false;
-            }
-            match (mine.as_ref(), older.change()) {
-                (Some(mine), Some(older)) => mine.undoes(&older),
-                // an insert and a delete carry their own text, which is the proof — and a
-                // line this session made belongs to the write that made it, wherever the
-                // write on it put it down
-                _ => older.forward == entry.forward.clone().flip() || older.created_for(entry),
-            }
-        })
-    }
-
-    /// Whether `global` hangs on `target`, directly or through the writes between.
-    pub fn depends_on(&self, global: usize, target: usize) -> bool {
-        let mut at = self.dependency(global);
-        while let Some(index) = at {
-            if index == target {
-                return true;
-            }
-            at = self.dependency(index);
-        }
-        false
-    }
-
-    /// The writes that hang on this one, newest first: undoing it undoes them too.
-    pub fn dependents(&self, global: usize) -> Vec<usize> {
-        (0..global)
-            .filter(|index| self.depends_on(*index, global))
-            .collect()
-    }
-
-    /// Global indices into `history` for the open file, newest first.
-    pub fn file_history(&self) -> Vec<usize> {
-        // before the tree has been read there is no open file, so no writes to list
-        let Some(open) = self.open_entry() else {
-            return Vec::new();
-        };
-        let path = open.path.clone();
-        self.history
-            .iter()
-            .enumerate()
-            .filter(|(_, entry)| entry.path == path)
-            .map(|(index, _)| index)
-            .collect()
-    }
-
-    /// How many writes this session recorded against a file: what the panel's `h3`
-    /// is counting.
-    pub fn history_count(&self, path: &Path) -> usize {
-        self.history
-            .iter()
-            .filter(|entry| entry.path == path)
-            .count()
-    }
-
     /// How a path is shown: relative to where the app was opened, so a scan of
     /// a folder reads as `a/TODOs.md` and a single file reads as its name.
     pub fn display(&self, path: &Path) -> String {
@@ -774,11 +688,9 @@ impl App {
     /// Delete a todo file and open a neighbour.
     ///
     /// The list is rebuilt from the disk afterwards, because the list *is* what is
-    /// on disk. A write recorded against the deleted path can never be undone —
-    /// the lines it anchored to are gone — so those entries go with the file.
+    /// on disk.
     pub fn delete_file(&mut self, path: &Path) -> Result<(), Error> {
         disk::delete(path)?;
-        self.history.retain(|entry| entry.path != path);
         let opened = self
             .files
             .get(self.file_idx)
@@ -908,7 +820,6 @@ impl App {
         self.baseline = loaded;
         self.task_idx = 0;
         self.outline_idx = 0;
-        self.history_idx = 0;
         // the file was just read, so its numbers and its names come from that read: a
         // panel showing what the document no longer says is a panel about a file that is
         // not on screen any more
@@ -1071,7 +982,6 @@ impl App {
         match self.pane {
             Pane::Files => PanelKey::of(Panel::Files),
             Pane::Outline => PanelKey::of(Panel::Index),
-            Pane::History => PanelKey::of(Panel::History),
             Pane::FileView | Pane::CollectionView => match self.open_file() {
                 Some(file) => PanelKey::showing(self.todo_panel(), &file),
                 None => PanelKey::of(self.todo_panel()),
@@ -1100,15 +1010,6 @@ impl App {
         }
     }
 
-    /// Put a message on the history row it is about, by the write's own id: the row's own
-    /// event, drawn under it rather than in the panel's footer.
-    pub fn warn_on(&mut self, id: u64, event: &Event) {
-        self.messages.push_row(
-            RowKey::of(Panel::History, RowRef::Entry(id)),
-            event.message(),
-        );
-    }
-
     /// The newest message's words, for a test that asserts what was said.
     #[cfg(test)]
     pub fn message_text(&self) -> String {
@@ -1116,9 +1017,6 @@ impl App {
             return message.text.clone();
         }
         let mut newest: Option<&Message> = None;
-        for message in self.messages.rows().flat_map(|(_, held)| held.iter()) {
-            newest = Some(message);
-        }
         for message in self.messages.panels().flat_map(|(_, held)| held.iter()) {
             newest = Some(message);
         }
@@ -1129,32 +1027,6 @@ impl App {
 
     pub fn clear_message(&mut self) {
         self.messages.clear();
-    }
-
-    /// What this history row has to say for itself: what just happened to it, else
-    /// why it cannot be toggled at all.
-    pub fn message_for(&self, global: usize) -> Option<Message> {
-        let id = self.history.get(global)?.id;
-        if let Some(message) = self
-            .messages
-            .row(&RowKey::of(Panel::History, RowRef::Entry(id)))
-            .last()
-        {
-            return Some(message.clone());
-        }
-        // a row whose dependency is undone cannot go back on the line. That is a
-        // fact about the row the cursor is on, so it is derived, not stored, and
-        // only the selected row says it — like a field that is only validated
-        // while it has the focus
-        if self.pane != Pane::History {
-            return None;
-        }
-        if *self.file_history().get(self.history_idx)? != global {
-            return None;
-        }
-        let under = self.dependency(global)?;
-        let entry = self.history.get(global)?;
-        (!entry.applied && !self.history[under].applied).then(|| Message::warn(text::BLOCKED))
     }
 
     /// Re-run the query, and put what it says on the search panel: an empty result is
@@ -1178,16 +1050,6 @@ impl App {
     /// What the files panel has to say about itself, newest last.
     pub fn panel_message(&self) -> Option<&Message> {
         self.messages.panel(&PanelKey::of(Panel::Files)).last()
-    }
-
-    /// The message about the row the cursor is on: drawn under that row, where the thing
-    /// it is about is (RFC-051 rule 4). The three scopes are RFC-051's whole subject.
-    /// The message under a line of the document the cursor is in: what the todo panel has
-    /// to say about that row, and nothing a history entry has.
-    pub fn row_message_at(&self, line: usize) -> Option<&Message> {
-        let file = self.open_file()?;
-        let key = RowKey::line(self.todo_panel(), &file, line);
-        self.messages.row(&key).last()
     }
 
     /// What the app has to say, for the header's right-hand end: a success, or an error
@@ -1235,16 +1097,13 @@ impl App {
         self.reload()
     }
 
-    /// Re-read the open file from disk and forget the history, which was
-    /// anchored to the text that is now gone.
+    /// Re-read the open file from disk.
     pub fn reload(&mut self) -> Result<(), Error> {
         self.open_current()?;
         self.refresh_entry();
-        // a reload drops the history: the lines every entry anchors to are gone, and so
-        // are the messages that were about its rows (RFC-053 rule 4)
-        self.history.clear();
-        self.messages.forget_panel(Panel::History);
-        self.history_idx = 0;
+        // the document was rebuilt, so what was said about it is about a file that is no
+        // longer on screen (RFC-053 rule 4)
+        self.messages.forget_panel(self.todo_panel());
         self.task_idx = 0;
         self.mode = Mode::Normal;
         Ok(())
@@ -1286,10 +1145,6 @@ impl App {
             self.notify(&Event::NothingToTidy);
             return None;
         }
-        // this file's entries, not the session's: the other files did not move
-        let path = self.current().path.clone();
-        self.history.retain(|entry| entry.path != path);
-        self.history_idx = 0;
         self.notify(&Event::Tidied);
         Some(self.save_action())
     }
@@ -1329,22 +1184,9 @@ impl App {
         }
     }
 
-    /// Record a write and ask for it to be saved.
-    pub fn record(&mut self, label: String, forward: Inverse) -> Action {
-        self.sync_item(&forward);
-        let id = self.next_entry;
-        self.next_entry += 1;
-        self.history.insert(
-            0,
-            Entry {
-                id,
-                path: self.current().path.clone(),
-                label,
-                forward,
-                applied: true,
-            },
-        );
-        self.history_idx = 0;
+    /// Apply a write to the view's copy of the line and ask for it to be saved.
+    pub fn record(&mut self, forward: &Inverse) -> Action {
+        self.sync_item(forward);
         self.refresh_stats();
         self.save_action()
     }

@@ -66,7 +66,6 @@ impl Where {
     pub const TODO: Self = Self(1 << 3);
     /// the todos a collection gathered, which live in other files
     pub const COLLECTION: Self = Self(1 << 4);
-    pub const HISTORY: Self = Self(1 << 5);
     /// a field something is typed into, which is a modal rather than a panel
     pub const TYPING: Self = Self(1 << 6);
     /// the open file's todos are comments: a key that needs a document is
@@ -192,12 +191,7 @@ pub const BINDINGS: &[Binding] = &[
     // under the two sections that are not the file panel, which already has `tab`
     // and `shift+tab` on the row above and whose own key column has no room for an
     // eight-cell key
-    Binding::new(
-        "opt+↑/↓",
-        "prev / next",
-        Where::OUTLINE.or(Where::HISTORY),
-        Bar::No,
-    ),
+    Binding::new("opt+↑/↓", "prev / next", Where::OUTLINE, Bar::No),
     // ---- the file panel
     // "nav" in every panel, never the thing under the cursor: the arrows move the
     // cursor, and naming what it lands on read as an action on it — `↑/↓ todo` sat
@@ -237,12 +231,6 @@ pub const BINDINGS: &[Binding] = &[
     // the one action that reorders a file: only a file named for todos, whose order is
     // a list, and never a README's prose or a code file's code (RFC-045)
     Binding::new("F", "tidy", Where::TODO, Bar::Verb).only_in(Where::NAMED),
-    // ---- the history. A write is not a todo: its undo is `space`, never `x`, and
-    // `h` comes after the entry's own verbs because it is about the panel, not the row
-    Binding::new("↑/↓", "nav", Where::HISTORY, Bar::Verb),
-    Binding::new("space", "undo / redo", Where::HISTORY, Bar::Verb).on_something(),
-    Binding::new("d", "forget", Where::HISTORY, Bar::Verb).on_something(),
-    Binding::new("h", "hide / unhide", Where::HISTORY, Bar::Verb),
     // ---- every panel with something to copy: a file row the path, a todo the line, a
     // heading its text, a collection its name
     Binding::new(
@@ -283,7 +271,6 @@ fn here(app: &App) -> Where {
         Pane::Outline => Where::OUTLINE,
         Pane::FileView => Where::TODO,
         Pane::CollectionView => Where::COLLECTION,
-        Pane::History => Where::HISTORY,
     };
     if app.pane == Pane::Files && app.selected_file().is_some() {
         here = here.or(Where::FILE_ROW);
@@ -306,7 +293,6 @@ fn something(app: &App) -> bool {
         Pane::Outline => app.outline_idx < app.headings().len(),
         Pane::FileView => app.current_task().is_some(),
         Pane::CollectionView => app.task_idx < app.items.len(),
-        Pane::History => app.history_idx < app.file_history().len(),
     }
 }
 
@@ -361,14 +347,6 @@ pub fn section_keys(app: &App) -> Vec<String> {
 /// `h` is a switch, so its row says which way it goes.
 fn does_now(app: &App, binding: &Binding) -> &'static str {
     match binding.keys {
-        // two panels, two meanings, one key: each says what pressing it here would do
-        "h" if app.pane == Pane::History => {
-            if app.history_one_line {
-                text::UNHIDE
-            } else {
-                text::HIDE
-            }
-        }
         "h" => {
             if app.show_all {
                 text::HIDE_MD
@@ -463,13 +441,11 @@ mod tests {
             crate::testing::app(&[("TODOs.md", "# one\n\n- [ ] a\n\n## two\n\n- [ ] b\n")]);
         let line = super::general_keys(&app);
         assert!(line.contains("tab index"), "{line}");
-        assert!(line.contains("shift+tab history"), "{line}");
         assert!(line.contains("→ TODOs.md"), "{line}");
 
         app.pane = Pane::Outline;
         let line = super::general_keys(&app);
-        assert!(line.contains("tab history"), "{line}");
-        assert!(line.contains("shift+tab files"), "{line}");
+        assert!(line.contains("tab files"), "{line}");
 
         app.pane = Pane::FileView;
         let line = super::general_keys(&app);
@@ -511,7 +487,7 @@ mod tests {
     #[test]
     fn navigation_and_quit_are_not_repeated_per_section() {
         let (_tmp, mut app) = crate::testing::app(&[("TODOs.md", "- [ ] a\n")]);
-        for pane in [Pane::Files, Pane::Outline, Pane::FileView, Pane::History] {
+        for pane in [Pane::Files, Pane::Outline, Pane::FileView] {
             app.pane = pane;
             let hints = super::section_keys(&app);
             assert!(
@@ -520,29 +496,6 @@ mod tests {
                     .all(|hint| !hint.contains("tab") && !hint.contains("quit")),
                 "{hints:?}"
             );
-        }
-    }
-
-    #[test]
-    fn the_history_section_offers_undo_and_not_editing() {
-        let (_tmp, mut app) = crate::testing::app(&[("TODOs.md", "- [ ] a\n")]);
-        app.pane = Pane::History;
-        // nothing has been written, so there is no entry to undo: the bar offers the
-        // cursor and `h` (the panel's own way of showing less), and nothing about todos
-        assert_eq!(super::section_keys(&app), ["↑/↓ nav", "h unhide"]);
-
-        // one check, and there is something to undo
-        app.pane = Pane::FileView;
-        let _ = app.press(ratatui::crossterm::event::KeyCode::Char('x'));
-        app.pane = Pane::History;
-        let hints = super::section_keys(&app);
-        // a write is undone with `space`: `x` is the todo's key and is not offered here
-        assert_eq!(
-            hints,
-            ["↑/↓ nav", "space undo / redo", "d forget", "h unhide"]
-        );
-        for absent in ["n add", "e edit", "A-D prio"] {
-            assert!(!hints.contains(&absent.to_owned()), "{absent} in {hints:?}");
         }
     }
 

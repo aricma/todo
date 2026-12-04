@@ -90,13 +90,12 @@ fn a_collection_hides_the_index_because_a_collection_has_no_headings() {
         "{}",
         lines.join("\n")
     );
-    // files and history are still there, and the collection takes the right side
+    // the files are still there, and the collection takes the right side
     assert!(
         lines.iter().any(|line| line.contains(" files ")),
         "{}",
         lines.join("\n")
     );
-    assert!(lines.iter().any(|line| line.contains(" history")));
     assert!(lines.iter().any(|line| line.contains("#home todos")));
 
     // and back on a file row the index returns, with the file's headings in it

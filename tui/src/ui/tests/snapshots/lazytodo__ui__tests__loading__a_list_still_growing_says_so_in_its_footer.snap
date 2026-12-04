@@ -8,6 +8,10 @@ expression: "masked(&app, &screen(&app).join(\"\\n\"))"
 │b/TASKS.md  0/1             ││                                                │
 │c/README.md  0/1            ││                                                │
 │                            ││                                                │
+│                            ││                                                │
+│                            ││                                                │
+│                            ││                                                │
+│                            ││                                                │
 │[info] reading files        ││                                                │
 ╰────────────────────────────╯│                                                │
 ╭ [2] index ─────────────────╮│                                                │
@@ -16,13 +20,9 @@ expression: "masked(&app, &screen(&app).join(\"\\n\"))"
 │                            ││                                                │
 │                            ││                                                │
 │                            ││                                                │
-╰────────────────────────────╯│                                                │
-╭ [3] history ───────────────╮│                                                │
-│                            ││                                                │
-│                            ││                                                │
 │                            ││                                                │
 │                            ││                                                │
 │                            ││                                                │
 ╰────────────────────────────╯╰─────────────────────────────────────────── 0/1 ╯
- tab index · shift+tab history · → a/TODOs.md · f search · ? help · q quit
+ tab index · shift+tab index · → a/TODOs.md · f search · ? help · q quit
  ↑/↓ nav · n new file · d delete file · h unhide *.md · y copy           <version>

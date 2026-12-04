@@ -14,7 +14,7 @@ fn every_section_is_a_framed_section_with_its_title() {
         "# inbox\n\n- [ ] a\n- [x] b\n- [x] c\n\n## later\n",
     )]);
     let lines = screen(&app);
-    for title in ["files", "index", "history"] {
+    for title in ["files", "index"] {
         assert!(
             lines.iter().any(|line| line.contains(title)),
             "{title} missing:\n{}",
@@ -48,7 +48,7 @@ fn the_numbers_on_a_border_brighten_with_it() {
     );
 
     // and in a panel without the cursor they are dim, like its border
-    app.pane = crate::state::action::Pane::History;
+    app.pane = crate::state::action::Pane::Outline;
     let unfocused = numbers_style(&app);
     assert!(
         unfocused.add_modifier.contains(Modifier::DIM),

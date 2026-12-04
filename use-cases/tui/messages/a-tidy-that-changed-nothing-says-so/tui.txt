@@ -2,5 +2,7 @@ wait: [1] files
 key: right
 wait: [0] TODOs.md
 key: F
+wait: tidy
+key: Y
 wait: nothing to tidy
 screen: [note] nothing to tidy

@@ -15,6 +15,12 @@ expression: "masked(&app, &screen_at(&app, 120, 40).join(\"\\n\"))"
 │                                            ││9 - [ ] last                                                            │
 │                                            ││                                                                        │
 │                                            ││                                                                        │
+│                                            ││                                                                        │
+│                                            ││                                                                        │
+│                                            ││                                                                        │
+│                                            ││                                                                        │
+│                                            ││                                                                        │
+│                                            ││                                                                        │
 ╰────────────────────────────────────────────╯│                                                                        │
 ╭ [2] index ─────────────────────────────────╮│                                                                        │
 │# inbox                                     ││                                                                        │
@@ -27,12 +33,6 @@ expression: "masked(&app, &screen_at(&app, 120, 40).join(\"\\n\"))"
 │                                            ││                                                                        │
 │                                            ││                                                                        │
 │                                            ││                                                                        │
-╰────────────────────────────────────────────╯│                                                                        │
-╭ [3] history ───────────────────────────────╮│                                                                        │
-│                                            ││                                                                        │
-│                                            ││                                                                        │
-│                                            ││                                                                        │
-│                                            ││                                                                        │
 │                                            ││                                                                        │
 │                                            ││                                                                        │
 │                                            ││                                                                        │
@@ -40,5 +40,5 @@ expression: "masked(&app, &screen_at(&app, 120, 40).join(\"\\n\"))"
 │                                            ││                                                                        │
 │                                            ││                                                                        │
 ╰────────────────────────────────────────────╯╰─────────────────────────────────────────────────────────── 1/4  #1  @1 ╯
- tab index · shift+tab history · → TODOs.md · f search · ? help · q quit
+ tab index · shift+tab index · → TODOs.md · f search · ? help · q quit
  ↑/↓ nav · n new file · d delete file · h unhide *.md · y copy                                                   <version>

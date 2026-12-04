@@ -14,13 +14,12 @@ pub enum Pane {
     /// The todos of one tag or person, gathered from every file they are in. Its
     /// keys are the ones that make sense for a todo with no file of its own.
     CollectionView,
-    History,
 }
 
 impl Pane {
     /// Whether the cursor in this pane is on a todo: the file view's rows and a
-    /// collection's. The panes that hold something else — a file, a heading, a write —
-    /// answer no, which is how a key that acts on a todo stays out of them (RFC-049).
+    /// collection's. The panes that hold something else — a file, a heading — answer
+    /// no, which is how a key that acts on a todo stays out of them (RFC-049).
     pub const fn todos(self) -> bool {
         matches!(self, Self::FileView | Self::CollectionView)
     }
@@ -28,7 +27,7 @@ impl Pane {
     /// Whether the sidebar holds this section. `tab` and `opt+↑/↓` move between
     /// these; the file view is off to the side and `←` reaches it.
     pub const fn in_sidebar(self) -> bool {
-        matches!(self, Self::Files | Self::Outline | Self::History)
+        matches!(self, Self::Files | Self::Outline)
     }
 
     /// What the status bar calls this section.
@@ -38,7 +37,6 @@ impl Pane {
             Self::Outline => text::INDEX,
             Self::FileView => text::FILE_VIEW,
             Self::CollectionView => text::COLLECTION,
-            Self::History => text::HISTORY,
         }
     }
 }
