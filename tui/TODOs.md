@@ -6,9 +6,6 @@ Priority first, then the shortest way to get it. Within a priority the order is 
 they were written in; `## Done ✅` is the record of how each one was decided.
 
 - [ ] (A) make the diff view for changes a large model where we can jump through the changes and take either side or write our own #feat #ux #panels
-- [ ] add stats to the index so that we see the prios and number of todos and done todos per chapter
-- [ ] (B) deleting a tag from a todo in a collection removes the todo on enter but it should keep the todo in grey and let the user move to a different todo; OR we should not be able to edit todos in collections and rather enter the todo and find it in the file it belongs to where such behaviour does not need to be handled ... edits in collections are only check and prio but not edit the text #bug #ux #collections
-- [ ] (A) we need to save file scroll position and highlighted todo when switching files #feat #panels
 - [ ] (A) to fix the conflicts we get when adding a new todo while the underlying file changes we need to save the index of the todo we want to go after not the line of the file, then before writing we read the file again find the todo we want to go after and insert #bug #writes
 - [ ] (A) we need to fix the new todo input wrap ... it is a weird user experiance + the spaces are trimmed from the state before passed down to the view again with leads to a weird experinace where spaces are not visible until wrapped by another word #bug #ux #todos
 - [ ] (B) refactor the panel footer to be min 1 row and max 1/2 panel and depending on the max size we allow messages to stack up #feat #ux #messages
