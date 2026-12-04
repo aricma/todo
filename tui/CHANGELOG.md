@@ -35,6 +35,10 @@ with `Y` or `esc` when there is one to lose.
 
 ## Changed
 
+Messages were refactored: one model behind them, three scopes to say where one belongs (the
+session, a panel, a row), and new tests for each scope. What a message talks about is now what
+it stands next to.
+
 `{` and `}` move between blocks, the way vim's paragraph motion does. A block is a run of todos
 with nothing drawn between them: a blank row in a document, that `…` in a code file. In a
 collection the block is the file, and a file's finished todos are a stop of their own. Notes
@@ -117,6 +121,10 @@ wrong`, is now drawn in colour to align with how we draw tags and assignments in
 Scrolling the terminal no longer slides the screen away from you.
 
 ## Removed
+
+A key that a file does not offer says nothing now, where it used to print a line about why not.
+Most keys are not offered in most places, so explaining a few refusals while the rest stay
+silent reads as a rule that is not there. A key that does nothing now says nothing too.
 
 `v` is gone from the file panel. It cycled which rows the panel listed — files and
 collections, tags only, people only, files only — and the collections are now sorted
