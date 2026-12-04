@@ -12,6 +12,10 @@ release.
 
 ## Added
 
+A finished todo is drawn as one: the `[x]` is green, the bullet and the words are the grey of a
+note, and the priority, tags and people keep their colours. A long file reads in two weights
+without losing what the done work was.
+
 A file keeps the todo its cursor was on. Switching to another file and back lands on that
 todo, with the view's place in the file, so a trip to a neighbour is not a trip to the top.
 
