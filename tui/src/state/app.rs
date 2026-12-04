@@ -1,4 +1,4 @@
-//! The TUI's state: three panes, one open file, and the session history.
+//! The TUI's state: the panels, the open file, and where the cursor is in each.
 //!
 //! The screen is a function of this: nothing here draws, and nothing here reads
 //! the terminal, which is what makes every rule testable without a pty. A key
@@ -11,6 +11,7 @@
 //! day — leaves as `Action::Save` instead, so the state machine never has to be
 //! told how a save went.
 
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use aricma_todo_lib::collections;
@@ -55,6 +56,11 @@ pub struct App {
     pub pane: Pane,
     pub task_idx: usize,
     pub outline_idx: usize,
+    /// Where the cursor was in each file, by the line its todo sits on: a switch to
+    /// another file and back lands on that todo again, and the view's first row —
+    /// computed from the cursor — comes back with it. The line, not the row number: a
+    /// file read again can hold a todo fewer, and a line is what the document says.
+    view_cursor: BTreeMap<PathBuf, usize>,
     pub doc: Doc,
     pub baseline: Loaded,
     /// The path the app was opened on: file paths are shown relative to it.
@@ -140,6 +146,7 @@ impl App {
             file_idx: 0,
             task_idx: 0,
             outline_idx: 0,
+            view_cursor: BTreeMap::new(),
             root: path,
             single,
             show_all: false,
@@ -816,14 +823,56 @@ impl App {
     /// pointing into a file that is no longer open is how a key press ends up
     /// touching the wrong line.
     fn show(&mut self, loaded: Loaded) {
+        // the document in hand is still the one being left, so this is the last moment
+        // its cursor can be read
+        self.remember_cursor();
         self.doc = Doc::parse_at(&loaded.path, &loaded.text);
         self.baseline = loaded;
+        // a cursor that came back takes the index with it, as it does when a key moves
+        // it; a document opened for the first time starts at the top of both
         self.task_idx = 0;
         self.outline_idx = 0;
+        if let Some(row) = self.remembered_row() {
+            self.task_idx = row;
+            self.sync_outline();
+        }
         // the file was just read, so its numbers and its names come from that read: a
         // panel showing what the document no longer says is a panel about a file that is
         // not on screen any more
         self.refresh_entry();
+    }
+
+    /// Keep the open file's cursor for the next time the file is opened.
+    ///
+    /// A collection's cursor is a place in the list of items, not in the file, so it is
+    /// not what the file is remembered by: the file keeps the todo it was left on.
+    fn remember_cursor(&mut self) {
+        if self.collection.is_some() {
+            return;
+        }
+        let Some(task) = self.current_task() else {
+            return;
+        };
+        let path = self.baseline.path.clone();
+        self.view_cursor.insert(path, task.line);
+    }
+
+    /// The row to put the cursor on in a document that was just read: the todo it was
+    /// left on, or the first one after it when that line is gone — a file another hand
+    /// changed is still the file this cursor belongs to. `None` for a file never left
+    /// and for a collection, whose cursor is a place in the list of items.
+    fn remembered_row(&self) -> Option<usize> {
+        if self.collection.is_some() {
+            return None;
+        }
+        let line = *self.view_cursor.get(&self.baseline.path)?;
+        let tasks = self.tasks();
+        Some(
+            tasks
+                .iter()
+                .position(|task| task.line >= line)
+                .unwrap_or_else(|| tasks.len().saturating_sub(1)),
+        )
     }
 
     /// The open file's entry — how much it holds and which tags and people it mentions —

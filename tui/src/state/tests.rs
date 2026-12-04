@@ -1579,3 +1579,47 @@ fn below(app: &crate::state::App) -> String {
         app.doc.render(),
     )
 }
+
+/// A file keeps the todo its cursor was left on, so a switch to a neighbour and back is
+/// not a trip to the top of the file. The view's first row is computed from the cursor,
+/// so the scroll comes back with it.
+#[test]
+fn switching_away_from_a_file_and_back_puts_the_cursor_where_it_was_left() {
+    let (_tmp, mut app) = app(&[
+        (
+            "a/TODOs.md",
+            "- [ ] one
+- [ ] two
+- [ ] three
+",
+        ),
+        (
+            "b/TODOs.md",
+            "- [ ] other
+- [ ] another
+",
+        ),
+    ]);
+    let opened = app.open_file().expect("a file is open");
+
+    app.pane = Pane::FileView;
+    press(&mut app, KeyCode::Char('G'));
+    let left_on = app.current_task().expect("a todo under the cursor").line;
+    assert_ne!(left_on, 0, "the cursor was left on a todo below the first");
+
+    app.pane = Pane::Files;
+    press(&mut app, KeyCode::Down);
+    assert_ne!(
+        app.open_file().as_deref(),
+        Some(opened.as_path()),
+        "the other file is open"
+    );
+    press(&mut app, KeyCode::Up);
+    assert_eq!(app.open_file().as_deref(), Some(opened.as_path()));
+
+    assert_eq!(
+        app.current_task().expect("a todo under the cursor").line,
+        left_on,
+        "the first file comes back on the todo it was left on"
+    );
+}
