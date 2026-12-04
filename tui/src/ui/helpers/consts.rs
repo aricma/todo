@@ -63,15 +63,17 @@ pub const MIN_WRAP: usize = 8;
 pub const PAD: u16 = 1;
 /// The accent: the frame of whatever has the cursor.
 pub const ACCENT: Color = Color::Cyan;
-/// The priority letters, in the colour each one means: A red, B yellow, C blue, D grey.
+/// The priority letters, in the colour each one means: A red, B orange, C blue, D grey.
 ///
-/// Every one of them is read as text on a dark terminal and as a background under dark
-/// text on the band, so the hues are lifted off the pure ones — pure blue is invisible as
-/// text, and a dark red cannot carry black writing.
-pub const PRIO_A: Color = Color::Rgb(255, 110, 110);
-pub const PRIO_B: Color = Color::Yellow;
-pub const PRIO_C: Color = Color::Rgb(120, 170, 255);
-pub const PRIO_D: Color = Color::Rgb(150, 150, 150);
+/// They are the **same four colours the messages use**, and by reference, not by a second
+/// copy of the values: the screen spends four hues here and five in a footer, and a rank that
+/// drifted from its kind would be two reds meaning one thing. What keeps the two readings
+/// apart is the token and the place, never the hue: a rank is a letter in a row, a message is
+/// a sentence in a footer (RFC-039 rule 4).
+pub const PRIO_A: Color = ERROR;
+pub const PRIO_B: Color = WARNING;
+pub const PRIO_C: Color = INFO;
+pub const PRIO_D: Color = NOTE;
 /// The colours a body's remaining pieces are drawn in: a tag, an assignee.
 pub const TAG: Color = Color::Cyan;
 pub const ASSIGNEE: Color = Color::Magenta;
@@ -97,11 +99,14 @@ pub fn selection() -> Style {
     Style::default().fg(SELECTED_TEXT).bg(SELECTED)
 }
 
-/// A rule being explained: not red, because nothing failed, and not yellow, which
-/// is the colour of a highlight.
+/// A rule being explained: not red, because nothing failed. It is the second priority's
+/// colour too.
 pub const WARNING: Color = Color::Rgb(255, 165, 0);
-/// Red is kept for a write that did not happen, and for nothing else.
-pub const ERROR: Color = Color::Red;
+/// Red is kept for a write that did not happen, and for the first priority, which wears it.
+///
+/// Not the terminal's `Red`: this value is also the ground the banded `(A)` is drawn on, and
+/// a theme decides for itself how dark its red is. This one carries black text at 6.1:1.
+pub const ERROR: Color = Color::Rgb(255, 65, 65);
 /// The program talking about itself — a tree being read, a list still growing. The
 /// warning's brightness in blue: a note, not a highlight and not a failure.
 pub const INFO: Color = Color::Rgb(130, 200, 255);

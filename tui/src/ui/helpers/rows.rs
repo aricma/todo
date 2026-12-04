@@ -91,7 +91,7 @@ pub fn todo_rows(
     width: usize,
 ) -> Vec<Line<'static>> {
     let body = prompt.map_or(task.body.as_str(), |prompt| prompt.text());
-    line_rows(&task.lead(), body, selected, width)
+    line_rows(&task.lead(), body, selected, task.done, width)
 }
 
 /// A row whose band starts after a prefix: a heading's `##`, a history entry's dot and
@@ -115,12 +115,18 @@ pub fn banded_after(prefix: Line<'static>, text: &str, width: usize) -> Line<'st
 /// own reads as a broken todo rather than an invitation. The dots are drawn, never
 /// written: the file gets the title, not the hint.
 pub fn waiting_rows(task: &Task, selected: bool, width: usize) -> Vec<Line<'static>> {
-    line_rows(&task.lead(), "…", selected, width)
+    line_rows(&task.lead(), "…", selected, false, width)
 }
 
 /// The same for a line that was read rather than parsed: a collection's item keeps
 /// its `lead` as a string, because the file it came from is not the open document.
-pub fn line_rows(lead: &str, body: &str, selected: bool, width: usize) -> Vec<Line<'static>> {
+pub fn line_rows(
+    lead: &str,
+    body: &str,
+    selected: bool,
+    done: bool,
+    width: usize,
+) -> Vec<Line<'static>> {
     // the continuation rows line up under the body, not under the bullet
     let pad = " ".repeat(UnicodeWidthStr::width(lead));
     wrap::lines(body, line_width(lead, width))
@@ -135,8 +141,10 @@ pub fn line_rows(lead: &str, body: &str, selected: bool, width: usize) -> Vec<Li
             // in a panel of the file's own todos the line *is* the todo, bullet and
             // all, so the band covers it from the left edge. A comment's lead may name a
             // person or a tag in its parenthesis, and that name is a name here too.
-            let mut spans = spans::lead(&prefix, selected);
-            spans.extend(styled(spans::pieces(&chunk), selected));
+            // the continuation rows carry no checkbox, and a finished todo stays quiet
+            // down the whole of itself
+            let mut spans = spans::lead(&prefix, selected, done && index == 0);
+            spans.extend(styled(spans::pieces(&chunk), selected, done));
             let line = Line::from(spans);
             if selected {
                 pad_with_band(line, width)
@@ -174,11 +182,21 @@ pub fn line_row_count(lead: &str, body: &str, width: usize) -> usize {
 /// Under the cursor everything takes the band — except a tag, a person and a priority,
 /// which keep being what they were: their own colour behind them and dark text on top, so a
 /// row still says what a todo is about while the cursor sits on it.
-pub fn styled(pieces: Vec<(Span<'static>, Segment)>, selected: bool) -> Vec<Span<'static>> {
+pub fn styled(
+    pieces: Vec<(Span<'static>, Segment)>,
+    selected: bool,
+    done: bool,
+) -> Vec<Span<'static>> {
     pieces
         .into_iter()
         .map(|(span, role)| {
-            let style = spans::style(role, &span.content, selected);
+            let mut style = spans::style(role, &span.content, selected);
+            // a finished todo's words go the grey of a note. Its priority, tags and people
+            // keep their colours: what the todo is about is still worth reading, and the
+            // checkbox is what says the work is over (RFC-058)
+            if done && matches!(role, Segment::Title) && !selected {
+                style = style.fg(consts::NOTE);
+            }
             Span::styled(span.content, style)
         })
         .collect()

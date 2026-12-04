@@ -9,7 +9,9 @@ use crate::state::prompt::{Mode, Prompt};
 use crate::testing::{
     app, press, row, screen, screen_at, single, single_named, terminal, type_text, HEIGHT, WIDTH,
 };
-use crate::ui::helpers::consts::{self, ASSIGNEE, PRIO_A, PRIO_B, PRIO_C, PRIO_D, TAG};
+use crate::ui::helpers::consts::{
+    self, ASSIGNEE, ERROR, INFO, NOTE, PRIO_A, PRIO_B, PRIO_C, PRIO_D, TAG, WARNING,
+};
 
 #[test]
 fn the_todos_panel_numbers_the_lines_it_shows() {
@@ -581,6 +583,16 @@ fn a_name_in_a_comments_parenthesis_wears_its_colour() {
     );
 }
 
+/// The screen spends four hues, not eight: a rank wears the colour of the message it sits
+/// beside, and one edit can never move a rank out of step with its kind (RFC-039 rule 4).
+#[test]
+fn the_four_ranks_wear_the_colours_the_messages_wear() {
+    assert_eq!(
+        (PRIO_A, PRIO_B, PRIO_C, PRIO_D),
+        (ERROR, WARNING, INFO, NOTE)
+    );
+}
+
 /// A, B, C and D on one screen are four letters in four colours, and the row under the
 /// cursor keeps its priority's colour behind the letter instead of losing it to the band.
 #[test]
@@ -631,4 +643,33 @@ fn the_four_priorities_are_four_colours() {
     assert!(bold("(A)"), "the first value is bold");
     assert!(!bold("(B)"), "and the second is not");
     assert!(!bold("(C)") && !bold("(D)"), "nor the last two");
+}
+
+/// A finished todo reads as one that is over: the checkbox is green, the bullet in front of it
+/// and the words after it are the grey of a note, and what the todo is about — its priority,
+/// its tags, its people — keeps the colour that says what it is (RFC-058).
+#[test]
+fn a_finished_todo_is_quiet_except_for_its_checkbox_and_its_names() {
+    let (_tmp, app) = single("- [ ] (A) buy milk #shop @ann\n- [x] (A) pay rent #home @sam\n");
+    let lines = screen(&app);
+    let terminal = terminal(&app, WIDTH, HEIGHT);
+    let buffer = terminal.backend().buffer();
+    let row = lines
+        .iter()
+        .position(|line| line.contains("pay rent"))
+        .unwrap_or_else(|| panic!("the finished todo is on screen: {}", lines.join("\n")));
+    let cell = |needle: &str| {
+        let at = lines[row].find(needle).unwrap_or_else(|| {
+            panic!("{needle} is on the row: {:?}", lines[row]);
+        });
+        let column = u16::try_from(lines[row][..at].chars().count()).unwrap();
+        buffer[(column, u16::try_from(row).unwrap())].clone()
+    };
+
+    assert_eq!(cell("[x]").fg, consts::SUCCESS, "the checkbox says done");
+    assert_eq!(cell("- [x]").fg, consts::NOTE, "the bullet has gone quiet");
+    assert_eq!(cell("pay rent").fg, consts::NOTE, "so have the words");
+    assert_eq!(cell("(A)").fg, PRIO_A, "the priority is still a priority");
+    assert_eq!(cell("#home").fg, TAG, "a tag is still a tag");
+    assert_eq!(cell("@sam").fg, ASSIGNEE, "a person is still a person");
 }

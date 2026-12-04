@@ -6,7 +6,9 @@ use aricma_todo_lib::model::Segment;
 use ratatui::style::{Color, Modifier, Style};
 use ratatui::text::{Line, Span};
 
-use crate::ui::helpers::consts::{ASSIGNEE, PRIO_A, PRIO_B, PRIO_C, PRIO_D, SELECTED_TEXT, TAG};
+use crate::ui::helpers::consts::{
+    ASSIGNEE, NOTE, PRIO_A, PRIO_B, PRIO_C, PRIO_D, SELECTED_TEXT, SUCCESS, TAG,
+};
 
 /// The style for one recognised piece, with the row's highlight in mind. `text` is what the
 /// piece will be drawn as: a priority is coloured by its own letter, so the one thing that
@@ -43,7 +45,7 @@ fn prio_letter(text: &str) -> Option<char> {
         .map(|letter| letter.to_ascii_uppercase())
 }
 
-/// The colour of a priority, from its letter: A red, B yellow, C blue, D grey (RFC-039). A token
+/// The colour of a priority, from its letter: A red, B orange, C blue, D grey (RFC-039). A token
 /// with no letter in it is grey, which is what D is.
 fn prio_colour(letter: Option<char>) -> Color {
     match letter {
@@ -82,26 +84,51 @@ pub fn name_style(colour: Color, highlighted: bool) -> Style {
 /// parenthesis carries — `// FIXME(@alice): `, `# FIXME(#542): ` — in the colour a name
 /// has. The parenthesis is read once, where the note is recognised (RFC-021), so the lead
 /// is the only place the name survives as text.
-pub fn lead(text: &str, highlighted: bool) -> Vec<Span<'static>> {
+pub fn lead(text: &str, highlighted: bool, done: bool) -> Vec<Span<'static>> {
+    // a finished todo's checkbox is the one part of the lead that says the line is done, so
+    // it wears the green a done thing wears and the bullet in front of it goes quiet with the
+    // body — the row reads at a glance as one that is over
+    if done {
+        if let Some(at) = text.rfind("[x]") {
+            let (bullet, checkbox) = text.split_at(at);
+            let (checkbox, after) = checkbox.split_at("[x]".len());
+            return vec![
+                plain(bullet.to_owned(), highlighted, done),
+                name(checkbox.to_owned(), SUCCESS, highlighted),
+                plain(after.to_owned(), highlighted, done),
+            ];
+        }
+    }
     let mut spans = Vec::new();
     let mut plain_from = 0;
     for (start, end, colour) in names(text) {
         if start > plain_from {
-            spans.push(Span::styled(
-                text[plain_from..start].to_owned(),
-                style(Segment::Title, "", highlighted),
-            ));
+            spans.push(plain(text[plain_from..start].to_owned(), highlighted, done));
         }
         spans.push(name(text[start..end].to_owned(), colour, highlighted));
         plain_from = end;
     }
     if plain_from < text.len() {
-        spans.push(Span::styled(
-            text[plain_from..].to_owned(),
-            style(Segment::Title, "", highlighted),
-        ));
+        spans.push(plain(text[plain_from..].to_owned(), highlighted, done));
     }
     spans
+}
+
+/// A run of the lead that carries nothing of its own: the indentation, the bullet, the space
+/// after the checkbox. A finished todo's lead is quieted to the grey its body goes, so the
+/// only thing loud on the row is the checkbox and the names.
+fn plain(text: String, highlighted: bool, done: bool) -> Span<'static> {
+    let style = style(Segment::Title, "", highlighted);
+    // on the band the lead is the band's dark text: a grey there would be a second, muddier
+    // weight of the same row
+    Span::styled(
+        text,
+        if done && !highlighted {
+            style.fg(NOTE)
+        } else {
+            style
+        },
+    )
 }
 
 /// The `#name` and `@name` inside a parenthesis, with the byte range of the name itself —
