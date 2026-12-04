@@ -91,8 +91,7 @@ which is a lint run on the file, not a place to work.
   wrong.
 - Should a bare bullet adjacent to a cluster be *reported* (a hint offered), or is the
   absence of a hint the absence of a claim?
-- When a hint is accepted and `- foo` becomes `- [ ] foo`, what does the history entry
-  say (RFC-008)? `new todo` would be a lie — nothing was typed; `fixed bullet`?
+- When a hint is accepted and `- foo` becomes `- [ ] foo`, is that one write or two?
 - Does `- [ ]` in a **fenced** code block count? It does not today: a fenced line is
   never a todo, and the finding path skips it too. That is deliberate: an example is not
   a task.

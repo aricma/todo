@@ -19,25 +19,26 @@ it was opened. The path is the resolved one, so `lazytodo .` shows the folder's 
 path; a path too long for the row loses its front.
 
 **Panels** are framed boxes, each with a number in its title: `[0]` the right-hand
-panel (the file view, or a collection's todos), `[1]` files, `[2]` index, `[3]`
-history. The number is also the key that jumps there. The panel that has the cursor
-carries a `●` before its name and a bright border.
+panel (the file view, or a collection's todos), `[1]` files, `[2]` index. The number is
+also the key that jumps there. The panel that has the cursor carries a `●` before its
+name and a bright border.
 
-**Two layouts.** Opened on a **folder**: files, index and history down the left, the
-open file's text down the right. Opened on **one file**: no files panel, the index over
-the history, the file itself on the right. A code file has no headings and no way to
-make one, so it has no index either — the sidebar is the history alone.
+**Two layouts.** Opened on a **folder**: files over the index down the left, the open
+file's text down the right, each of the two taking half the column. Opened on **one
+file**: no files panel, so the index has the column to itself and the file is on the
+right. A code file has no headings and no way to make one, so it has no index either —
+the sidebar is the files panel alone, whole and tall.
 
 **A collection** (`#home`, `@sam`) has no headings of its own, so while one is open the
-sidebar is the files panel and the history, and `tab` walks those two. Stepping back
-onto a file row brings the index back.
+index steps aside and the files panel has the column. Stepping back onto a file row
+brings the index back.
 
 **Sidebar and view.** `tab` / `shift+tab` loop the sidebar; `→` steps into the view and
 `←` comes back to the section you left. Being in the view is what lets `x` check a todo.
 
 **The cursor row** wears a green band across the panel's text. Gutters — line numbers,
-a heading's `##`, the history's dot and lanes — stay unbanded, so a marker never looks
-like a selection. Nothing is inserted above or below the row: the neighbours stay put.
+a heading's `##` — stay unbanded, so a marker never looks like a selection. Nothing is
+inserted above or below the row: the neighbours stay put.
 
 **The thumb** is `▐` on the panel's right border, there whenever the rows do not fit.
 Its length is the share of the rows you can see, and it reaches the bottom of the panel
@@ -130,22 +131,22 @@ you are in first. `?`, `esc` and `q` close it.
 | key | what it does |
 | --- | --- |
 | `Tab` / `Shift-Tab` | next / previous sidebar section; loops, and never crosses to the right. The status bar names the panel it would reach (`tab index`) |
-| `0`–`3` | the panel whose title carries that number; a panel that is not on screen has no number |
+| `0`–`2` | the panel whose title carries that number; a panel that is not on screen has no number |
 | `→` | step into the view: the file, or the collection the cursor is on |
 | `←` | cross back to the sidebar section you left |
-| `↓` / `↑` | move inside the panel: file, heading, todo, history entry |
+| `↓` / `↑` | move inside the panel: file, heading, todo |
 | `g` / `G` | first / last row of the panel |
 | `{` / `}` | the block before or after: todos with nothing drawn between them, a blank row in a document or a `…` in a code file; in a collection the next file, or the first done todo of this one |
 | `home` / `end` | the same |
-| `x` / `Space` | check or uncheck the selected todo, where todos are shown. In the history `Space` alone undoes or redoes the entry |
-| `d` | delete the selected todo (then a capital `Y`), the whole file in the files panel (the same capital), or a history row (no question) |
+| `x` / `Space` | check or uncheck the selected todo, where todos are shown |
+| `d` | delete the selected todo (then a capital `Y`), or the whole file in the files panel (the same capital) |
 | `n` | new: a todo file in the files panel, a todo in a todo panel, a heading in the index |
 | `e` | edit the selected todo's text, on its own row |
 | `K` / `J` | move the selected todo up or down |
 | `Ctrl+↑` / `Ctrl+↓` | the same |
 | `A`–`D` | set the priority; the letter a todo already has clears it |
 | `enter` | a collection's row: open the file the todo lives in, with the cursor on it |
-| `h` | show less of the list: every `*.md` or only todo files, in the files panel; one row or wrapped, in the history |
+| `h` | show less of the list: every `*.md` or only the files named for todos |
 | `y` | copy: a file's path, a heading's text, a collection's word, or the todo as an OPS document |
 | `t` | a blank row between rows, or none |
 | `f` | open the search popover |
@@ -222,34 +223,32 @@ then by title — A, B, C, D, then the ones with none — and every finished tod
 `## Done ✅` chapter, which is added at the end when the file has none. The blank lines are
 rebuilt too: two before a heading, one between any other two blocks, none between two todos,
 and nothing above the first line. A heading that sits *under* the one above it — a title, then
-its first section — takes one blank line instead of two, so the two read as one block. A sub-todo travels with the todo it belongs to, and a fenced
-code block is left exactly as it is.
+its first section — takes one blank line instead of two, so the two read as one block. A
+sub-todo travels with the todo it belongs to, and a fenced code block is left exactly as it
+is.
 
 Only a file named for todos can be tidied — `TODOs.md`, `Tasks.md` — so a README's prose and a
 code file's code are never reordered, and the key is not offered for them. A file that is
 already tidy is not rewritten: a grey `[note] nothing to tidy` appears under the file, in
 the panel that shows it.
 
-One press is one write, and it drops the file's undo history: every entry in it points at a line
-number, and tidying is the one action that moves them all. Because that is not part of what
-"format" sounds like, it asks first — but only when there is a history to lose:
+One press rewrites the whole file, and there is no undo: the order, the chapter and the blank
+lines all change at once. Because that is not what "format" sounds like, it always asks first:
 
 ```
 ╭ tidy TODOs.md ─────────────────────────╮
 │ Tidying is not destructive: every todo │
 │ stays, and only the order and the      │
 │ blank lines are rebuilt.               │
-│ The history of this file is dropped,   │
-│ though, because its entries point at   │
-│ lines that move.                       │
+│ The whole file is rewritten in place,  │
+│ though, and there is no undo.          │
 │                                        │
 │ Confirm to proceed.                    │
 ╰─────────────── esc cancel · Y tidy ────╯
 ```
 
-`Y` tidies and `esc` leaves everything as it was, history included. A file with nothing
-recorded is tidied on the press, with no question. Afterwards the header says
-`tidied, history cleared`, and the file's own history (git) is what a tidy can be undone with.
+`Y` tidies and `esc` leaves the file exactly as it was. Afterwards the header says
+`tidied`, and version control is what a tidy is taken back with.
 
 ### Moving a todo
 
@@ -261,7 +260,7 @@ down. Prose, blank lines and headings are stepped over.
 A move that cannot happen says why: `nothing below it to swap with` at the end of the
 file, `nothing above it to swap with` when the heading above is the file's own title.
 
-One press is one change, so one undo puts the todo back where it was.
+One press is one change, and the file on disk is the only order there is.
 
 ### Adding a todo
 
@@ -318,8 +317,7 @@ in the files panel asks the same question, always — the panel says which file:
 ```
 
 Only a capital `Y` deletes; `esc`, `enter`, `n` and a lowercase `y` all cancel. After a
-file is deleted a neighbour opens; deleting the last one ends the session. `d` in the
-history forgets that row instead, without asking.
+file is deleted a neighbour opens; deleting the last one ends the session.
 
 ### Copying
 
@@ -373,37 +371,14 @@ where the list scrolls instead. The title says how many matched (`search · 12
 matches`); a query that matched nothing says `no todo matches`. The query survives
 closing, and `ctrl+u` clears it.
 
-### Undoing and redoing
+### Taking a write back
 
-The history panel lists what this session wrote, per file, newest first. A row says
-what was done and to which todo — `check · pay rent`, `priority B · ship it`,
-`delete · old idea` — in front of a dot: `●` in effect, `○` undone. `x` on a row undoes
-it; on an undone row it redoes it.
+Every write goes straight to the file, so the file is the truth and `git` is the way back:
+`git diff` shows what this session changed, and `git restore` puts a line, a file or the
+folder back — the last hour included, which is what a commit cannot do.
 
-`d` undoes the row and forgets it, without asking.
-
-A write that added or removed a line replays literally in both directions, so undoing
-a delete puts the same line back and redoing it deletes it again.
-
-Undoing a write undoes the writes that depend on it — the nearest older write to the
-same line that it reverses — and nothing else:
-
-```
-╭──● priority clear · write the README
-│╭─● uncheck · write the README
-╰┼─● priority B · write the README
- ╰─● check · write the README
-```
-
-`╭` leaves a row downwards, `│` carries on, `╰` arrives and runs into the write it
-lands on, and `┼` is a lane running through a run. Each chain keeps a lane of its own,
-and no label moves for it.
-
-A row can only go back on top of the write it undoes, so `x` on a row whose dependency
-is undone refuses with `enable the write below it first`. An undo that would write a
-line no longer as it was left refuses with `that line no longer reads as the write left it`.
-Nothing is left half undone. Quitting forgets the history: it is this session's, and there is no
-undo file.
+The two writes that take the most ask first: `d` on a todo (the whole line, and everything
+indented under it) and `F` on a file (the whole file is rewritten).
 
 ### Opening the file behind a collection
 
@@ -413,8 +388,7 @@ between one file and the next and the file's own line numbers in the gutter. `�
 hands the keyboard over and `←` gives it back.
 
 `enter` ends the reading: the collection closes, the files panel's cursor moves to that
-file's row, the index comes back on the heading over the todo, the view scrolls to it,
-and the history shows that file's writes.
+file's row, the index comes back on the heading over the todo, and the view scrolls to it.
 
 `x`, `e`, `A`–`D`, `d` and `y` work on a collection's todos, and each write goes to the
 file that todo came from. `n` and moving do nothing, and say nothing either; `h` is not
@@ -467,16 +441,15 @@ meantime, the save is refused and becomes a question:
 ```
 
 - **`Y` keeps yours**: your document is written over the file, and stays the baseline.
-- **`t` takes theirs**: the file is re-read, your edit is dropped, and so is the
-  history, which was anchored to text that no longer exists.
+- **`t` takes theirs**: the file is re-read and your edit is dropped.
 - **`q`** quits, and the edit goes with it.
 
 Nothing else dismisses it: every other question can be cancelled safely, but cancelling
 this one would have to pick a side.
 
 A file changed while nothing is being typed is not a conflict — it is simply re-read,
-and the screen says `reloaded from disk`. There is no reload key; switching to a file
-reads it fresh, and a write by anyone else arrives within a second.
+and the screen says `reloaded from disk`. Switching to a file reads it fresh, and a write
+by anyone else arrives within a second.
 
 ## Messages
 
@@ -488,8 +461,6 @@ a footer the focused panel gives up a row for, so the rows never move for it.
 
 | message | tone | where |
 | --- | --- | --- |
-| `enable the write below it first` | orange | under the history row, while that row is selected, until the row below is switched back on |
-| `that line no longer reads as the write left it` | orange | under the history row that refused |
 | `a todo needs a title` | orange | in the field, under what was typed |
 | `… more than 10000 lines, not opened` | orange | the bottom of the files panel |
 | `nothing below it to swap with`, `nothing above it to swap with` | orange | the focused panel's footer |

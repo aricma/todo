@@ -5,11 +5,10 @@
 
 ## Context
 
-A session shows up to four things at once, and two of them can show todos. As long
-as every one of them was called "the todos panel", a sentence about the screen could
-not be answered without asking which panel was meant: an item that said *add line
-numbers to the todos panel* was already true of two panels and false of a third, and
-every reader took it to be about a different one.
+A session shows a list of places on the left and a document on the right, and two panels can
+show todos. With one name for both of them, a sentence about the screen cannot be answered
+without asking which panel is meant: *add line numbers to the todos panel* is true of two
+panels and false of a third, and every reader takes it to be about a different one.
 
 Two panels really do show todos, and they are not the same panel doing two jobs. A
 file's todos are read inside the **file view**, which draws the whole document —
@@ -21,20 +20,27 @@ collection*, with their line numbers and their stats, and nothing else.
 A todo is therefore one line among prose in the file view, and a row of its own in a
 collection's todos panel.
 
+The two columns have one rule between them: the sections share the left column equally,
+and a session with none of them gives the whole window to the document.
+
 ## Behaviour
 
+0. **The sections down the left column MUST share it equally**, and a session with one of them MUST
+   give that one the whole column: the split is about who is next to whom, not about ranking them.
+   A session with **no** section MUST give the whole window to the document, because a column with
+   no frame in it is a column of the screen given to nothing.
+
 1. The panels **MUST** be called, and titled, exactly: **files panel** (`files`),
-   **index panel** (`index`), **history panel** (`history`), **todos panel**
-   (`<collection> todos`), **file view** (the file's path). These five names are the
-   names in `docs/glossary.md`, and the glossary is the list an argument is settled
-   with.
+   **index panel** (`index`), **todos panel** (`<collection> todos`), **file view**
+   (the file's path). These four names are the names in `docs/glossary.md`, and the
+   glossary is the list an argument is settled with.
 2. A panel **MUST NOT** be named for where it sits. No "left panel", no "middle", no
    "right side": the layout moves between a folder session and a single-file session,
    and the names do not move with it.
    A single-file session **MUST** be the same window as a folder session minus the files
-   panel: the sections down the left column (the index, where there is one, above the
-   history) and one panel down the right. It **MUST NOT** stack its sections on the right instead — that was the
-   shape it had, and it made one file look like a different program from two.
+   panel: the section down the left column (the index, where there is one) and one panel
+   down the right. Its sections **MUST NOT** stack on the right instead: one file is the
+   same program as two, and only the panel it has no use for is missing.
    `→` and `←` **MUST** cross between the two columns in both layouts, and come back to
    the section they left — the right-hand panel is the same file view in both
    ([RFC-031](RFC-031-panel-navigation.md)) — and the status bar **MUST** name the
@@ -47,8 +53,7 @@ collection's todos panel.
    colour ([RFC-039](RFC-039-priority-colour.md)), edited in place with the same cursor — in the file view and in a
    collection's todos panel alike. **Scrolling** is
    the same arithmetic in every panel too (RFC-025): a panel that draws every row into
-   its rect clips its list and lets the cursor walk off the bottom, which is what the
-   list of todos did until it caught up.
+   its rect clips its list and lets the cursor walk off the bottom.
 5. The **file view MUST** show the whole document, in file order, with prose — it is
    the one place the prose around a todo can be read — and it is what a single-file
    session shows, in the same window, rather than a list of the file's todos. It
@@ -61,25 +66,24 @@ collection's todos panel.
    wherever the panel it is about is not the one on screen.
 8. A panel's title **MUST** start with the number of the key that jumps to it: `[0]`
    for the right-hand one (the file view, or a collection's todos panel, which take
-   that place in turn), then `[1]` files, `[2]` index, `[3]` history. The numbers
+   that place in turn), then `[1]` files, `[2]` index. The numbers
    follow the panels' rank ([RFC-031](RFC-031-panel-navigation.md)), so they are the
    same in every layout of this screen. The numbers **MUST NOT** follow
    the layout: a number that moved between a folder session and a single-file one would
    be a different key in each. A panel that is not on screen **MUST NOT** be reachable
    by its number.
+
 ## Why not the alternative
 
-Keeping one implementation that switches on its source is a separate question from
-the naming, and it is the smaller half of this RFC: the two panels already share the
-todo row's drawing, the gutter width and the band, and only their source differs. Folding them into one module is
-allowed by rule 4 without being required by it, and doing it while the names are
-still moving would rename the sink as well as the tap.
+Keeping one implementation that switches on its source is a separate question from the
+naming, and it is the smaller half of this RFC: the two panels share the todo row's
+drawing, the gutter width and the band, and only their source differs. Rule 4 allows one
+module without requiring it.
 
-The alternative that was rejected outright: **one panel that shows everything**,
-todos and prose and file rows together, so there is only ever one "list". It was
-rejected because a file's prose is not a place a cursor goes, and a list where some
-rows are prose has to explain which rows can be acted on — which is the file view's
-job, done worse.
+**One panel that shows everything** — todos, prose and file rows together, so there is only
+ever one "list" — is the other way to have one name. A file's prose is not a place a cursor
+goes, and a list where some rows are prose has to explain which rows can be acted on, which
+is the file view's job done worse.
 
 ## Consequences
 
@@ -88,14 +92,14 @@ job, done worse.
   row whose kind decides what the status bar offers.
 - Two panels showing todos means two places a numbering bug can hide, and rule 4 is
   what makes that acceptable: the same rules, tested in both.
-- The glossary is now load-bearing: code that names a panel differently from the
-  glossary is a bug, not a style choice.
+- The glossary is load-bearing: code that names a panel differently from the glossary is
+  a bug, not a style choice.
 
-12. A panel that is still waiting for its content **MUST** say so in its **footer** —
-    the last row of the panel, where the panel talks about itself — and never in its
-    body: a row of the list is a file, and a line that cannot be selected, banded or
-    counted is not one. The files panel's footer already holds its warnings; the file
-    view's body stays empty while the document it shows is not read yet (RFC-032).
+9. A panel that is still waiting for its content **MUST** say so in its **footer** —
+   the last row of the panel, where the panel talks about itself — and never in its body:
+   a row of the list is a file, and a line that cannot be selected, banded or counted is
+   not one. The files panel's footer holds its warnings; the file view's body stays empty
+   while the document it shows is not read yet (RFC-032).
 
 ## Open questions
 

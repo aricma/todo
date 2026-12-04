@@ -56,7 +56,7 @@ did nothing" have to be told apart.
 
 **A message log, scrollable, in a panel of its own.** Every event that produces a message is already
 a clue on screen; a second list of the same events is a second thing to read, and it grows without
-end. The history panel exists, and it lists *writes* ([RFC-008](RFC-008-history-and-undo.md)).
+end. The file itself is that list, and its version control is the record of what was done to it.
 
 **Toasts, fades, timeouts.** A line that leaves on a timer is a line a person can miss; a line that
 stays until the next key is one they cannot ([RFC-055](RFC-055-drawing-a-message.md)).

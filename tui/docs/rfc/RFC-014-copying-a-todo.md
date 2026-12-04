@@ -1,7 +1,7 @@
 # Copying a todo
 
 - **Date:** 2026-10-02
-- **Related:** [RFC-004](RFC-004-clipboard.md), [RFC-008](RFC-008-history-and-undo.md), [RFC-013](RFC-013-a-todo-is-a-checkbox.md), [RFC-041](RFC-041-origin-of-a-copy.md), [RFC-042](RFC-042-copy-keybinding.md), [RFC-043](RFC-043-copied-document.md), [RFC-044](RFC-044-pasting-a-todo.md)
+- **Related:** [RFC-004](RFC-004-clipboard.md), [RFC-013](RFC-013-a-todo-is-a-checkbox.md), [RFC-041](RFC-041-origin-of-a-copy.md), [RFC-042](RFC-042-copy-keybinding.md), [RFC-043](RFC-043-copied-document.md), [RFC-044](RFC-044-pasting-a-todo.md)
 
 ## Context
 

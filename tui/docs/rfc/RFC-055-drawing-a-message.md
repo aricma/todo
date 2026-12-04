@@ -1,7 +1,7 @@
 # About drawing a message
 
 - **Date:** 2026-12-05
-- **Related:** [RFC-008](RFC-008-history-and-undo.md), [RFC-050](RFC-050-messages.md), [RFC-051](RFC-051-message-scopes.md), [RFC-053](RFC-053-message-state.md), [RFC-056](RFC-056-message-catalogue.md)
+- **Related:** [RFC-050](RFC-050-messages.md), [RFC-051](RFC-051-message-scopes.md), [RFC-053](RFC-053-message-state.md), [RFC-056](RFC-056-message-catalogue.md)
 
 ## Context
 
@@ -13,8 +13,8 @@ There is a third left over from the first design of this program: a *history* of
 person could scroll back and read what the screen said while they were typing. It sounds helpful and
 it makes the model twice as large: every message needs a place in a list, a key to open it, a way to
 say which of the list is on screen, and a rule for how old is old enough to drop. All of that to
-answer a question the **history panel** already answers better, because it lists writes and what
-became of them ([RFC-008](RFC-008-history-and-undo.md)).
+answer a question the **file** already answers better: what was written is on disk, and what it
+was before is in version control ([RFC-057](RFC-057-what-takes-a-write-back.md)).
 
 ## Behaviour
 

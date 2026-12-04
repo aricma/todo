@@ -27,8 +27,7 @@ digit the panels already own.
    digit, no popover listing the four.
 5. **The four MUST NOT be digits.** The digits are the panel keys (RFC-001, RFC-031), and one key
    that means a panel on one row and a rank on another is a keymap with an exception in it.
-6. **One press MUST be one write and one history entry** (RFC-003, RFC-008), undoable like any
-   other edit of the line.
+6. **One press MUST be one write** (RFC-003), like any other edit of the line.
 
 ## Why not the alternative
 

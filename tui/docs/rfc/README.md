@@ -47,7 +47,7 @@ Everything a person reads on screen has a name, and the names are in
 | 005 | [Collections](RFC-005-collections.md) | tags and people as places todos live, biggest first, read in file order |
 | 006 | [Discovery and limits](RFC-006-discovery-and-limits.md) | which files are candidates, which are listed, and where the walk stops |
 | 007 | [Search](RFC-007-search.md) | a query over every todo, best first, that puts the cursor on the answer |
-| 008 | [History and undo](RFC-008-history-and-undo.md) | the session's own trail, one entry per act, and when an undo must refuse |
+| 008 | *retired* | was history and undo; replaced by [057](RFC-057-what-takes-a-write-back.md): the file's version control takes a write back, the app keeps nothing |
 | 009 | [Keys, focus and crossing](RFC-009-keys.md) | every binding, what it does, and why that key — with the unmodified spellings |
 | 010 | [The two fields](RFC-010-the-two-fields.md) | a new todo under its row, a new file with offers and refusals |
 | 012 | [Chapter clusters](RFC-012-chapter-clusters.md) | a chapter is its heading, its own text, then its todos — and no key splits that block |
@@ -92,6 +92,7 @@ Everything a person reads on screen has a name, and the names are in
 | 054 | [About message colours](RFC-054-message-colours.md) | green, blue, orange, red, grey, and never the colour alone |
 | 055 | [About drawing a message](RFC-055-drawing-a-message.md) | the next key replaces it; no timeouts, no queue, no history |
 | 056 | [About the message catalogue](RFC-056-message-catalogue.md) | every message is one row of one table: event, words, kind, scope |
+| 057 | [What takes a write back](RFC-057-what-takes-a-write-back.md) | one key, eight steps: `u` puts the file back as it was before each of the last eight writes, and no list is drawn |
 
 ### Next
 

@@ -1,7 +1,7 @@
 # RFC-007: Search
 
 - **Date:** 2026-10-02
-- **Related:** [RFC-005](RFC-005-collections.md), [RFC-008](RFC-008-history-and-undo.md)
+- **Related:** [RFC-005](RFC-005-collections.md)
 
 ## Context
 

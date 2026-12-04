@@ -1,7 +1,7 @@
 # About pasting a todo
 
 - **Date:** 2026-12-04
-- **Related:** [RFC-004](RFC-004-clipboard.md), [RFC-008](RFC-008-history-and-undo.md), [RFC-014](RFC-014-copying-a-todo.md), [RFC-043](RFC-043-copied-document.md)
+- **Related:** [RFC-004](RFC-004-clipboard.md), [RFC-014](RFC-014-copying-a-todo.md), [RFC-043](RFC-043-copied-document.md)
 
 ## Context
 
@@ -27,10 +27,8 @@ text in a field, and a document where todos live ([RFC-043](RFC-043-copied-docum
    `@people` and checkboxes as this file writes them.
 4. **A paste that is not an OPS document MUST refuse and write nothing**, saying what a paste is
    for. A document with no tasks in it **MUST** say that it holds none.
-5. **A paste MUST be one history entry per line**, newest last, so undo peels it from the bottom
-   up. The history is per line (RFC-008); a paste of five todos is five lines appearing, and
-   being able to take them back one at a time is what makes pasting into a file someone cares
-   about safe.
+5. **A paste MUST arrive as the lines it holds**, each one a line of the file like any other: a
+   paste of five todos is five lines appearing, and the file afterwards is what the user reads.
 6. **A paste MUST be saved like any other write**, and **MUST** say how many todos arrived
    (`pasted 2 todos`).
 
@@ -42,8 +40,8 @@ todo whose text contains `d` deletes something on the way in.
 **Write the document into the file.** The file is markdown, the document is JSON, and this
 program writes lines and nothing else (RFC-013).
 
-**One history entry for the whole paste.** An entry is one line's edit (RFC-008); a five-line
-entry would need an undo that no other key has.
+**One write for the whole paste.** Each line is already a write of its own; a batch would need a
+shape no other key has.
 
 **Paste anywhere, guessed.** A paste into the history panel or onto a border has no line to
 become; refusing and saying where a paste goes is cheaper than a surprise.
