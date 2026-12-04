@@ -35,6 +35,11 @@ with `Y` or `esc` when there is one to lose.
 
 ## Changed
 
+The release binary is stripped of the symbols a debugger reads, and built for size rather than
+speed: it is smaller to download, and a tool that draws a screen in a millisecond has no speed
+to win back. We do not expect anyone to debug a release build; a debug build is what that is
+for.
+
 Messages were refactored: one model behind them, three scopes to say where one belongs (the
 session, a panel, a row), and new tests for each scope. What a message talks about is now what
 it stands next to.
