@@ -37,8 +37,8 @@ with `Y` or `esc` when there is one to lose.
 
 `{` and `}` move between blocks, the way vim's paragraph motion does. A block is a run of todos
 with nothing drawn between them: a blank row in a document, that `…` in a code file. In a
-collection the block is the file, and a file's finished todos are a stop of their own. Notes that
-sit close together are one block, and `↑`/`↓` walk those.
+collection the block is the file, and a file's finished todos are a stop of their own. Notes
+that sit close together are one block, and `↑`/`↓` walk those.
 
 Copying is `y` now, where it was `c`: vim's yank, and the key people in a terminal already
 reach for. `c` is free again and stays free, with no alias to keep the old spelling alive.
@@ -83,7 +83,8 @@ A `#tag` or an `@person` on the row under the cursor is now dark text on its own
 instead of white on it, and a tag on a file row or a collection row keeps its colour there
 too.
 
-A code file is drawn the same way whether the session was opened on its folder or on the file itself.
+A code file is drawn the same way whether the session was opened on its folder or on the file
+itself.
 
 `--version` answers to `-v` now, in both binaries; the short used to be `-V`. A version
 flag is the most-asked question a script has, and one spelling of it is enough.
