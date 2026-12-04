@@ -66,13 +66,15 @@ The gap between the file list and the view is gone, and so is the padding inside
 panel: the panels touch and their text starts at the border. It is how lazygit and spf lay
 a screen out, and the columns are the text's now.
 
-The four priorities have colours now: A red, B yellow, C blue and D grey, wherever a todo is
-shown. We like colour. A colour is seen before a word is read: a long list can be scanned
-for what is urgent, and ranking is more fun too. We stayed off the classic red and green
-pair because telling those two apart is the most common form of colour blindness, and made
-A the only bold letter so the urgent one still stands out for a colour-blind reader and on
-a terminal with no colour at all. (Disclaimer: we try to help with colour blindness but
-this app is not optimised yet for it, sorry)
+The four priorities have colours now: A red, B orange, C blue and D grey, wherever a todo is
+shown. They are the colours the messages already use, one red, one orange, one blue and one
+grey for the whole screen, so a hue is never spent on two shades of the same meaning. We like
+colour. A colour is seen before a word is read: a long list can be scanned for what is
+urgent, and ranking is more fun too. We stayed off the classic red and green pair because
+telling those two apart is the most common form of colour blindness, and made A the only bold
+letter so the urgent one still stands out for a colour-blind reader and on a terminal with no
+colour at all. (Disclaimer: we try to help with colour blindness but this app is not
+optimised for it yet, sorry)
 
 Opening a large repository no longer makes you wait: the screen is drawn before any file
 is read, and the files arrive in the background while you can already type. While the files
