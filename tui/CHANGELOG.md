@@ -12,6 +12,16 @@ release.
 
 ## Added
 
+The files panel has tabs now: `overview`, `todos`, `md`, `code`, `#` and `@`, stepped with
+`[` and `]` — which name the tab they land on, `[ overview` or `] md` — and drawn on the
+panel's border as `* overview │ [x] todos │ MD │ </> code │ # tags │ @ assignments` where the
+border is wide, and as the marks alone on a narrow one, so a person reads the words once and
+then knows the marks in a narrow pane. Each tab is a view of the same places, filtered:
+the files by what they are, the collections by what they gather — `#` the tags, `@` the
+assignments. A session opens on `todos`,
+because that is what a session is for, and the tab stays where it was left. On a narrow terminal
+the tabs read `*`, `[x]`, `MD`, `</>`, `#`, `@`.
+
 A finished todo is drawn as one: the `[x]` is green, the bullet and the words are the grey of a
 note, and the priority, tags and people keep their colours. A long file reads in two weights
 without losing what the done work was.
@@ -143,6 +153,9 @@ half each, or take the whole of it when a session has only one.
 A key that a file does not offer says nothing now, where it used to print a line about why not.
 Most keys are not offered in most places, so explaining a few refusals while the rest stay
 silent reads as a rule that is not there. A key that does nothing now says nothing too.
+
+`h` is gone from the file panel: nothing is hidden any more, and the tabs say what the list
+shows instead of a switch that had two positions and no names.
 
 `v` is gone from the file panel. It cycled which rows the panel listed — files and
 collections, tags only, people only, files only — and the collections are now sorted
