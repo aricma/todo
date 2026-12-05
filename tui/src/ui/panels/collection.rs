@@ -123,11 +123,18 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect, focused: bool) {
     );
 }
 
-/// How wide the line-number column is: the digits of the last line, and a space.
-/// One column for the whole panel, so the files' lines sit at the same edge.
+/// How wide the line-number column is: the digits of the widest number the panel shows, and a
+/// space. One column for the whole panel, so every line's number sits at the same edge — and
+/// the widest number, not the last one: a collection reads lines out of many files, and the
+/// last file to be listed is not the deepest (RFC-002).
 fn gutter(app: &App) -> usize {
-    let last = app.items().last().map_or(1, |item| item.line + 1);
-    last.to_string().len() + 1
+    let widest = app
+        .items()
+        .iter()
+        .map(|item| item.line + 1)
+        .max()
+        .unwrap_or(1);
+    crate::ui::helpers::lines::gutter(widest)
 }
 
 /// What the heading calls the collection: `tag` or `person`.

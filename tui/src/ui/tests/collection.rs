@@ -203,3 +203,37 @@ fn a_collection_shows_its_heading_its_files_and_its_own_tally() {
     let last = lines.iter().rev().find(|line| line.contains('╯')).unwrap();
     assert!(last.trim_end().ends_with("1/2 ╯"), "{last:?}");
 }
+
+/// The number column is one column for the whole panel, measured by the widest number it
+/// shows: a collection reads lines out of many files, so the last file to be listed is not the
+/// deepest one, and every body starts at the same edge (RFC-002).
+#[test]
+fn a_collections_numbers_line_up_however_deep_the_files_are() {
+    let mut deep = String::new();
+    for _ in 0..130 {
+        deep.push_str("prose\n");
+    }
+    deep.push_str("- [ ] deep #home\n");
+    let (_tmp, mut app) = app(&[
+        ("a/TODOs.md", deep.as_str()),
+        ("b/TODOs.md", "- [ ] early #home\n"),
+    ]);
+    overview(&mut app);
+    app.row_idx = app.files.len();
+    press(&mut app, ratatui::crossterm::event::KeyCode::Right);
+
+    let lines = screen_at(&app, 96, 40);
+    let body_at = |needle: &str| {
+        let line = lines
+            .iter()
+            .find(|line| line.contains(needle))
+            .unwrap_or_else(|| panic!("{needle} is on screen: {}", lines.join("\n")));
+        line.find("- [ ]").expect("a todo body")
+    };
+    assert_eq!(
+        body_at("deep #home"),
+        body_at("early #home"),
+        "one number column, however wide the numbers are: {}",
+        lines.join("\n")
+    );
+}
