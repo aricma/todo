@@ -34,8 +34,14 @@ todos as a **todos panel** (RFC-001).
    sorted them, and inside a file the order the todos are written.
 6. Items **MUST** be grouped under the file they come from, and each item **MUST**
    carry the line number it has in that file (RFC-002).
-7. An item **MUST** be edited through the file it lives in — check, edit, delete,
-   priority — with the same one-write-per-action rule as the file's own todos.
+7. An item **MUST** be written through the file it lives in, one write per action, the same
+   rule the file's own todos follow. **The panel's own two verbs are the check and the rank**,
+   because both change a line where it stands and neither changes what the todo is about.
+   **A body and a line are the file view's**: `e` and `d` are not offered here, and `enter`
+   opens the file with the cursor on the todo, which is where those two keys live. A body
+   edited from the panel would move the todo out of this collection without ever showing the
+   file — a `#tag` typed away is a different collection — and a line deleted from here takes a
+   row out of a file the reader cannot see.
 8. A file's counts and names **MUST** be taken from the document that is in hand: the one
    just written, or the one just read when the cursor landed on it — never from the scan
    that read the file earlier. `Doc::stats` and `Doc::collections` are the two calls the

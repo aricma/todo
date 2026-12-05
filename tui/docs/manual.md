@@ -404,8 +404,10 @@ hands the keyboard over and `←` gives it back.
 `enter` ends the reading: the collection closes, the files panel's cursor moves to that
 file's row, the index comes back on the heading over the todo, and the view scrolls to it.
 
-`x`, `e`, `A`–`D`, `d` and `y` work on a collection's todos, and each write goes to the
-file that todo came from. `n` and moving do nothing, and say nothing either; the files
+`x` and `A`–`D` work on a collection's todos: a check and a rank change a line where it
+stands, and each write goes to the file that todo came from. Editing the words and deleting
+the line are the file's, so `enter` opens the file with the cursor on that todo, and `e` and
+`d` are not offered here. `n` and moving are not offered either, and say nothing; the files
 panel's tabs are not offered here either, because this panel is for reading todos.
 
 Collections are listed biggest first, a tie falls back to the name.
