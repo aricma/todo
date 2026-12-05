@@ -2,7 +2,7 @@
 
 - **Date:** 2026-12-05
 - **Replaces:** the history and undo document this one answers for, which is retired with it
-- **Related:** [RFC-001](RFC-001-panels-and-their-names.md), [RFC-003](RFC-003-deleting-and-confirming.md), [RFC-009](RFC-009-keys.md), [RFC-045](RFC-045-tidying-a-todo-document.md), [RFC-046](RFC-046-asking-before-a-tidy.md)
+- **Related:** [RFC-001](RFC-001-panels-and-their-names.md), [RFC-009](RFC-009-keys.md), [RFC-009](RFC-009-keys.md), [RFC-045](RFC-045-tidying-a-todo-document.md), [RFC-046](RFC-046-asking-before-a-tidy.md)
 
 ## Context
 
@@ -73,7 +73,7 @@ the benefit is mostly duplicate of something the user already has.
    line, against a body, or by a score of how alike two lines are, is the shape the general case
    above describes, and it is not to be built.
 4. **A destructive key MUST ask first, and the question MUST say how much it takes**
-   ([RFC-003](RFC-003-deleting-and-confirming.md)). With no way back the question is the whole guard,
+   ([RFC-009](RFC-009-keys.md)). With no way back the question is the whole guard,
    so a delete that takes the todos under a todo says so, and a rewrite of a whole file asks
    ([RFC-046](RFC-046-asking-before-a-tidy.md)).
 5. **The app MUST NOT offer a key that has no job.** There is no undo key, no redo key, no forget key

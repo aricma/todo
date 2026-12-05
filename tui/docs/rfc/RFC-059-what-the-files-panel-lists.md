@@ -43,7 +43,8 @@ has to be told, row by row, which kind of thing it is standing on.
    page keeps the static words, since it is not about one tab. The strip **MUST** be the
    longest set of names that fits the border, and each form **MUST** teach the next: the mark
    beside its word (`* overview`, `</> code`) on a border wide enough for both, the word
-   alone when the marks do not fit, the mark alone (`*`, `[x]`, `MD`, `</>`, `#`, `@`) when
+   alone when the marks do not fit, the mark alone (`*`, `✔`, `MD`, `</>`, `#`, `@`; the tick
+   is the box's own mark, borrowed — [RFC-060](RFC-060-what-a-box-is-drawn-as.md)) when
    the words do not, and the view being shown between `‹` and `›` when even the marks would
    collide with the panel's title. A strip that overlaps the title is worse than a strip that
    says only where you are and that there are others.
@@ -60,7 +61,7 @@ has to be told, row by row, which kind of thing it is standing on.
 ## Why not the alternative
 
 **The words alone**, which is where this started. A border wide enough for `overview` and
-`todos` is a border that could have taught `*` and `[x]` beside them, and the same screen is
+`todos` is a border that could have taught `*` and `✔` beside them, and the same screen is
 later read in a tmux pane a third of that width, where only the marks fit. One border line is
 the only place the lesson is free.
 

@@ -87,8 +87,8 @@ lands (`[ overview`, `] md`). `overview` has every file and every collection, `t
 files named for todos, `MD` the rest of the markdown, `code` the files with a `TODO:`
 comment, and `#` / `@` one row per tag and per assignment. A session opens on `todos`, and a
 tab stays where it was left when a file is opened and closed. The border says as much as it
-can: `* overview │ [x] todos │ MD │ </> code │ # tags │ @ assignments` where there is room,
-the words alone below that, and the marks alone `*`, `[x]`, `MD`, `</>`, `#`, `@` on a
+can: `* overview │ ✔ todos │ MD │ </> code │ # tags │ @ assignments` where there is room,
+the words alone below that, and the marks alone `*`, `✔`, `MD`, `</>`, `#`, `@` on a
 narrow terminal, so the marks are learned beside the words that explain them. An explicit file
 argument is always shown.
 
@@ -111,10 +111,12 @@ todos` heading and opened.
 The body is stored as written: an action changes its own part of the line and nothing
 else, so spacing, tags and anything the tool does not understand survive it.
 
-A finished todo is drawn as one: its `[x]` is green, the bullet in front of it and the
-words after it are the grey of a note, and its priority, tags and people keep the colours
-that say what the todo was about. A list reads then in two weights, the open work loud and
-the done work quiet, without losing what the done work was.
+A finished todo is drawn as one: its box is `[✔]`, the tick in green and the brackets grey —
+and on the row the cursor is on the whole box turns into a block of that green. The bullet in
+front of it and the words after it are the grey of a note, and its priority, tags and people
+keep the colours that say what the todo was about. The file keeps `[x]`, which is what
+markdown reads; only the screen writes a tick. A list reads then in two weights, the open work
+loud and the done work quiet, without losing what the done work was.
 
 ### A todo in a comment
 
@@ -371,10 +373,10 @@ says so and writes nothing.
 and every file the scan found is included.
 
 ```text
-TODOs.md:4  [x] pay rent
+TODOs.md:4  [✔] pay rent
 ```
 
-A result row is the file and line, the todo's checkbox as the file writes it, and the
+A result row is the file and line, the todo's box as the screen draws it, and the
 todo's text. A finished todo is still a result and says so before `enter` lands on it.
 
 The match is fuzzy and case-insensitive: `pyrnt` finds `pay rent`, and a match at the

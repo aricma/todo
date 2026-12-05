@@ -1,7 +1,7 @@
 # About what a finished todo looks like
 
 - **Date:** 2026-12-05
-- **Related:** [RFC-001](RFC-001-panels-and-their-names.md), [RFC-013](RFC-013-a-todo-is-a-checkbox.md), [RFC-039](RFC-039-priority-colour.md), [RFC-054](RFC-054-message-colours.md)
+- **Related:** [RFC-001](RFC-001-panels-and-their-names.md), [RFC-013](RFC-013-a-todo-is-a-checkbox.md), [RFC-039](RFC-039-priority-colour.md), [RFC-054](RFC-054-message-colours.md), [RFC-060](RFC-060-what-a-box-is-drawn-as.md)
 
 ## Context
 
@@ -17,13 +17,15 @@ tag colour, a person with the person's ([RFC-039](RFC-039-priority-colour.md),
 
 ## Behaviour
 
-1. **A finished todo's checkbox MUST be drawn in the success green**, and its bullet, its
-   indentation and its words in the grey of a note. The line reads as one that is over, from the
-   margin to the end of the body.
+1. **A finished todo's row MUST be quiet**: the bullet, the indentation and the words in the grey
+   of a note, with the box drawn as [RFC-060](RFC-060-what-a-box-is-drawn-as.md) says — `[✔]`,
+   the brackets grey and the tick green, and the whole box green behind the band's dark text when
+   the row has the cursor. The line reads as one that is over, from the margin to the end of the
+   body, with one mark in it bright enough to find.
 2. **Its priority, tags and people MUST keep their own colours.** What a finished todo is about is
    still worth reading — it is what a reader looks at when asking why something was done — and the
    checkbox, not the wording, is what says the work is over.
-3. **The colour MUST NOT be the only carrier.** The `[x]` glyph is the statement, exactly as the
+3. **The colour MUST NOT be the only carrier.** The tick is the statement, exactly as the
    letter states a rank: a monochrome terminal, a screenshot in a readme and a reader who sees no
    colour at all lose nothing.
 4. **The rule MUST be the same wherever a todo row is drawn** — the file view and a collection's
@@ -59,7 +61,7 @@ is drawn, and it would cost a reader the answer to "what was I doing in this fil
   is the opposite of what a list of chores looks like today.
 - **One more use of the note grey**, and it is the same use: something said quietly under the
   document. The success green was spent on messages only, and this is the second thing it says.
-- **The row is drawn in three weights** — a green box, coloured names, grey words — so the parts of
+- **The row is drawn in three weights** — a green tick, coloured names, grey words — so the parts of
   the line are told apart before any of it is read.
 - **The band still flattens**, so a finished todo under the cursor looks like any other row under
   the cursor except for the four colours that survive it. That is the price of the cursor being the

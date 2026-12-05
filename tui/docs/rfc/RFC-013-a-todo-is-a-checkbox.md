@@ -1,7 +1,7 @@
 # RFC-013: A todo is a checkbox, not a bullet
 
 - **Date:** 2026-10-02
-- **Related:** [RFC-012](RFC-012-chapter-clusters.md), [RFC-003](RFC-003-editing-in-place.md), [RFC-009](RFC-009-keys.md)
+- **Related:** [RFC-012](RFC-012-chapter-clusters.md), [RFC-003](RFC-003-editing-in-place.md), [RFC-009](RFC-009-keys.md), [RFC-060](RFC-060-what-a-box-is-drawn-as.md)
 
 ## Context
 
@@ -50,6 +50,10 @@ open todos, and pressing `x` on one would write `[x]` into a paragraph of prose.
    today and a line using them is a real todo. Narrowing that is a parser change, not a
    documentation change — it is an open question below, and it **MUST NOT** be decided
    silently by a hint.
+
+The grammar is the file's. How a box is *drawn* — a letter or a tick, and in which colours — is
+[RFC-060](RFC-060-what-a-box-is-drawn-as.md)'s to decide, and this RFC stops at the three characters
+a checkbox is made of.
 
 ## Why not the alternative
 
