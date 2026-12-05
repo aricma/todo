@@ -52,6 +52,13 @@ that comes first.
 
 ## Changed
 
+`e` and `d` no longer work in a collection: both are the file view's keys, and `enter` takes
+you to the file the todo lives in with the cursor on it, one key away, while checking and
+ranking still work where the todo is listed, since both change a line where it stands. A
+collection lists lines out of files that are not on screen, so an edit could take a `#tag` away
+and move the todo into another collection mid-read, and a delete pulled a row out of a list
+whose file nothing was showing, neither of which a check or a rank can do.
+
 The release binary is stripped of the symbols a debugger reads, and built for size rather than
 speed: it is smaller to download, and a tool that draws a screen in a millisecond has no speed
 to win back. We do not expect anyone to debug a release build; a debug build is what that is
