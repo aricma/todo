@@ -150,7 +150,7 @@ you are in first. `?`, `esc` and `q` close it.
 | `g` / `G` | first / last row of the panel |
 | `{` / `}` | the block before or after: todos with nothing drawn between them, a blank row in a document or a `…` in a code file; in a collection the next file, or the first done todo of this one |
 | `home` / `end` | the same |
-| `x` / `Space` | check or uncheck the selected todo, where todos are shown |
+| `x` / `Space` | toggle the selected todo, where todos are shown |
 | `d` | delete the selected todo (then a capital `Y`), or the whole file in the files panel (the same capital) |
 | `n` | new: a todo file in the files panel, a todo in a todo panel, a heading in the index |
 | `e` | edit the selected todo's text, on its own row |

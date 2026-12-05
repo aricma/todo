@@ -73,7 +73,7 @@ none, and the bar offers the spelling that always arrives.
 | files panel | `d` | delete file | the panel's own destructive verb, behind `Y` |
 | files panel | `[ / ]` | previous / next tab | one idea, another view of the same places: it comes **after** the panel's own verbs, because it is about the list and not about the row under the cursor. The bar names where each one lands — `[ overview`, `] md` — the way the arrows name the panel they reach, because a tab is not a thing a person can be told about in one word ([RFC-059](RFC-059-what-the-files-panel-lists.md)) |
 | index panel | `n` | new heading | new where headings are |
-| todos panel, file view | `x` / `space` | check | the checkbox, and the key that cannot arrive wrong |
+| todos panel, file view | `x` / `space` | toggle | the checkbox, and the key that cannot arrive wrong |
 | todos panel, file view | `K` / `J`, `ctrl+↑/↓` | move the todo | the letters sit beside the arrows, so a terminal that eats the modifier still moves |
 | todos panel, file view | `e` | edit in place | RFC-003 |
 | todos panel, file view | `A`–`D` | set / clear priority | one key per value, the letter the token writes ([RFC-038](RFC-038-priority-keybindings.md)); the letter a todo already carries clears it |

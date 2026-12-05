@@ -212,14 +212,17 @@ pub const BINDINGS: &[Binding] = &[
     Binding::new("enter", "open file", Where::COLLECTION, Bar::Verb).on_something(),
     // ---- the panels that edit the open file's todos, and a collection's rows
     Binding::new("↑/↓", "nav", Where::TODO.or(Where::COLLECTION), Bar::Verb),
-    Binding::new("x", "check", Where::TODO.or(Where::COLLECTION), Bar::Verb)
-        .on_something()
-        .but_not(Where::COMMENT),
-    // the second spelling of `x`: a terminal always sends the letter, so the bar keeps
-    // the shorter row and the page is where one key is told twice
-    Binding::new("space", "check", Where::TODO.or(Where::COLLECTION), Bar::No)
-        .on_something()
-        .but_not(Where::COMMENT),
+    // both spellings on one row, the way `K / J` is spelled: `space` is the one a hand
+    // reaches for and `x` is the one a terminal always sends, and the bar names the two
+    // together rather than sending a reader to the page to find the second
+    Binding::new(
+        "x / space",
+        "toggle",
+        Where::TODO.or(Where::COLLECTION),
+        Bar::Verb,
+    )
+    .on_something()
+    .but_not(Where::COMMENT),
     Binding::new("K / J", "move", Where::TODO, Bar::Verb)
         .on_something()
         .but_not(Where::COMMENT),
