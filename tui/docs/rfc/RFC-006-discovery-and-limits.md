@@ -65,7 +65,7 @@ walks the same tree and the two must never disagree about what "the files" means
 
 **Every markdown file by default** was rejected: a large repository has a hundred files
 that are not todos, and a list that hides the useful ones behind ninety useless ones is
-a worse list than one that assumes a convention. The `md` tab exists for the team that never
+a worse list than one that assumes a convention. The `MD` tab exists for the team that never
 made that convention, and it is one keystroke away
 ([RFC-059](RFC-059-what-the-files-panel-lists.md)).
 

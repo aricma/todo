@@ -20,7 +20,7 @@ has to be told, row by row, which kind of thing it is standing on.
 
 ## Behaviour
 
-1. **The files panel MUST have six tabs, in this order**: `overview`, `todos`, `md`, `code`, `#`,
+1. **The files panel MUST have six tabs, in this order**: `overview`, `todos`, `MD`, `code`, `#`,
    `@`. They are the panel's views of the same places, and `[` and `]` step them, wrapping.
 2. **Every file MUST be in exactly one of the three file tabs, and in `overview` besides**: a
    file named for todos is `todos`, other markdown is `md`, a comment todo file is `code`. A
