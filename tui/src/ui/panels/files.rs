@@ -84,10 +84,11 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect, focused: bool) {
 /// The panel's tabs, for the right end of its top border: the view it is showing in bold,
 /// the others dim, and `[`/`]` to step them (RFC-059).
 ///
-/// The longest form that fits the border is the one drawn. A panel 38% of the screen wide
-/// holds `overview │ todos │ md │ code │ # │ @` on a wide terminal and the four-letter set
-/// on a narrow one; when not even that fits beside the panel's own title, the active tab is
-/// drawn alone — a list with no tabs is a list a person cannot see is filtered.
+/// The longest form that fits the border is the one drawn: the mark beside its word on a wide
+/// terminal, the words alone below that, the marks alone (`*`, `[x]`, `MD`, `</>`, `#`, `@`)
+/// on a narrow one. When not even the marks fit beside the panel's own title, the view being
+/// shown is drawn between two guides — a list with no tabs is a list a person cannot see is
+/// filtered.
 fn tab_strip(app: &App, title: &str, width: u16, focused: bool) -> Option<Line<'static>> {
     // the two corners, the title with its dot and the air either side of it, and the space
     // the strip keeps from the title

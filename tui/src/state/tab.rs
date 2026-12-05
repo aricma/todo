@@ -60,15 +60,15 @@ impl Tab {
         match self {
             Self::Overview => "overview",
             Self::Todos => "todos",
-            Self::Markdown => "md",
+            Self::Markdown => "MD",
             Self::Code => "code",
             Self::Tags => "tags",
             Self::Assignments => "assignments",
         }
     }
 
-    /// The tab with its mark in front: `* overview`, `</> code`. Nothing to add for a tab whose
-    /// mark already is its word, because `MD md` is noise on a border.
+    /// The tab with its mark in front: `* overview`, `</> code`. One word for a tab whose mark
+    /// already is its word, because `MD MD` is noise on a border.
     pub fn marked(self) -> String {
         if self.symbol().eq_ignore_ascii_case(self.title()) {
             self.title().to_owned()

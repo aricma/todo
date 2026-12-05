@@ -397,7 +397,7 @@ mod tests {
         let on_a_file = super::section_keys(&app).join(" · ");
         // the bar names where each bracket lands: back is the overview, on is md
         assert!(on_a_file.contains("[ overview"), "{on_a_file}");
-        assert!(on_a_file.contains("] md"), "{on_a_file}");
+        assert!(on_a_file.contains("] MD"), "{on_a_file}");
 
         // the same keys on a collection's row: the panel's, not the row's
         app.row_idx = app.files.len();

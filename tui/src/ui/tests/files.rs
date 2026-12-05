@@ -925,6 +925,15 @@ fn the_tabs_are_on_the_border_in_the_long_form_or_the_short_one() {
     let words = border_at(200);
     assert!(words.contains("overview"), "{words:?}");
     assert!(words.contains("assignments"), "{words:?}");
+    assert!(
+        words.contains("MD"),
+        "the tab keeps its mark's spelling: {words:?}"
+    );
+    // the right-hand panel's title is `TODOs.md`, so only a tab can be checked here
+    assert!(
+        !words.contains("│ md"),
+        "and never the small one: {words:?}"
+    );
     assert!(!words.contains('*'), "no room for the marks: {words:?}");
 
     // narrower still: the marks, which the wide border taught

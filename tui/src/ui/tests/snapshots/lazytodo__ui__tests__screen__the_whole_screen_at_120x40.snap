@@ -41,4 +41,4 @@ expression: "masked(&app, &screen_at(&app, 120, 40).join(\"\\n\"))"
 │                                            ││                                                                        │
 ╰────────────────────────────────────────────╯╰─────────────────────────────────────────────────────────── 1/4  #1  @1 ╯
  tab index · shift+tab index · → TODOs.md · f search · ? help · q quit
- ↑/↓ nav · n new file · d delete file · [ overview · ] md · y copy                                               <version>
+ ↑/↓ nav · n new file · d delete file · [ overview · ] MD · y copy                                               <version>
