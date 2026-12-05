@@ -3,7 +3,7 @@
 use std::process::ExitCode;
 
 use super::enhanced;
-use super::fail::fail;
+use super::handle_error::fail;
 use super::pump::pump;
 use crate::state::App;
 

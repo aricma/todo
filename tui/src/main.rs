@@ -20,12 +20,19 @@ mod ui;
 
 use std::process::ExitCode;
 
+use clap::Parser;
 use state::App;
+use terminal::args::Args;
 
 fn main() -> ExitCode {
-    // the path first: `--help` and `--version` are answers a script asks for with
-    // no terminal anywhere in sight
-    let path = terminal::args::path();
+    // the answer first, then the work: `--help` and `--version` are printed and the
+    // program is done before a terminal is set up or a file is read, because a script
+    // asks for them with no terminal anywhere in sight
+    let path = match Args::try_parse() {
+        Ok(args) => args.path(),
+        // an answer, or an argument that does not parse: printed, and the program is done
+        Err(error) => return terminal::handle(&error),
+    };
     if let Err(error) = terminal::setup() {
         return terminal::fail(&error);
     }

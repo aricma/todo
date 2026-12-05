@@ -149,3 +149,24 @@ fn the_terminal_does_not_scroll_while_the_tui_runs() {
         "the wheel is only ours while the screen is: {text:?}"
     );
 }
+
+/// The arguments are read in one order: an answer first, the path after it. A flag is
+/// answered wherever it sits, and a path beside it is not looked at — which is also why
+/// this test runs with no terminal anywhere and still exits zero.
+#[test]
+fn an_answer_is_read_before_the_path() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path().to_str().unwrap();
+    for flag in ["--help", "--version", "-v"] {
+        let output = run(BIN, &[flag, dir]);
+        assert_eq!(output.status.code(), Some(0), "{flag} with a path");
+        assert!(
+            stdout(&output).starts_with("lazytodo v"),
+            "{flag}: {}",
+            stdout(&output)
+        );
+    }
+    // a second path is a usage mistake: the program says so and opens neither
+    let output = run(BIN, &[dir, dir]);
+    assert_eq!(output.status.code(), Some(2), "{}", stderr(&output));
+}

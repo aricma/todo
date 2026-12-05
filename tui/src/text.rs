@@ -15,9 +15,19 @@ pub const APP: &str = "✅ lazytodo";
 /// from the crate that is the binary, with the `v` a release tag carries.
 pub const VERSION: &str = concat!("v", env!("CARGO_PKG_VERSION"));
 
+/// What the program is, in the words the landing page uses: the hero line, then the one
+/// paragraph that says where a person's files stand. Both help forms open with it, and the
+/// lines are wrapped here because the template prints them as they are given.
+pub const ABOUT: &str = concat!(
+    "One tui to browse, edit, and prioritize your todos. It reads TODOs.md, TASKS.md,\n",
+    "*.md and the TODO: comments already in your folders, and lets you work them from a\n",
+    "terminal in the shape of lazygit. Your files are the source of truth: no database,\n",
+    "no account, no state.",
+);
+
 /// The tick a done todo's box is drawn with. The file keeps `[x]`, because that is what
 /// markdown reads; the tick is one cell, so the box stays three cells wide and nothing on a row
-/// shifts (RFC-013 rule 6).
+/// shifts (RFC-060 rule 5).
 pub const TICK: &str = "✔";
 
 /// The same box whole, for a place that draws it in one span: a search hit.

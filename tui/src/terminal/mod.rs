@@ -13,14 +13,14 @@ pub mod args;
 
 mod consts;
 mod enhanced;
-mod fail;
+mod handle_error;
 mod hook;
 mod perform;
 mod pump;
 mod run;
 mod setup;
 
-pub use fail::fail;
+pub use handle_error::{fail, handle};
 pub use run::run;
 pub use setup::setup;
 
