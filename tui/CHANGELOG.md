@@ -130,9 +130,13 @@ selected row's band reaches the text edge.
 
 ## Fixed
 
+Line numbers in a collection could sit out of line: the column was as wide as the last
+file's numbers instead of the widest, so a deep file listed above a shallow one pushed its
+body to the right. The column now fits the biggest number the panel draws.
+
 Opening `lazytodo` on a folder with no todo file in it no longer fails. The walk widens
 to every markdown file in the tree, so a tree that keeps its todos in `backlog.md`
-opens on `backlog.md` with the `h` switch already on, and a folder where even that
+opens on `backlog.md` with the panel on the overview tab, and a folder where even that
 finds nothing gets a `TODOs.md` named after it — the file `n` would have made.
 
 We now update the app state for actions like add or change tag to get instant feedback
