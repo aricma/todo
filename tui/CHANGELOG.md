@@ -12,7 +12,7 @@ release.
 
 ## Added
 
-The files panel has tabs now: `overview`, `todos`, `md`, `code`, `#` and `@`, stepped with
+The files panel has tabs now: `overview`, `todos`, `MD`, `code`, `#` and `@`, stepped with
 `[` and `]` — which name the tab they land on, `[ overview` or `] md` — and drawn on the
 panel's border as `* overview │ [x] todos │ MD │ </> code │ # tags │ @ assignments` where the
 border is wide, and as the marks alone on a narrow one, so a person reads the words once and
