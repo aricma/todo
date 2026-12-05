@@ -6,6 +6,7 @@ use aricma_todo_lib::model::Segment;
 use ratatui::style::{Color, Modifier, Style};
 use ratatui::text::{Line, Span};
 
+use crate::text;
 use crate::ui::helpers::consts::{
     ASSIGNEE, NOTE, PRIO_A, PRIO_B, PRIO_C, PRIO_D, SELECTED_TEXT, SUCCESS, TAG,
 };
@@ -87,16 +88,17 @@ pub fn name_style(colour: Color, highlighted: bool) -> Style {
 pub fn lead(text: &str, highlighted: bool, done: bool) -> Vec<Span<'static>> {
     // a finished todo's checkbox is the one part of the lead that says the line is done, so
     // it wears the green a done thing wears and the bullet in front of it goes quiet with the
-    // body — the row reads at a glance as one that is over
+    // body — the row reads at a glance as one that is over. The box is drawn as a check
+    // whatever the file wrote, `x` or `X`: the file keeps markdown, the screen shows a tick
+    // (RFC-013 rule 6)
     if done {
-        if let Some(at) = text.rfind("[x]") {
+        if let Some(at) = box_at(text) {
             let (bullet, checkbox) = text.split_at(at);
-            let (checkbox, after) = checkbox.split_at("[x]".len());
-            return vec![
-                plain(bullet.to_owned(), highlighted, done),
-                name(checkbox.to_owned(), SUCCESS, highlighted),
-                plain(after.to_owned(), highlighted, done),
-            ];
+            let (_, after) = checkbox.split_at("[x]".len());
+            let mut spans = vec![plain(bullet.to_owned(), highlighted, done)];
+            spans.extend(done_box(highlighted));
+            spans.push(plain(after.to_owned(), highlighted, done));
+            return spans;
         }
     }
     let mut spans = Vec::new();
@@ -112,6 +114,32 @@ pub fn lead(text: &str, highlighted: bool, done: bool) -> Vec<Span<'static>> {
         spans.push(plain(text[plain_from..].to_owned(), highlighted, done));
     }
     spans
+}
+
+/// Where the box sits in a lead. The file may have written `x` or `X`, which is the same box
+/// on a screen and the same three cells wide.
+fn box_at(text: &str) -> Option<usize> {
+    text.rfind("[x]").or_else(|| text.rfind("[X]"))
+}
+
+/// A finished todo's box, as the screen draws it: `[✔]` with the brackets the grey of the rest
+/// of a finished line and the tick alone in the green a done thing wears (RFC-013 rule 9,
+/// RFC-058 rule 1).
+///
+/// On the row the cursor is on the box is one block — the green behind all three cells and the
+/// band's dark text on top — because a green tick on a light band is a tick nobody finds, and
+/// because a finished todo under the cursor should still read as finished at a glance.
+fn done_box(highlighted: bool) -> Vec<Span<'static>> {
+    if highlighted {
+        return vec![name(text::CHECKED.to_owned(), SUCCESS, true)];
+    }
+    // `done` is true on the brackets too: they are part of a finished line and take its quiet
+    // grey, which is the whole of the difference between them and the tick
+    vec![
+        plain("[".to_owned(), false, true),
+        name(text::TICK.to_owned(), SUCCESS, false),
+        plain("]".to_owned(), false, true),
+    ]
 }
 
 /// A run of the lead that carries nothing of its own: the indentation, the bullet, the space

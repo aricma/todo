@@ -913,7 +913,7 @@ fn the_tabs_are_on_the_border_in_the_long_form_or_the_short_one() {
     let widest = border_at(240);
     for wanted in [
         "* overview",
-        "[x] todos",
+        "✔ todos",
         "</> code",
         "# tags",
         "@ assignments",
@@ -938,7 +938,8 @@ fn the_tabs_are_on_the_border_in_the_long_form_or_the_short_one() {
 
     // narrower still: the marks, which the wide border taught
     let marks = border_at(120);
-    assert!(marks.contains("[x]"), "{marks:?}");
+    // the todos tab wears the tick a finished todo does, not a bracketed letter
+    assert!(marks.contains("✔"), "{marks:?}");
     assert!(marks.contains("MD"), "{marks:?}");
     assert!(marks.contains("</>"), "{marks:?}");
     assert!(
@@ -949,5 +950,5 @@ fn the_tabs_are_on_the_border_in_the_long_form_or_the_short_one() {
     // and narrowest: the view being shown between two guides, because a strip that would
     // overlap the panel's own title is worse than one that says only where you are
     let solo = border_at(96);
-    assert!(solo.contains("‹ [x] ›"), "{solo:?}");
+    assert!(solo.contains("‹ ✔ ›"), "{solo:?}");
 }

@@ -3,5 +3,5 @@ key: f
 text: milk
 key: enter
 key: x
-wait: [x] (A) buy milk
-screen: [x] (A) buy milk
+wait: [✔] (A) buy milk
+screen: [✔] (A) buy milk

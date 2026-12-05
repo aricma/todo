@@ -532,10 +532,10 @@ fn rows(app: &App, inner: Rect) -> Vec<Line<'static>> {
         // the checkbox as the document writes it: a finished todo is still a result,
         // and the row has to say so before `enter` lands on it. One box for every
         // result — a comment todo is undone until it is deleted, so it reads `[ ]`
-        let marker = if hit.done { "[x] " } else { "[ ] " };
+        let marker = if hit.done { text::CHECKED } else { "[ ]" };
         let mut spans = vec![
             Span::raw(format!("{}:{}  ", app.display(&hit.path), hit.line + 1)),
-            Span::raw(marker),
+            Span::raw(format!("{marker} ")),
         ];
         spans.extend(spans::line(&hit.body).spans);
         let mut line = Line::from(spans);

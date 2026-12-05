@@ -56,7 +56,7 @@ fn a_collection_groups_its_todos_under_the_file_they_come_from() {
         row_text(first + 1)
     );
     assert!(
-        row_text(first + 2).contains("4 - [x] ship it #home"),
+        row_text(first + 2).contains("4 - [✔] ship it #home"),
         "{}",
         row_text(first + 2)
     );
@@ -131,7 +131,7 @@ fn a_collected_todo_is_checked_and_ranked_here_and_edited_in_its_file() {
     press(&mut app, ratatui::crossterm::event::KeyCode::Char('x'));
     press(&mut app, ratatui::crossterm::event::KeyCode::Char('B'));
     let text = screen_at(&app, 96, 20).join("\n");
-    assert!(text.contains("- [x] (B) pay rent #home"), "{text}");
+    assert!(text.contains("- [✔] (B) pay rent #home"), "{text}");
 }
 
 #[test]
@@ -197,7 +197,7 @@ fn a_collection_shows_its_heading_its_files_and_its_own_tally() {
     // each file is a heading over its own todos, because an edit there writes there
     assert!(text.contains("a/TODOs.md"), "{text}");
     assert!(text.contains("b/TODOs.md"), "{text}");
-    assert!(text.contains("3 - [x] pay rent #home"), "{text}");
+    assert!(text.contains("3 - [✔] pay rent #home"), "{text}");
     assert!(text.contains("3 - [ ] buy milk #home"), "{text}");
     // and the tally is the collection's own: no tags, no people
     let last = lines.iter().rev().find(|line| line.contains('╯')).unwrap();

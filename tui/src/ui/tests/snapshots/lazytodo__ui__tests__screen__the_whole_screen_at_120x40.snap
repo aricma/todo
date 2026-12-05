@@ -3,12 +3,12 @@ source: tui/src/ui/tests/screen.rs
 expression: "masked(&app, &screen_at(&app, 120, 40).join(\"\\n\"))"
 ---
  ✅  lazytodo · …/<tree>
-╭ ● [1] files ─── * │ [x] │ MD │ </> │ # │ @ ╮╭ [0] TODOs.md ──────────────────────────────────────────────────────────╮
+╭ ● [1] files ───── * │ ✔ │ MD │ </> │ # │ @ ╮╭ [0] TODOs.md ──────────────────────────────────────────────────────────╮
 │TODOs.md  1/4  #1  @1                       ││1 # inbox                                                               │
 │                                            ││2                                                                       │
 │                                            ││3 - [ ] (B) @dave fix you #worst-bug-of-the-century                     │
 │                                            ││4 - [ ] plain task                                                      │
-│                                            ││5 - [x] done task                                                       │
+│                                            ││5 - [✔] done task                                                       │
 │                                            ││6                                                                       │
 │                                            ││7 ## later                                                              │
 │                                            ││8                                                                       │

@@ -236,7 +236,7 @@ fn a_search_result_says_whether_the_todo_is_done() {
     // before `enter` lands on it. All three at once, which is also what says the box
     // shows as many hits as it has room for
     assert!(text.contains("TODOs.md:1  [ ] pay rent"), "{text}");
-    assert!(text.contains("TODOs.md:2  [x] pay the invoice"), "{text}");
+    assert!(text.contains("TODOs.md:2  [✔] pay the invoice"), "{text}");
     // a comment todo has no box in its file: it is undone until deleted, so it reads
     // like any other open todo
     assert!(

@@ -31,7 +31,7 @@ fn the_todos_panel_numbers_the_lines_it_shows() {
         .iter()
         .position(|line| line.contains("ship it"))
         .unwrap();
-    assert!(lines[next].contains("4 - [x] ship it"), "{}", lines[next]);
+    assert!(lines[next].contains("4 - [✔] ship it"), "{}", lines[next]);
 }
 
 #[test]
@@ -83,7 +83,7 @@ fn todo_rows_show_marker_and_coloured_body() {
     // colours — the tags of the row the cursor is on are not what this checks
     let (_tmp, app) = single("- [ ] plain\n- [x] (A) pay rent #home @sam\n");
     let lines = screen(&app);
-    let line = row(&app, "[x] (A) pay rent").expect("the row is on screen");
+    let line = row(&app, "[✔] (A) pay rent").expect("the row is on screen");
     let text = &lines[line];
     assert!(text.contains("#home @sam"), "{text}");
 
@@ -189,7 +189,7 @@ fn a_wrapped_todo_is_highlighted_whole() {
     );
 
     // and the todo below it is not
-    let next = row(&app, "[x] short").expect("the next todo");
+    let next = row(&app, "[✔] short").expect("the next todo");
     assert!(!selected(next), "only the selected todo is highlighted");
 }
 
@@ -666,10 +666,65 @@ fn a_finished_todo_is_quiet_except_for_its_checkbox_and_its_names() {
         buffer[(column, u16::try_from(row).unwrap())].clone()
     };
 
-    assert_eq!(cell("[x]").fg, consts::SUCCESS, "the checkbox says done");
-    assert_eq!(cell("- [x]").fg, consts::NOTE, "the bullet has gone quiet");
+    assert_eq!(cell("✔").fg, consts::SUCCESS, "the tick says done");
+    assert_eq!(cell("- [✔]").fg, consts::NOTE, "the bullet has gone quiet");
+    // the brackets are the line's own marks, not the tick: they go with the words
+    assert_eq!(cell("[").fg, consts::NOTE, "the box's left mark is quiet");
+    assert_eq!(cell("]").fg, consts::NOTE, "and so is its right one");
     assert_eq!(cell("pay rent").fg, consts::NOTE, "so have the words");
     assert_eq!(cell("(A)").fg, PRIO_A, "the priority is still a priority");
     assert_eq!(cell("#home").fg, TAG, "a tag is still a tag");
     assert_eq!(cell("@sam").fg, ASSIGNEE, "a person is still a person");
+}
+
+/// The screen draws a finished todo's box as a check and the file keeps markdown: one cell of
+/// drawing, one line of the file, and the box is the same three cells wide either way so no
+/// row shifts (RFC-013 rule 6).
+#[test]
+fn a_done_box_is_drawn_as_a_check_and_written_as_markdown() {
+    let (_tmp, mut app) = single("- [ ] pay rent\n");
+    press(&mut app, ratatui::crossterm::event::KeyCode::Char('x'));
+    // the file is markdown, and a check writes the `x` the grammar has
+    assert_eq!(app.doc.render(), "- [x] pay rent\n");
+    let lines = screen(&app);
+    let row = lines
+        .iter()
+        .find(|line| line.contains("pay rent"))
+        .unwrap_or_else(|| panic!("the row is on screen: {}", lines.join("\n")));
+    assert!(row.contains("[✔]"), "the screen shows a tick: {row:?}");
+    assert!(!row.contains("[x]"), "and not the letter: {row:?}");
+}
+
+/// On the row the cursor is on, a finished todo's box is one block: the green behind all three
+/// cells and the band's dark text on top. A green tick on a light band is a tick nobody finds,
+/// and a finished todo under the cursor still has to read as finished (RFC-058 rule 1).
+#[test]
+fn a_finished_box_under_the_cursor_is_one_block_of_green() {
+    let (_tmp, app) = single("- [x] (A) pay rent\n");
+    let lines = screen(&app);
+    let terminal = terminal(&app, WIDTH, HEIGHT);
+    let buffer = terminal.backend().buffer();
+    let row = lines
+        .iter()
+        .position(|line| line.contains("pay rent"))
+        .unwrap_or_else(|| panic!("the todo is on screen: {}", lines.join("\n")));
+    // cells, not bytes: the panel's border is one cell and three bytes
+    let byte = lines[row].find("[✔]").expect("the box");
+    let at = u16::try_from(lines[row][..byte].chars().count()).unwrap();
+    for offset in 0..3 {
+        let cell = &buffer[(at + offset, u16::try_from(row).unwrap())];
+        assert_eq!(
+            cell.bg,
+            consts::SUCCESS,
+            "cell {offset} of the box is green"
+        );
+        assert_eq!(cell.fg, consts::SELECTED_TEXT, "and dark on top");
+    }
+    // the body beside it is the band, not the green
+    let body = at + 4;
+    assert_ne!(
+        buffer[(body, u16::try_from(row).unwrap())].bg,
+        consts::SUCCESS,
+        "the green stops at the box"
+    );
 }

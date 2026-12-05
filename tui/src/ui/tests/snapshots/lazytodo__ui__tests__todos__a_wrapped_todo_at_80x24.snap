@@ -6,7 +6,7 @@ expression: "masked(&app, &screen(&app).join(\"\\n\"))"
 ╭ [2] index ─────────────────╮╭ ● [0] TODOs.md ────────────────────────────────╮
 │                            ││1 - [ ] (A) @dave fix the worst bug of the      │
 │                            ││        century before the release #bug #infra  │
-│                            ││2 - [x] short one                               │
+│                            ││2 - [✔] short one                               │
 │                            ││                                                │
 │                            ││                                                │
 │                            ││                                                │

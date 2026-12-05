@@ -15,6 +15,14 @@ pub const APP: &str = "✅ lazytodo";
 /// from the crate that is the binary, with the `v` a release tag carries.
 pub const VERSION: &str = concat!("v", env!("CARGO_PKG_VERSION"));
 
+/// The tick a done todo's box is drawn with. The file keeps `[x]`, because that is what
+/// markdown reads; the tick is one cell, so the box stays three cells wide and nothing on a row
+/// shifts (RFC-013 rule 6).
+pub const TICK: &str = "✔";
+
+/// The same box whole, for a place that draws it in one span: a search hit.
+pub const CHECKED: &str = "[✔]";
+
 pub const FILES: &str = "files";
 pub const INDEX: &str = "index";
 pub const TODOS: &str = "todos";

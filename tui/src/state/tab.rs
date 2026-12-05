@@ -9,6 +9,8 @@ use aricma_todo_lib::discover::Entry as FileEntry;
 use aricma_todo_lib::doc::Source;
 use aricma_todo_lib::model::{Collection, Kind};
 
+use crate::text;
+
 /// One tab of the files panel.
 ///
 /// The order here is the order `[` and `]` walk, and the order the strip draws: everything
@@ -41,13 +43,14 @@ impl Tab {
         Self::Assignments,
     ];
 
-    /// The tab's mark: the one-cell sign that fits a panel too narrow for a word, and the
-    /// sign a wide panel teaches beside that word, so a person who has read it once reads it
-    /// everywhere (RFC-059).
+    /// The tab's mark: the one-cell sign that fits a panel too narrow for a word, and the sign
+    /// a wide panel teaches beside that word, so a person who has read it once reads it
+    /// everywhere (RFC-059). `todos` wears the tick a finished todo does: one mark for "this
+    /// is a todo", drawn wherever a todo is drawn or listed.
     pub const fn symbol(self) -> &'static str {
         match self {
             Self::Overview => "*",
-            Self::Todos => "[x]",
+            Self::Todos => text::TICK,
             Self::Markdown => "MD",
             Self::Code => "</>",
             Self::Tags => "#",

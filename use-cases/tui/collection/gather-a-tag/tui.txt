@@ -9,5 +9,5 @@ wait: tag home todo collection
 key: right
 # the first todo of the collection is the file's: checking it writes there
 key: x
-wait: 3 - [x] (A) pay rent #home
+wait: 3 - [✔] (A) pay rent #home
 screen: # tag home todo collection
