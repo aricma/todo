@@ -52,6 +52,9 @@ that comes first.
 
 ## Changed
 
+A markdown todo's box is drawn `[ ]` while it is open and `[✔]` once it is done. The file
+still gets `[x]`: only the screen draws the tick.
+
 `e` and `d` no longer work in a collection: both are the file view's keys, and `enter` takes
 you to the file the todo lives in with the cursor on it, one key away, while checking and
 ranking still work where the todo is listed, since both change a line where it stands. A
