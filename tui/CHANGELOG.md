@@ -52,6 +52,9 @@ that comes first.
 
 ## Changed
 
+The help page introduces the program in the words the landing page at lazytodo.aricma.app
+uses: one tui to browse, edit, and prioritize your todos, and what it reads from your folders.
+
 A markdown todo's box is drawn `[ ]` while it is open and `[✔]` once it is done. The file
 still gets `[x]`: only the screen draws the tick.
 
