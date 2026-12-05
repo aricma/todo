@@ -1,9 +1,18 @@
-wait: sigil.rs
-screen: sigil.rs  0/3  #2  @2
+wait: [1] files
+# the code file is on the code tab: two brackets from todos
+key: ]
+key: ]
+wait: sigil.rs  0/3  #2  @2
 key: right
+# the parenthesis names a person and a tag, so both are named in the row
 wait: FIXME(@alice): (A) #102 the retry
-screen: TODO(@alice): (B) #PROJ-404 ship
-screen: a bare word is still
-screen: @alice  0/2
+wait: TODO(@alice): (B) #PROJ-404 ship it
+wait: a bare word is still
+# the collections are rows on the overview tab, three brackets on from code
+key: left
+key: ]
+key: ]
+key: ]
+wait: @alice  0/2
 screen: #102  0/1
-screen: 0/3  #2  @2
+screen: @alice  0/2

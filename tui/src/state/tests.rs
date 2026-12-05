@@ -7,6 +7,7 @@ use ratatui::crossterm::event::{KeyCode, KeyModifiers};
 use crate::state::action::{Action, Pane};
 use crate::state::confirm::Confirm;
 use crate::state::prompt::{Mode, Prompt};
+use crate::state::tab::Tab;
 use crate::testing::{app, press, press_with, save_text, screen, single, type_text};
 
 /// The walk hands files over as it reads them, so the order they arrive in is the
@@ -107,7 +108,12 @@ fn an_empty_folder_gets_a_todo_file_instead_of_an_error() {
     assert_eq!(app.current().path, path);
     assert!(app.tasks().is_empty());
     assert_eq!(app.files.len(), 1);
-    assert!(!app.show_all, "nothing was widened to open it");
+    assert_eq!(
+        app.tab,
+        Tab::Todos,
+        "it opens on the tab it was written for"
+    );
+    assert!(!app.wide, "and nothing was widened to open it");
 }
 
 #[test]
@@ -120,7 +126,8 @@ fn a_folder_with_its_todos_in_an_unnamed_file_opens_that_file() {
         app.current().path,
         tmp.path().canonicalize().unwrap().join("backlog.md")
     );
-    assert!(app.show_all);
+    assert_eq!(app.tab, Tab::Overview, "the tab that holds what was found");
+    assert!(app.wide, "the walk widened to find it");
     assert_eq!(app.tasks().len(), 1);
     assert!(!tmp.path().join("TODOs.md").exists());
 }
@@ -129,8 +136,9 @@ fn a_folder_with_its_todos_in_an_unnamed_file_opens_that_file() {
 fn a_collection_takes_the_number_of_the_panel_it_replaces() {
     let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] a #home\n")]);
     press(&mut app, KeyCode::Char('3'));
-    // the collection row is under the files cursor, so open it from there
+    // the collection row is under the files cursor, on a tab that lists the collections
     press(&mut app, KeyCode::Char('1'));
+    press(&mut app, KeyCode::Char('['));
     press(&mut app, KeyCode::Down);
     press(&mut app, KeyCode::Right);
     assert_eq!(app.pane, Pane::CollectionView);
@@ -875,35 +883,97 @@ fn a_paste_into_a_field_is_text_and_a_paste_into_a_file_list_says_where() {
     assert_eq!(app.doc.render(), "- [ ] first\n");
 }
 
+/// What the panel lists, in order: the names of its file rows and the names of its
+/// collections, so one test can read a whole tab.
+fn listed(app: &crate::state::App) -> Vec<String> {
+    app.rows
+        .iter()
+        .map(|row| match row {
+            crate::state::row::Row::File(index) => shown_name(&app.files[*index].path),
+            crate::state::row::Row::Collection(collection) => collection.to_string(),
+        })
+        .collect()
+}
+
+fn shown_name(path: &std::path::Path) -> String {
+    path.file_name().unwrap().to_string_lossy().into_owned()
+}
+
+/// Six tabs, one list: the files by kind, the collections by kind, and the tab that has
+/// everything. Every file is in exactly one file tab, so nothing is hidden from the
+/// session — stepping the tabs is a filter, not a new walk (RFC-059).
 #[test]
-fn h_shows_every_markdown_file_and_hides_them_again() {
+fn the_tabs_filter_the_same_list_of_places() {
+    let (tmp, mut app) = app(&[
+        ("TODOs.md", "- [ ] a #home @sam\n"),
+        ("backlog.md", "- [ ] b #home\n"),
+        ("retry.rs", "// TODO: c @sam\n"),
+    ]);
+    // a file only the wider walk finds, so the tabs have something to widen for
+    std::fs::write(tmp.path().join("notes.md"), "- [ ] d #other\n").unwrap();
+    app.pane = Pane::Files;
+    assert_eq!(app.tab, Tab::Todos, "it opens on the todos");
+    assert_eq!(listed(&app), ["TODOs.md"], "and on the convention's files");
+
+    // the markdown the convention does not name, which is where a team without the
+    // convention keeps its todos
+    press(&mut app, KeyCode::Char(']'));
+    assert_eq!(app.tab, Tab::Markdown);
+    assert_eq!(listed(&app), ["backlog.md", "notes.md"]);
+    assert!(app.wide, "the first step past todos is the wider walk");
+
+    press(&mut app, KeyCode::Char(']'));
+    assert_eq!(app.tab, Tab::Code);
+    assert_eq!(listed(&app), ["retry.rs"], "a comment todo file");
+
+    press(&mut app, KeyCode::Char(']'));
+    assert_eq!(app.tab, Tab::Tags);
+    assert_eq!(listed(&app), ["#home", "#other"], "tags, biggest first");
+
+    press(&mut app, KeyCode::Char(']'));
+    assert_eq!(app.tab, Tab::Assignments);
+    assert_eq!(listed(&app), ["@sam"]);
+
+    press(&mut app, KeyCode::Char(']'));
+    assert_eq!(app.tab, Tab::Overview, "everything, and then round again");
+    assert_eq!(
+        listed(&app),
+        [
+            "backlog.md",
+            "notes.md",
+            "retry.rs",
+            "TODOs.md",
+            "#home",
+            "#other",
+            "@sam"
+        ]
+    );
+
+    // back the other way, wrapping: the first tab's neighbour is the last one
+    press(&mut app, KeyCode::Char('['));
+    assert_eq!(app.tab, Tab::Assignments);
+    assert_eq!(listed(&app), ["@sam"]);
+    press(&mut app, KeyCode::Char('['));
+    assert_eq!(app.tab, Tab::Tags);
+}
+
+#[test]
+fn the_walk_widens_once_and_the_tabs_are_a_filter_after_that() {
     let (tmp, mut app) = app(&[("TODOs.md", "- [ ] a\n")]);
     std::fs::write(tmp.path().join("backlog.md"), "- [ ] b\n").unwrap();
     app.pane = Pane::Files;
-    let listed = |app: &crate::state::App| -> Vec<String> {
-        app.files
-            .iter()
-            .map(|file| {
-                file.path
-                    .file_name()
-                    .unwrap()
-                    .to_string_lossy()
-                    .into_owned()
-            })
-            .collect()
-    };
-    assert_eq!(listed(&app), ["TODOs.md"], "the convention hides the rest");
+    assert!(!app.wide);
+    assert_eq!(app.files.len(), 1, "the narrow walk found one file");
 
-    // `h`: the rest of the markdown in the tree, which is where an unconventioned
-    // team keeps its todos
-    press(&mut app, KeyCode::Char('h'));
-    assert_eq!(listed(&app), ["backlog.md", "TODOs.md"]);
-    assert!(app.show_all);
+    press(&mut app, KeyCode::Char(']'));
+    assert!(app.wide);
+    assert_eq!(app.files.len(), 2, "the wide walk found both");
 
-    // and back: the file that was open is still open, even though it is hidden now
-    press(&mut app, KeyCode::Char('h'));
-    assert!(!app.show_all);
+    // and back: a filter over the list that is already read, not a second walk
+    press(&mut app, KeyCode::Char('['));
+    assert_eq!(app.tab, Tab::Todos);
     assert_eq!(listed(&app), ["TODOs.md"]);
+    assert_eq!(app.files.len(), 2, "nothing was forgotten");
 }
 
 #[test]
@@ -912,7 +982,7 @@ fn g_and_shift_down_reach_the_ends_of_the_panel_from_a_collection_row() {
         ("a/TODOs.md", "- [ ] a #home\n"),
         ("b/TODOs.md", "- [ ] b #home\n"),
     ]);
-    app.pane = Pane::Files;
+    crate::testing::overview(&mut app);
     // the last row is the tag, not a file
     press(&mut app, KeyCode::Char('G'));
     assert_eq!(app.row_idx, app.rows.len() - 1);
@@ -933,7 +1003,7 @@ fn editing_a_collected_todo_edits_the_line_in_the_file_it_lives_in() {
         ("a/TODOs.md", "- [ ] one #home\n"),
         ("b/TODOs.md", "- [ ] two #home\n"),
     ]);
-    app.pane = Pane::Files;
+    crate::testing::overview(&mut app);
     app.row_idx = app.files.len();
     press(&mut app, KeyCode::Right);
     // the second item lives in b, and editing it writes there
@@ -961,40 +1031,25 @@ fn editing_a_collected_todo_edits_the_line_in_the_file_it_lives_in() {
     );
 }
 
+/// The keys belong to the panel that has the tabs, not to the screen: in a collection and in
+/// a file the brackets are free and say nothing.
 #[test]
-fn h_is_the_file_panels_key_and_not_the_collections() {
-    let (tmp, mut app) = app(&[("TODOs.md", "- [ ] a #home\n")]);
-    std::fs::write(tmp.path().join("backlog.md"), "- [ ] b #home\n").unwrap();
-    app.pane = Pane::Files;
-    // on the collection's row, the keyboard is still the file panel's: the switch
-    // is about the scan, so it works here, and the preview is gathered again
-    press(&mut app, KeyCode::Down);
-    assert!(app.selected_file().is_none(), "the cursor is on the tag");
-    assert_eq!(app.items().len(), 1, "only the convention's file is read");
-    press(&mut app, KeyCode::Char('h'));
-    assert!(app.show_all);
-    assert!(app.files.iter().any(|file| {
-        file.path
-            .file_name()
-            .is_some_and(|name| name == "backlog.md")
-    }));
-    assert_eq!(app.items().len(), 2);
-    press(&mut app, KeyCode::Char('h'));
-    assert!(!app.show_all);
-    assert_eq!(app.items().len(), 1);
-
-    // and in the collection itself it does nothing: this panel is for reading
-    // todos, and the key that widens the *scan* belongs to the panel that lists
-    // files
-    // `G` is the last row, which is the tag again after the rescan moved the rows
+fn only_the_files_panel_steps_the_tabs() {
+    let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] a #home\n"), ("b/TODOs.md", "- [ ] b\n")]);
+    crate::testing::overview(&mut app);
+    let tab = app.tab;
     press(&mut app, KeyCode::Char('G'));
     press(&mut app, KeyCode::Right);
     assert_eq!(app.pane, Pane::CollectionView);
-    let before = app.files.len();
-    press(&mut app, KeyCode::Char('h'));
-    assert!(!app.show_all, "the switch did not move");
-    assert_eq!(app.files.len(), before, "and nothing was rescanned");
+    press(&mut app, KeyCode::Char(']'));
+    assert_eq!(app.tab, tab, "the tab did not move");
     assert_eq!(app.pane, Pane::CollectionView);
+
+    // the file view neither
+    press(&mut app, KeyCode::Left);
+    app.pane = Pane::FileView;
+    press(&mut app, KeyCode::Char(']'));
+    assert_eq!(app.tab, tab);
 }
 
 #[test]
@@ -1022,7 +1077,7 @@ fn a_collection_row_in_the_file_panel_has_nothing_to_delete_and_nothing_to_make(
 #[test]
 fn a_collection_refuses_what_a_view_cannot_do() {
     let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] one #home\n- [ ] two #home\n")]);
-    app.pane = Pane::Files;
+    crate::testing::overview(&mut app);
     app.row_idx = app.files.len();
     press(&mut app, KeyCode::Right);
     assert_eq!(app.pane, Pane::CollectionView);
@@ -1208,7 +1263,8 @@ fn a_popover_owns_every_key_the_panels_below_would_answer() {
         (KeyCode::Char('d'), M::NONE),
         (KeyCode::Char('n'), M::NONE),
         (KeyCode::Char('e'), M::NONE),
-        (KeyCode::Char('h'), M::NONE),
+        (KeyCode::Char('['), M::NONE),
+        (KeyCode::Char(']'), M::NONE),
         (KeyCode::Char('t'), M::NONE),
         (KeyCode::Char('y'), M::NONE),
         (KeyCode::Char('q'), M::NONE),
@@ -1325,6 +1381,7 @@ fn a_tag_typed_into_a_todo_reaches_the_files_panel_at_once() {
         ("a/TODOs.md", "- [ ] pay rent #home\n"),
         ("b/TODOs.md", "- [ ] something\n"),
     ]);
+    crate::testing::overview(&mut app);
     app.pane = Pane::FileView;
     // the cursor is on the first todo: add a tag to it, in place
     press(&mut app, KeyCode::Char('e'));
@@ -1564,14 +1621,14 @@ const PASTED: &str = r#"[
 
 fn below(app: &crate::state::App) -> String {
     format!(
-        "{:?} row={} file={} task={} outline={} all={} roomy={} items={} collection={:?} shown={:?} \
+        "{:?} row={} file={} task={} outline={} tab={:?} roomy={} items={} collection={:?} shown={:?} \
          doc={:?}",
         app.pane,
         app.row_idx,
         app.file_idx,
         app.task_idx,
         app.outline_idx,
-        app.show_all,
+        app.tab,
         app.roomy,
         app.items.len(),
         app.collection.as_ref().map(ToString::to_string),

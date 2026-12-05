@@ -16,9 +16,11 @@ pub mod message;
 pub mod prompt;
 pub mod row;
 pub mod search;
+pub mod tab;
 
 pub use action::{Action, Pane};
 pub use app::App;
+pub use tab::Tab;
 
 #[cfg(test)]
 mod limit_tests;

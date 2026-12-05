@@ -490,25 +490,12 @@ impl App {
                 self.roomy = !self.roomy;
                 None
             }
-            // `h` hides what the convention hides: every markdown file in the tree,
-            // or only the ones named for todos. A team that calls its file
-            // `backlog.md` keeps its todos where the convention says it may not.
-            // It is the file panel's key, on a file row or a collection row: it
-            // changes what the *scan* found, and the collection panel is reading
-            // todos rather than looking for files. A previewed collection is
-            // gathered again, or it would keep showing todos from a hidden file
-            KeyCode::Char('h') if self.pane == Pane::Files => {
-                self.show_all = !self.show_all;
-                let focus = self.current().path.clone();
-                if let Err(error) = self.rescan(&focus) {
-                    self.notify(&Event::RescanFailed(error.to_string()));
-                    return None;
-                }
-                if let Some(collection) = self.collection.clone() {
-                    if let Err(error) = self.load_collection(&collection) {
-                        self.notify(&Event::CollectionNotReady(error.to_string()));
-                    }
-                }
+            // `[` and `]` step the files panel's tabs: another view of the same places,
+            // filtered, and nothing is hidden from the session by any of them (RFC-059).
+            // The panel's key, on a file row or a collection row: it changes what the list
+            // shows, and the list is what the right-hand panel follows
+            KeyCode::Char(step @ ('[' | ']')) if self.pane == Pane::Files => {
+                self.step_tab(if step == '[' { -1 } else { 1 });
                 None
             }
             KeyCode::Char('e') => self.ask_edit(),

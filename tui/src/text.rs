@@ -34,15 +34,6 @@ pub fn tidied() -> String {
     "tidied".to_owned()
 }
 
-// --- the one switch that says which way it goes -----------------------------
-//
-// `h` is a toggle, so the bar names what pressing it *now* would do rather than
-// what it did: a key that says "hide" while everything is visible is a key that
-// reads as its opposite.
-
-pub const HIDE_MD: &str = "hide *.md";
-pub const UNHIDE_MD: &str = "unhide *.md";
-
 // --- popup titles -----------------------------------------------------------
 
 pub const SEARCH: &str = "search";

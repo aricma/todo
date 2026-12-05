@@ -1,5 +1,6 @@
-//! Where a message is drawn: the app's message in the header, a panel's in that panel's
-//! footer, a row's under that row (RFC-050 to RFC-055).
+//! Where a message is drawn: the app's message in the header's right-hand end, a panel's in
+//! that panel's own footer (RFC-050 to RFC-055, and RFC-053 for why there are two scopes and
+//! not three).
 //!
 //! One test per scope, each reading the rendered screen: the point of this file is not
 //! that a message exists but that it is *in the right place*, and that the places do not

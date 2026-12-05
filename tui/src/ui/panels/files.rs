@@ -9,8 +9,9 @@ use ratatui::Frame;
 
 use crate::helpers::{as_u16, shorten, split_path, truncate};
 use crate::state::App;
+use crate::state::Tab;
 use crate::text;
-use crate::ui::components::frame::panel;
+use crate::ui::components::frame::{border_style, panel};
 use crate::ui::helpers::consts::MIN_LIST_ROWS;
 use crate::ui::helpers::consts::{
     info_style, message_prefix, message_style, ASSIGNEE, TAG, WARNING,
@@ -21,7 +22,10 @@ use unicode_width::UnicodeWidthStr;
 
 pub fn draw(frame: &mut Frame, app: &App, area: Rect, focused: bool) {
     let title = text::titled(1, text::FILES);
-    let block = panel(&title, focused);
+    let mut block = panel(&title, focused);
+    if let Some(strip) = tab_strip(app, &title, area.width, focused) {
+        block = block.title(strip);
+    }
     let inner = block.inner(area);
     frame.render_widget(block, area);
 
@@ -75,6 +79,97 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect, focused: bool) {
     if let Some((notes, area)) = footer {
         frame.render_widget(notes, area);
     }
+}
+
+/// The panel's tabs, for the right end of its top border: the view it is showing in bold,
+/// the others dim, and `[`/`]` to step them (RFC-059).
+///
+/// The longest form that fits the border is the one drawn. A panel 38% of the screen wide
+/// holds `overview │ todos │ md │ code │ # │ @` on a wide terminal and the four-letter set
+/// on a narrow one; when not even that fits beside the panel's own title, the active tab is
+/// drawn alone — a list with no tabs is a list a person cannot see is filtered.
+fn tab_strip(app: &App, title: &str, width: u16, focused: bool) -> Option<Line<'static>> {
+    // the two corners, the title with its dot and the air either side of it, and the space
+    // the strip keeps from the title
+    let occupied = 2 + 1 + if focused { 3 } else { 1 } + UnicodeWidthStr::width(title) + 2;
+    let room = usize::from(width).saturating_sub(occupied);
+
+    // the widest form that fits is the one drawn: the mark and its word, then the word, then
+    // the mark alone, then the view being shown between two guides. Each one teaches the
+    // next: a person who has read `* overview` on a wide terminal knows what `*` means in a
+    // tmux pane (RFC-059 rule 6)
+    let set = |which: Set| -> Vec<(Tab, String)> {
+        Tab::ALL
+            .iter()
+            .map(|tab| {
+                let name = match which {
+                    Set::MarkAndWord => tab.marked(),
+                    Set::Word => tab.title().to_owned(),
+                    Set::Mark => tab.symbol().to_owned(),
+                };
+                (*tab, name)
+            })
+            .collect()
+    };
+    let width_of = |set: &[(Tab, String)]| -> usize {
+        set.iter()
+            .map(|(_, name)| UnicodeWidthStr::width(name.as_str()))
+            .sum::<usize>()
+            + 3 * set.len().saturating_sub(1)
+    };
+
+    let widest = set(Set::MarkAndWord);
+    let words = set(Set::Word);
+    let marks = set(Set::Mark);
+    let alone = vec![(app.tab, app.tab.symbol().to_owned())];
+    let drawn = if width_of(&widest) <= room {
+        widest
+    } else if width_of(&words) <= room {
+        words
+    } else if width_of(&marks) <= room {
+        marks
+    } else {
+        alone
+    };
+    // one name on its own reads as a title, not as a tab: the guides say there are others
+    let solo = drawn.len() == 1;
+    if width_of(&drawn) + if solo { 5 } else { 0 } > room {
+        return None;
+    }
+
+    let mut spans = vec![Span::styled(" ", border_style(focused))];
+    if solo {
+        spans.push(Span::styled("‹ ", border_style(focused)));
+    }
+    for (at, (tab, name)) in drawn.iter().enumerate() {
+        if at > 0 {
+            spans.push(Span::styled(" │ ", border_style(focused)));
+        }
+        // the view being shown is the only bold thing on the border; the rest are dim, so
+        // the strip reads as one lit word among five quiet ones
+        let style = if *tab == app.tab {
+            Style::default().add_modifier(Modifier::BOLD)
+        } else {
+            Style::default().add_modifier(Modifier::DIM)
+        };
+        spans.push(Span::styled(name.clone(), style));
+    }
+    if solo {
+        spans.push(Span::styled(" ›", border_style(focused)));
+    }
+    spans.push(Span::styled(" ", border_style(focused)));
+    Some(Line::from(spans).alignment(ratatui::layout::Alignment::Right))
+}
+
+/// Which of a tab's names a strip is drawing.
+#[derive(Clone, Copy)]
+enum Set {
+    /// `* overview`: the mark and the word, on a border wide enough for both.
+    MarkAndWord,
+    /// `overview`: the word alone.
+    Word,
+    /// `*`: the mark alone, which is all a narrow panel can hold.
+    Mark,
 }
 
 /// One row per file, in path order: the folders it lives in, grey, and its own

@@ -199,9 +199,11 @@ pub const BINDINGS: &[Binding] = &[
     Binding::new("↑/↓", "nav", Where::FILES, Bar::Verb),
     Binding::new("n", "new file", Where::FILE_ROW, Bar::Verb),
     Binding::new("d", "delete file", Where::FILE_ROW, Bar::Verb),
-    // one key, two panels, one idea — show less of the list. It lives with the panels
-    // that have a list long enough to need it; the bar says what it would do *here*
-    Binding::new("h", "hide / unhide", Where::FILES, Bar::Verb),
+    // the panel's own tabs: three views of the files, two of the collections, and the one
+    // that has everything. One key each way, wrapping, and the bar names where each one
+    // lands — `[ overview`, `] md` — the way the arrows name the panel they reach
+    Binding::new("[", "previous tab", Where::FILES, Bar::Verb),
+    Binding::new("]", "next tab", Where::FILES, Bar::Verb),
     // ---- the index of headings
     Binding::new("↑/↓", "nav", Where::OUTLINE, Bar::Verb),
     Binding::new("n", "new heading", Where::OUTLINE, Bar::Verb),
@@ -344,16 +346,12 @@ pub fn section_keys(app: &App) -> Vec<String> {
         .collect()
 }
 
-/// `h` is a switch, so its row says which way it goes.
+/// What the key does *now*, where that depends on the state: a bracket's word is the tab it
+/// lands on, and there are six of those.
 fn does_now(app: &App, binding: &Binding) -> &'static str {
     match binding.keys {
-        "h" => {
-            if app.show_all {
-                text::HIDE_MD
-            } else {
-                text::UNHIDE_MD
-            }
-        }
+        "[" => app.tab.back().title(),
+        "]" => app.tab.next().title(),
         _ => binding.does,
     }
 }
@@ -393,28 +391,23 @@ mod tests {
     use crate::state::action::Pane;
 
     #[test]
-    fn the_hint_for_h_says_which_way_the_switch_goes() {
-        let (_tmp, mut app) = crate::testing::app(&[("TODOs.md", "- [ ] one\n")]);
+    fn the_tabs_are_the_files_panels_key_and_no_other_panels() {
+        let (_tmp, mut app) = crate::testing::app(&[("TODOs.md", "- [ ] one #home\n")]);
         app.pane = Pane::Files;
-        // nothing hidden yet, so pressing it hides nothing: it *unhides* the rest
-        assert!(super::section_keys(&app)
-            .join(" · ")
-            .contains("h unhide *.md"));
+        let on_a_file = super::section_keys(&app).join(" · ");
+        // the bar names where each bracket lands: back is the overview, on is md
+        assert!(on_a_file.contains("[ overview"), "{on_a_file}");
+        assert!(on_a_file.contains("] md"), "{on_a_file}");
 
-        app.show_all = true;
-        assert!(super::section_keys(&app)
-            .join(" · ")
-            .contains("h hide *.md"));
+        // the same keys on a collection's row: the panel's, not the row's
+        app.row_idx = app.files.len();
+        let on_a_collection = super::section_keys(&app).join(" · ");
+        assert!(on_a_collection.contains("[ overview"), "{on_a_collection}");
 
-        // the collection panel is for reading todos: the scan's switch belongs to
-        // the panel that lists the files
+        // a collection is read, not filtered: its panel has no tabs
         app.pane = Pane::CollectionView;
-        assert!(!super::section_keys(&app).join(" · ").contains("hide"));
-
-        // and in a panel about one document there is no hint at all
-        app.pane = Pane::FileView;
         let elsewhere = super::section_keys(&app).join(" · ");
-        assert!(!elsewhere.contains("hide"), "{elsewhere}");
+        assert!(!elsewhere.contains("tab"), "{elsewhere}");
     }
 
     #[test]
@@ -427,12 +420,12 @@ mod tests {
         assert!(on_a_file.contains("delete file"), "{on_a_file}");
 
         // the same panel, one row down: the collections. `n` and `d` are gone
-        // because they are about a file; `h` stays, because it is about the scan
+        // because they are about a file; the tabs stay, because they are about the list
         app.row_idx = app.files.len();
         let on_a_collection = super::section_keys(&app).join(" · ");
         assert!(!on_a_collection.contains("new file"), "{on_a_collection}");
         assert!(!on_a_collection.contains("delete"), "{on_a_collection}");
-        assert!(on_a_collection.contains("unhide *.md"), "{on_a_collection}");
+        assert!(on_a_collection.contains("[ overview"), "{on_a_collection}");
     }
 
     #[test]
@@ -490,10 +483,12 @@ mod tests {
         for pane in [Pane::Files, Pane::Outline, Pane::FileView] {
             app.pane = pane;
             let hints = super::section_keys(&app);
+            // the navigation keys are named once, in the row above. `[ / ] tabs` is a
+            // different key and keeps its own name
             assert!(
-                hints
-                    .iter()
-                    .all(|hint| !hint.contains("tab") && !hint.contains("quit")),
+                hints.iter().all(|hint| !hint.starts_with("tab")
+                    && !hint.starts_with("shift+tab")
+                    && !hint.starts_with("q ")),
                 "{hints:?}"
             );
         }

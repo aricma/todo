@@ -1,7 +1,7 @@
 //! The collection panel: its heading, its own tally, and its todos grouped under the
 //! file each one comes from.
 
-use crate::testing::{app, press, screen, screen_at, terminal};
+use crate::testing::{app, overview, press, screen, screen_at, terminal};
 use crate::ui::helpers::consts::{self, TAG};
 
 #[test]
@@ -13,7 +13,7 @@ fn a_collection_groups_its_todos_under_the_file_they_come_from() {
         ),
         ("b/TODOs.md", "# b\n\n- [ ] buy milk #home\n"),
     ]);
-    app.pane = crate::state::action::Pane::Files;
+    overview(&mut app);
     app.row_idx = app.files.len();
     press(&mut app, ratatui::crossterm::event::KeyCode::Right);
     let lines = screen_at(&app, 100, 24);
@@ -77,7 +77,7 @@ fn a_collection_groups_its_todos_under_the_file_they_come_from() {
 #[test]
 fn a_collection_hides_the_index_because_a_collection_has_no_headings() {
     let (_tmp, mut app) = app(&[("a/TODOs.md", "# a\n\n## later\n\n- [ ] pay rent #home\n")]);
-    app.pane = crate::state::action::Pane::Files;
+    overview(&mut app);
     // the file panel, with the file's own headings beside it
     assert!(screen(&app).iter().any(|line| line.contains("╭ [2] index")));
 
@@ -108,7 +108,7 @@ fn a_collection_hides_the_index_because_a_collection_has_no_headings() {
 #[test]
 fn a_collected_todo_shows_what_is_being_typed_into_it() {
     let (_tmp, mut app) = app(&[("a/TODOs.md", "- [ ] pay rent #home\n")]);
-    app.pane = crate::state::action::Pane::Files;
+    overview(&mut app);
     app.row_idx = app.files.len();
     press(&mut app, ratatui::crossterm::event::KeyCode::Right);
     press(&mut app, ratatui::crossterm::event::KeyCode::Char('e'));
@@ -125,7 +125,7 @@ fn a_collected_todo_shows_what_is_being_typed_into_it() {
 #[test]
 fn a_collection_highlights_the_todo_and_not_the_file_it_came_from() {
     let (_tmp, mut app) = app(&[("a/TODOs.md", "# a\n\n- [ ] pay rent #home\n")]);
-    app.pane = crate::state::action::Pane::Files;
+    overview(&mut app);
     app.row_idx = app.files.len();
     press(&mut app, ratatui::crossterm::event::KeyCode::Right);
     let lines = screen_at(&app, 100, 24);
@@ -168,7 +168,7 @@ fn a_collection_shows_its_heading_its_files_and_its_own_tally() {
         ("a/TODOs.md", "# a\n\n- [x] pay rent #home\n"),
         ("b/TODOs.md", "# b\n\n- [ ] buy milk #home\n"),
     ]);
-    app.pane = crate::state::action::Pane::Files;
+    overview(&mut app);
     // the collection is drawn as soon as its row has the cursor, before `→`
     app.row_idx = app.files.len() - 1;
     press(&mut app, ratatui::crossterm::event::KeyCode::Down);

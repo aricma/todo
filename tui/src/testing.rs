@@ -9,7 +9,7 @@ use ratatui::backend::TestBackend;
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use ratatui::Terminal;
 
-use crate::state::action::Action;
+use crate::state::action::{Action, Pane};
 use crate::state::app::App;
 use crate::ui;
 
@@ -31,6 +31,17 @@ pub fn app(sources: &[(&str, &str)]) -> (tempfile::TempDir, App) {
     }
     let app = App::loaded(scratch.path()).unwrap();
     (scratch, app)
+}
+
+/// The files panel on the tab that lists everything, with the cursor at the top.
+///
+/// The collections are rows there, not on the default tab: a test about a collection should
+/// not have to walk the tabs to reach it, and one press of `[` from `todos` lands on
+/// `overview`.
+pub fn overview(app: &mut App) {
+    app.pane = Pane::Files;
+    app.row_idx = 0;
+    app.step_tab(-1);
 }
 
 /// An app opened on a single file rather than a folder: no file list, no file

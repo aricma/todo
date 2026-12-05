@@ -3,7 +3,7 @@ source: tui/src/ui/tests/loading.rs
 expression: "masked(&app, &screen(&app).join(\"\\n\"))"
 ---
  ✅  lazytodo · …/<tree>
-╭ ● [1] files ───────────────╮╭ [0] a/TODOs.md ────────────────────────────────╮
+╭ ● [1] files ────── ‹ [x] › ╮╭ [0] a/TODOs.md ────────────────────────────────╮
 │a/TODOs.md  0/1             ││1 - [ ] a                                       │
 │b/TASKS.md  0/1             ││                                                │
 │c/README.md  0/1            ││                                                │
@@ -25,4 +25,4 @@ expression: "masked(&app, &screen(&app).join(\"\\n\"))"
 │                            ││                                                │
 ╰────────────────────────────╯╰─────────────────────────────────────────── 0/1 ╯
  tab index · shift+tab index · → a/TODOs.md · f search · ? help · q quit
- ↑/↓ nav · n new file · d delete file · h unhide *.md · y copy           <version>
+ ↑/↓ nav · n new file · d delete file · [ overview · ] md · y copy       <version>

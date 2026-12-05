@@ -4,7 +4,7 @@
 use ratatui::style::Modifier;
 
 use super::support::{files_panel, thumb_rows_in};
-use crate::testing::{app, press, row, screen, screen_at, terminal, HEIGHT, WIDTH};
+use crate::testing::{app, overview, press, row, screen, screen_at, terminal, HEIGHT, WIDTH};
 use crate::ui::helpers::consts::{self, ASSIGNEE, TAG};
 
 #[test]
@@ -217,13 +217,14 @@ fn the_file_panel_scrolls_to_the_collections_too() {
 
 #[test]
 fn the_files_panel_lists_collections_after_the_files() {
-    let (_tmp, app) = app(&[
+    let (_tmp, mut app) = app(&[
         (
             "a/TODOs.md",
             "- [ ] (A) pay rent #home @sam\n- [x] ship it #work\n",
         ),
         ("b/TODOs.md", "- [ ] buy milk #home @sam\n"),
     ]);
+    overview(&mut app);
     let rows = files_panel(&app);
     assert_eq!(
         rows,
@@ -392,6 +393,7 @@ fn an_overflowing_files_bar_is_a_share_of_the_list_and_moves_with_it() {
         .map(|name| (name.as_str(), "- [ ] a #home @sam\n"))
         .collect();
     let (_tmp, mut app) = app(&entries);
+    overview(&mut app);
     assert_eq!(
         app.rows.len(),
         32,
@@ -683,6 +685,7 @@ fn a_file_name_wider_than_the_panel_wraps_by_cells() {
         (&format!("a/{name}"), "// TODO: a\n"),
         ("b/TASKS.md", "- [ ] b\n"),
     ]);
+    overview(&mut app);
     app.row_idx = 0;
 
     let (rows, inner) = panel_rows_at(&app, 80);
@@ -712,6 +715,7 @@ fn a_long_file_name_off_the_cursor_keeps_its_extension() {
         (&format!("a/{name}"), "// TODO: a\n"),
         ("b/TASKS.md", "- [ ] b\n"),
     ]);
+    overview(&mut app);
     app.row_idx = 1;
 
     let (rows, _) = panel_rows_at(&app, 80);
@@ -729,6 +733,7 @@ fn a_long_file_name_off_the_cursor_keeps_its_extension() {
 fn a_long_path_and_a_long_name_wrap_the_folders_first() {
     let long = "a/deeply/nested/place/where/a-rather-long-file-name-with-lots-of-words.rs";
     let (_tmp, mut app) = app(&[(long, "// TODO: a\n"), ("b/TASKS.md", "- [ ] b\n")]);
+    overview(&mut app);
     app.row_idx = 0;
 
     let (rows, _) = panel_rows_at(&app, 80);
@@ -750,6 +755,7 @@ fn a_long_path_and_a_long_name_wrap_the_folders_first() {
 fn a_path_too_tall_for_the_panel_marks_its_cut_and_keeps_the_numbers() {
     let long = "a/deeply/nested/place/where/the/file/sits/a-rather-long-file-name.rs";
     let (_tmp, mut app) = app(&[(long, "// TODO: a\n"), ("b/TASKS.md", "- [ ] b\n")]);
+    overview(&mut app);
     app.row_idx = 0;
 
     // a screen narrow enough that the path cannot fit in the panel's rows
@@ -782,6 +788,7 @@ fn a_long_tag_or_assignee_is_cut_at_its_end_and_keeps_its_numbers() {
     let tag = "a-very-long-tag-name-that-no-sidebar-could-hold";
     let person = "a-very-long-person-name-that-no-sidebar-could-hold";
     let (_tmp, mut app) = app(&[("TODOs.md", &format!("- [ ] pay rent #{tag} @{person}\n"))]);
+    overview(&mut app);
     app.row_idx = 0;
 
     let (rows, inner) = panel_rows_at(&app, 80);
@@ -810,6 +817,7 @@ fn a_long_tag_or_assignee_is_cut_at_its_end_and_keeps_its_numbers() {
 fn the_tag_under_the_cursor_wraps_and_reads_in_full() {
     let tag = "a-very-long-tag-name-that-no-sidebar-could-ever-hold";
     let (_tmp, mut app) = app(&[("TODOs.md", &format!("- [ ] pay rent #{tag}\n"))]);
+    overview(&mut app);
     app.row_idx = collection_row_index(&app);
 
     let (rows, inner) = panel_rows_at(&app, 60);
@@ -834,6 +842,7 @@ fn a_name_too_tall_for_the_panel_marks_its_cut() {
     // taller than the panel: a name that fits would wrap instead of being cut
     let tag = "tag-".repeat(40);
     let (_tmp, mut app) = app(&[("TODOs.md", &format!("- [ ] pay rent #{tag}\n"))]);
+    overview(&mut app);
     app.row_idx = collection_row_index(&app);
 
     let (rows, inner) = panel_rows_at(&app, 40);
@@ -857,6 +866,7 @@ fn a_name_too_tall_for_the_panel_marks_its_cut() {
 #[test]
 fn a_collection_row_under_the_cursor_keeps_its_colour_behind_the_name() {
     let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] pay rent #home\n- [ ] buy milk #home\n")]);
+    overview(&mut app);
     app.row_idx = collection_row_index(&app);
 
     // the row's own shape: a name and its tally. The file view on the right also draws a
@@ -881,4 +891,54 @@ fn a_collection_row_under_the_cursor_keeps_its_colour_behind_the_name() {
         consts::SELECTED,
         "and the rest of the row is the band"
     );
+}
+
+/// The tabs are the panel's top border, beside its own title: the view being shown is the
+/// only bold word there, and the others are dim. The longest set that fits is the one drawn —
+/// the names on a wide terminal, the symbols on a narrow one (RFC-059).
+#[test]
+fn the_tabs_are_on_the_border_in_the_long_form_or_the_short_one() {
+    let (_tmp, app) = app(&[("TODOs.md", "- [ ] a\n")]);
+    let border_at = |width: u16| -> String {
+        let lines = screen_at(&app, width, 20);
+        lines
+            .iter()
+            .find(|line| line.contains("[1] files"))
+            .unwrap_or_else(|| panic!("the panel is at {width}: {}", lines.join("\n")))
+            .clone()
+    };
+
+    // a very wide panel: every tab wears its mark and its word, which is how the marks are
+    // learned for the narrow panels a person will meet later
+    let widest = border_at(240);
+    for wanted in [
+        "* overview",
+        "[x] todos",
+        "</> code",
+        "# tags",
+        "@ assignments",
+    ] {
+        assert!(widest.contains(wanted), "{wanted} is missing: {widest:?}");
+    }
+
+    // narrower: the words, and no marks
+    let words = border_at(200);
+    assert!(words.contains("overview"), "{words:?}");
+    assert!(words.contains("assignments"), "{words:?}");
+    assert!(!words.contains('*'), "no room for the marks: {words:?}");
+
+    // narrower still: the marks, which the wide border taught
+    let marks = border_at(120);
+    assert!(marks.contains("[x]"), "{marks:?}");
+    assert!(marks.contains("MD"), "{marks:?}");
+    assert!(marks.contains("</>"), "{marks:?}");
+    assert!(
+        !marks.contains("overview"),
+        "no room for the word: {marks:?}"
+    );
+
+    // and narrowest: the view being shown between two guides, because a strip that would
+    // overlap the panel's own title is worse than one that says only where you are
+    let solo = border_at(96);
+    assert!(solo.contains("‹ [x] ›"), "{solo:?}");
 }

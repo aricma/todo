@@ -29,6 +29,7 @@ use super::message::{Message, Messages, Panel, PanelKey};
 use super::prompt::Mode;
 use super::row::Row;
 use super::search::Search;
+use super::tab::Tab;
 use crate::disk;
 use crate::helpers::{shift, shown_path};
 use crate::text;
@@ -36,7 +37,7 @@ use ratatui::crossterm::event::KeyEvent;
 
 /// Everything the screen needs, and nothing it does not.
 // The four switches share nothing but the struct they live in: `single` is how the
-// session was opened, `show_all` and `roomy` are what the reader asked to see, and
+// session was opened, `tab` and `roomy` are what the reader asked to see, and
 // `quit` is a request. A type for each would be a type to satisfy a linter.
 #[allow(clippy::struct_excessive_bools)]
 pub struct App {
@@ -67,9 +68,12 @@ pub struct App {
     pub root: PathBuf,
     /// Opened on one file rather than a folder: no file list, no file pane.
     pub single: bool,
-    /// Whether the file panel lists every markdown file in the tree, or only the
-    /// ones named for todos. `h` is the switch.
-    pub show_all: bool,
+    /// Which view of the places the files panel is showing: everything, the files by
+    /// kind, or the collections by kind. `[` and `]` step it (RFC-059).
+    pub tab: Tab,
+    /// Whether the walk has widened past the files named for todos. It never narrows: the
+    /// tabs are filters over one list, so the walk runs once.
+    pub wide: bool,
     /// What the scan's limits stopped, shown in the status bar.
     pub warnings: Vec<String>,
     /// The search popover, closed until `ctrl+f`.
@@ -149,7 +153,8 @@ impl App {
             view_cursor: BTreeMap::new(),
             root: path,
             single,
-            show_all: false,
+            tab: Tab::default(),
+            wide: false,
             // where `←` goes back to, once there is a file to come back from: the
             // sidebar, which in a single-file session is the index and the history —
             // or the history alone when the file is not markdown. Unknown until the
@@ -257,7 +262,13 @@ impl App {
             }
             load::Arrived::Done { warnings, widened } => {
                 self.warnings = warnings;
-                self.show_all = widened;
+                // the walk widened because nothing was named for todos: the panel opens
+                // on the one tab that holds whatever it did find
+                if widened {
+                    self.tab = Tab::Overview;
+                    self.wide = true;
+                    self.rebuild_rows();
+                }
                 self.reading = false;
                 self.loader = None;
                 // a failure already explained in detail (a session on one file that
@@ -345,9 +356,26 @@ impl App {
 
     /// The panel's rows: every file, then every collection, so a row only moves
     /// when a file or a name appears.
-    fn rows_for(files: &[FileEntry], collections: &[Collection]) -> Vec<Row> {
-        let mut rows: Vec<Row> = (0..files.len()).map(Row::File).collect();
-        rows.extend(collections.iter().cloned().map(Row::Collection));
+    fn rows_for(tab: Tab, files: &[FileEntry], collections: &[Collection]) -> Vec<Row> {
+        let mut rows: Vec<Row> = Vec::new();
+        if tab.files() {
+            rows.extend(
+                files
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, entry)| tab.holds_file(entry))
+                    .map(|(at, _)| Row::File(at)),
+            );
+        }
+        if tab.collections() {
+            rows.extend(
+                collections
+                    .iter()
+                    .filter(|collection| tab.holds_collection(collection))
+                    .cloned()
+                    .map(Row::Collection),
+            );
+        }
         rows
     }
 
@@ -356,7 +384,7 @@ impl App {
     fn rebuild_rows(&mut self) {
         let collections = collections::list(&self.files);
         let keep = self.selected_row().cloned();
-        self.rows = Self::rows_for(&self.files, &collections);
+        self.rows = Self::rows_for(self.tab, &self.files, &collections);
         self.row_idx = keep
             .and_then(|row| self.rows.iter().position(|candidate| *candidate == row))
             .unwrap_or_else(|| self.row_idx.min(self.rows.len().saturating_sub(1)));
@@ -977,13 +1005,43 @@ impl App {
         })
     }
 
-    /// Which files the scan looks at: the ones named for todos, or every markdown
-    /// file in the tree when `h` has been pressed.
+    /// Which files the walk looks at.
+    ///
+    /// It only ever widens. A tab that lists what the narrow walk skipped asks for the wider
+    /// one, and from then on the narrower tabs are a filter over the same list — so walking
+    /// the tabs costs one walk at most, not one per tab.
     pub const fn scope(&self) -> discover::Scope {
-        if self.show_all {
+        if self.wide {
             discover::Scope::EveryMarkdown
         } else {
             discover::Scope::Named
+        }
+    }
+
+    /// `[` / `]`: another view of the places.
+    ///
+    /// The list is refiltered in place, and the cursor stays on what it was on when the new
+    /// tab still lists it — two views of the same places should not lose the place. A tab
+    /// whose files the narrow walk skipped asks for the wider walk, once.
+    pub fn step_tab(&mut self, delta: isize) {
+        self.tab = if delta < 0 {
+            self.tab.back()
+        } else {
+            self.tab.next()
+        };
+        // a tab whose files the narrow walk skipped asks for the wider one, and the walk says
+        // why it failed if it does
+        if self.tab != Tab::Todos && !self.wide {
+            self.wide = true;
+            let focus = self.current().path.clone();
+            if let Err(error) = self.rescan(&focus) {
+                self.notify(&Event::RescanFailed(error.to_string()));
+            }
+            return;
+        }
+        self.rebuild_rows();
+        if let Err(error) = self.preview_row() {
+            self.notify(&Event::OpenFailed(error.to_string()));
         }
     }
 

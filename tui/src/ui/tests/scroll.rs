@@ -78,6 +78,9 @@ fn no_panel_lets_its_band_paint_over_the_thumb() {
         })
         .collect();
     let (_tmp, mut app) = app(&files);
+    // the overview lists the code file beside the todo files, and the view beside it is a
+    // document long enough to need a bar
+    crate::testing::overview(&mut app);
     // onto the code file, which puts its first todo under the band in the view
     for _ in 0..29 {
         press(&mut app, ratatui::crossterm::event::KeyCode::Down);
