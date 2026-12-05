@@ -14,15 +14,15 @@ release.
 
 The files panel has tabs now: `overview`, `todos`, `MD`, `code`, `#` and `@`, stepped with
 `[` and `]` — which name the tab they land on, `[ overview` or `] md` — and drawn on the
-panel's border as `* overview │ [x] todos │ MD │ </> code │ # tags │ @ assignments` where the
+panel's border as `* overview │ ✔ todos │ MD │ </> code │ # tags │ @ assignments` where the
 border is wide, and as the marks alone on a narrow one, so a person reads the words once and
 then knows the marks in a narrow pane. Each tab is a view of the same places, filtered:
 the files by what they are, the collections by what they gather — `#` the tags, `@` the
 assignments. A session opens on `todos`,
 because that is what a session is for, and the tab stays where it was left. On a narrow terminal
-the tabs read `*`, `[x]`, `MD`, `</>`, `#`, `@`.
+the tabs read `*`, `✔`, `MD`, `</>`, `#`, `@`.
 
-A finished todo is drawn as one: the `[x]` is green, the bullet and the words are the grey of a
+A finished todo is drawn as one: the `✔` is green, the bullet and the words are the grey of a
 note, and the priority, tags and people keep their colours. A long file reads in two weights
 without losing what the done work was.
 
@@ -38,7 +38,7 @@ the file's absolute path on this machine and the line the todo sits on:
 `file:///home/sam/work/TODOs.md#L12`. A todo pasted into a chat or handed to an agent can be
 found again where it lives, and the file name and the folder are read off that one path.
 
-A search result now shows the todo's checkbox — `TODOs.md:4  [x] pay rent` — so a
+A search result now shows the todo's box — `TODOs.md:4  [✔] pay rent` — so a
 finished todo is not mistaken for an open one before `enter` lands on it. A comment
 todo has no checkbox in its file; it is undone until it is deleted, so it reads `[ ]`
 like an open todo.
