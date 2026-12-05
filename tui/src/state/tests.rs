@@ -998,7 +998,7 @@ fn g_and_shift_down_reach_the_ends_of_the_panel_from_a_collection_row() {
 }
 
 #[test]
-fn editing_a_collected_todo_edits_the_line_in_the_file_it_lives_in() {
+fn a_collected_todo_is_edited_in_its_own_file() {
     let (_tmp, mut app) = app(&[
         ("a/TODOs.md", "- [ ] one #home\n"),
         ("b/TODOs.md", "- [ ] two #home\n"),
@@ -1006,24 +1006,28 @@ fn editing_a_collected_todo_edits_the_line_in_the_file_it_lives_in() {
     crate::testing::overview(&mut app);
     app.row_idx = app.files.len();
     press(&mut app, KeyCode::Right);
-    // the second item lives in b, and editing it writes there
+    assert_eq!(app.pane, Pane::CollectionView);
+
+    // the second todo lives in b, and `enter` opens b with the cursor on it
     press(&mut app, KeyCode::Down);
+    press(&mut app, KeyCode::Enter);
+    assert_eq!(app.pane, Pane::FileView);
+    assert_eq!(app.current().path, app.root.join("b/TODOs.md"));
+    assert_eq!(app.current_task().unwrap().body, "two #home");
+
+    // and there the line is editable, because the file it belongs to is on screen
     press(&mut app, KeyCode::Char('e'));
-    assert!(matches!(app.mode, Mode::Editing(_)), "the row is editable");
-    // the field starts with the body and the cursor at its end
+    assert!(matches!(app.mode, Mode::Editing(_)));
     for _ in 0.."two #home".len() {
         press(&mut app, KeyCode::Backspace);
     }
     for character in "two! #home".chars() {
         press(&mut app, KeyCode::Char(character));
     }
-    let action = press(&mut app, KeyCode::Enter);
-
-    // `Save` carries no path: the caller writes it to the file the app has open,
-    // and that is the one the todo came from
-    assert_eq!(save_text(action), "- [ ] two! #home\n");
-    assert_eq!(app.current().path, app.root.join("b/TODOs.md"));
-    assert_eq!(app.items()[1].body, "two! #home", "the collection agrees");
+    assert_eq!(
+        save_text(press(&mut app, KeyCode::Enter)),
+        "- [ ] two! #home\n"
+    );
     assert_eq!(
         std::fs::read_to_string(app.root.join("a/TODOs.md")).unwrap(),
         "- [ ] one #home\n",
@@ -1098,11 +1102,34 @@ fn a_collection_refuses_what_a_view_cannot_do() {
     );
     assert_eq!(app.items()[0].body, "one #home", "nothing moved");
 
-    // deleting a todo still works, and takes it out of the collection
+    // deleting and editing are the file's, not the collection's: a line taken out of a
+    // file the reader cannot see is a change to a file, and a body edited from here would
+    // move the todo to another collection without ever showing the file it lives in
+    // (RFC-005 rule 9)
+    let source = app.doc.render();
     press(&mut app, KeyCode::Char('d'));
-    press(&mut app, KeyCode::Char('Y'));
-    assert_eq!(app.items().len(), 1);
-    assert_eq!(app.items()[0].body, "two #home");
+    assert_eq!(app.mode, Mode::Normal, "no question opens");
+    press(&mut app, KeyCode::Char('e'));
+    assert_eq!(app.mode, Mode::Normal, "no field opens");
+    assert_eq!(app.doc.render(), source, "the file is untouched");
+    assert_eq!(app.items().len(), 2, "and the collection is whole");
+    assert!(
+        app.messages.is_empty(),
+        "and nothing was said: {:?}",
+        app.messages
+    );
+
+    // what a collection does allow is a check and a priority: neither moves the todo
+    // between collections, and both are visible where the reader is
+    press(&mut app, KeyCode::Char('x'));
+    assert!(app.items()[0].done, "the row says it is done");
+    press(&mut app, KeyCode::Char('B'));
+    assert_eq!(app.items().len(), 2, "the collection still holds both");
+    assert_eq!(
+        app.doc.render(),
+        "- [x] (B) one #home\n- [ ] two #home\n",
+        "and the file has the check and the rank"
+    );
 }
 
 #[test]

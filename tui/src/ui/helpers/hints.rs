@@ -226,9 +226,9 @@ pub const BINDINGS: &[Binding] = &[
     Binding::new("ctrl+↑/↓", "move", Where::TODO, Bar::No)
         .on_something()
         .but_not(Where::COMMENT),
-    Binding::new("d", "delete", Where::TODO.or(Where::COLLECTION), Bar::Verb).on_something(),
+    Binding::new("d", "delete", Where::TODO, Bar::Verb).on_something(),
     Binding::new("n", "add", Where::TODO, Bar::Verb).but_not(Where::COMMENT),
-    Binding::new("e", "edit", Where::TODO.or(Where::COLLECTION), Bar::Verb).on_something(),
+    Binding::new("e", "edit", Where::TODO, Bar::Verb).on_something(),
     Binding::new("A-D", "prio", Where::TODO.or(Where::COLLECTION), Bar::Verb).on_something(),
     // the one action that reorders a file: only a file named for todos, whose order is
     // a list, and never a README's prose or a code file's code (RFC-045)

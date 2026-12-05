@@ -18,7 +18,7 @@ use aricma_todo_lib::collections;
 use aricma_todo_lib::discover::{self, Entry as FileEntry};
 use aricma_todo_lib::doc::{Doc, Source};
 use aricma_todo_lib::error::Error;
-use aricma_todo_lib::model::{Collection, Heading, Inverse, Item, Stats, Task};
+use aricma_todo_lib::model::{Collection, Heading, Item, Stats, Task};
 use aricma_todo_lib::store::{self, Loaded};
 
 use super::action::{Action, Pane};
@@ -1268,15 +1268,8 @@ impl App {
     /// own to re-read. The write says what it did: a line that was deleted leaves
     /// the collection, and anything else is read back from the document, because
     /// after a delete the lines have moved and a line is no longer an identity.
-    fn sync_item(&mut self, forward: &Inverse) {
+    fn sync_item(&mut self) {
         if self.collection.is_none() {
-            return;
-        }
-        if matches!(forward, Inverse::Remove { .. }) {
-            if self.task_idx < self.items.len() {
-                self.items.remove(self.task_idx);
-            }
-            self.task_idx = self.task_idx.min(self.items.len().saturating_sub(1));
             return;
         }
         let Some(task) = self.current_task() else {
@@ -1292,8 +1285,8 @@ impl App {
     }
 
     /// Apply a write to the view's copy of the line and ask for it to be saved.
-    pub fn record(&mut self, forward: &Inverse) -> Action {
-        self.sync_item(forward);
+    pub fn record(&mut self) -> Action {
+        self.sync_item();
         self.refresh_stats();
         self.save_action()
     }

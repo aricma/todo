@@ -105,21 +105,33 @@ fn a_collection_hides_the_index_because_a_collection_has_no_headings() {
     assert!(lines.iter().any(|line| line.contains("## later")));
 }
 
+/// Nothing is typed in a collection: `e` opens nothing there, so the row keeps drawing the
+/// line as the file has it. What a collection does allow is a check and a rank, and both
+/// show on the row at once (RFC-005 rule 9).
 #[test]
-fn a_collected_todo_shows_what_is_being_typed_into_it() {
+fn a_collected_todo_is_checked_and_ranked_here_and_edited_in_its_file() {
     let (_tmp, mut app) = app(&[("a/TODOs.md", "- [ ] pay rent #home\n")]);
     overview(&mut app);
     app.row_idx = app.files.len();
     press(&mut app, ratatui::crossterm::event::KeyCode::Right);
+
+    // the keyboard is here, and `e` is not offered: no field opens and nothing is typed
     press(&mut app, ratatui::crossterm::event::KeyCode::Char('e'));
-    for character in " now".chars() {
+    for character in "now".chars() {
         press(
             &mut app,
             ratatui::crossterm::event::KeyCode::Char(character),
         );
     }
     let text = screen_at(&app, 96, 20).join("\n");
-    assert!(text.contains("pay rent #home now"), "{text}");
+    assert!(text.contains("pay rent #home"), "{text}");
+    assert!(!text.contains("pay rent #homenow"), "{text}");
+
+    // the check and the rank are the two verbs a collection has, and the row shows both
+    press(&mut app, ratatui::crossterm::event::KeyCode::Char('x'));
+    press(&mut app, ratatui::crossterm::event::KeyCode::Char('B'));
+    let text = screen_at(&app, 96, 20).join("\n");
+    assert!(text.contains("- [x] (B) pay rent #home"), "{text}");
 }
 
 #[test]

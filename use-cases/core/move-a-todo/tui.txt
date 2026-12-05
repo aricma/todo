@@ -1,4 +1,6 @@
 wait: first #one
+# the keyboard starts in the index in a folder session; moving is the file view's
+key: right
 key: alt-down
 key: alt-up
 key: meta-down

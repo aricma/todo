@@ -11,14 +11,13 @@ use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::Paragraph;
 use ratatui::Frame;
-use unicode_width::UnicodeWidthStr;
 
 use crate::state::message::Panel;
 use crate::state::App;
 use crate::text;
 
 use crate::ui::helpers::rows;
-use crate::ui::helpers::rows::{cursor_at, offset_for};
+use crate::ui::helpers::rows::offset_for;
 
 /// The collection heading and the blank row under it.
 const HEADING_ROWS: usize = 2;
@@ -48,7 +47,6 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect, focused: bool) {
     // and its blank row are rows like any other: counted here, or the scroll would
     // step straight over them
     let mut heights = vec![1; HEADING_ROWS];
-    let mut before_the_cursor = 0;
     let mut last: Option<&std::path::Path> = None;
     for (index, item) in app.items().iter().enumerate() {
         let here = index == app.task_idx;
@@ -67,18 +65,12 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect, focused: bool) {
             taken += 1;
             last = Some(item.path.as_path());
         }
-        if here {
-            before_the_cursor = heights.iter().sum::<usize>();
-            before_the_cursor += taken;
-        }
-
         // the line is the line: indentation, bullet and checkbox as the file has
-        // them, wrapped in what the number gutter leaves
-        let editing = app.editing().filter(|_| here);
-        let body = editing.map_or(item.body.as_str(), |prompt| prompt.text());
+        // them, wrapped in what the number gutter leaves. Nothing is typed here — a
+        // collection checks and ranks, and a body is edited in the file it lives in
         for (at, mut row) in rows::line_rows(
             &item.lead,
-            body,
+            &item.body,
             here,
             item.done,
             width.saturating_sub(gutter),
@@ -129,10 +121,6 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect, focused: bool) {
         heights.iter().sum(),
         scroll,
     );
-
-    if let Some((x, y)) = cursor(app, inner, width, gutter, before_the_cursor, scroll) {
-        frame.set_cursor_position((x, y));
-    }
 }
 
 /// How wide the line-number column is: the digits of the last line, and a space.
@@ -140,31 +128,6 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect, focused: bool) {
 fn gutter(app: &App) -> usize {
     let last = app.items().last().map_or(1, |item| item.line + 1);
     last.to_string().len() + 1
-}
-
-/// Where the cursor goes while a collected todo is edited: `e` works here, so the
-/// text being typed has to be visible here too.
-fn cursor(
-    app: &App,
-    inner: Rect,
-    width: usize,
-    gutter: usize,
-    first_row: usize,
-    scroll: usize,
-) -> Option<(u16, u16)> {
-    let prompt = app.editing()?;
-    let item = app.items().get(app.task_idx)?;
-    let before: String = prompt.text().chars().take(prompt.cursor()).collect();
-    let width = width.saturating_sub(gutter);
-    // the body starts after the gutter and after the line's own indent and box
-    let lead = gutter + UnicodeWidthStr::width(item.lead.as_str());
-    Some(cursor_at(
-        inner,
-        first_row.saturating_sub(scroll),
-        &before,
-        width,
-        lead,
-    ))
 }
 
 /// What the heading calls the collection: `tag` or `person`.

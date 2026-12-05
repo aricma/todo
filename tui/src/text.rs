@@ -197,7 +197,7 @@ pub const TYPING: &str = "typing";
 
 /// Under the collection's own key: the rest are the todo panel's rows, save two. Two
 /// lines, because one row of forty cells is wider than a column of keys.
-pub const COLLECTION_KEYS_NOTE: [&str; 2] = ["the todo keys above,", "but no n and no K / J"];
+pub const COLLECTION_KEYS_NOTE: [&str; 2] = ["the keys above, but", "no n, e, d or K / J"];
 
 /// A panel's title: `[n] files`, the number being the key that jumps to it.
 ///

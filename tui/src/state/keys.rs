@@ -330,11 +330,11 @@ impl App {
 
     /// `n` in the outline: a heading for this file, at the end of it.
     fn add_heading(&mut self, text: &str) -> Option<Action> {
-        let inverse = self.doc.add_heading(text)?;
+        self.doc.add_heading(text)?;
         // the new heading is the last one, so the cursor lands on what was just
         // written
         self.outline_idx = self.headings().len().saturating_sub(1);
-        Some(self.record(&inverse))
+        Some(self.record())
     }
 
     /// A save hit a file that changed under it, and the two versions cannot both
@@ -382,9 +382,9 @@ impl App {
         match confirm {
             Confirm::Todo => {
                 let task = self.current_task()?;
-                let inverse = self.doc.delete(task.line)?;
+                self.doc.delete(task.line)?;
                 self.clamp_task();
-                Some(self.record(&inverse))
+                Some(self.record())
             }
             Confirm::File => {
                 let path = self.current().path.clone();
@@ -751,8 +751,8 @@ impl App {
         match self.pane {
             Pane::FileView | Pane::CollectionView => {
                 let task = self.current_task()?;
-                let inverse = self.doc.check(task.line)?;
-                Some(self.record(&inverse))
+                self.doc.check(task.line)?;
+                Some(self.record())
             }
             Pane::Files | Pane::Outline => None,
         }
@@ -853,8 +853,8 @@ impl App {
             return None;
         };
         for line in &written {
-            let text = self.doc.lines().get(*line)?.clone();
-            self.record(&Inverse::Insert { line: *line, text });
+            self.doc.lines().get(*line)?;
+            self.record();
         }
         self.task_idx = self
             .tasks()
@@ -887,23 +887,21 @@ impl App {
         }
     }
 
-    /// `d`: delete the selected todo, the selected file, or forget the selected
-    /// history entry.
+    /// `d`: delete the selected todo, or the selected file.
     ///
-    /// Deleting a todo asks first, because the line is gone afterwards. Forgetting
-    /// a history entry does not: the write it undoes is being reverted at the same
-    /// time, and the entry itself is what was being deleted, so there is nothing
-    /// left to ask about and nothing to record.
+    /// Deleting a todo asks first, because the line is gone afterwards, and it is the file
+    /// view's key: a collection is a reading of files, and taking a line out of one from
+    /// there is a change to a file the reader cannot see (RFC-005 rule 9).
     fn ask_delete(&mut self) -> Option<Action> {
         match self.pane {
-            Pane::FileView | Pane::CollectionView => {
+            Pane::FileView => {
                 if self.current_task().is_some() {
                     self.mode = Mode::Confirming(Confirm::Todo);
                 }
                 None
             }
             Pane::Files => self.ask_delete_file(),
-            Pane::Outline => None,
+            Pane::CollectionView | Pane::Outline => None,
         }
     }
 
@@ -975,8 +973,12 @@ impl App {
         None
     }
 
-    /// `e`: the selected todo's body, ready to edit.
+    /// `e`: the selected todo's body, ready to edit. The file view's key: a collection
+    /// shows lines from files that are not on screen, and a body is a line (RFC-005 rule 9).
     fn ask_edit(&mut self) -> Option<Action> {
+        if self.pane != Pane::FileView {
+            return None;
+        }
         let task = self.current_task()?;
         self.mode = Mode::Editing(Prompt::new(&task.body));
         None
@@ -984,24 +986,18 @@ impl App {
 
     fn add(&mut self, body: &str) -> Option<Action> {
         let (line, _) = self.add?;
-        // the row is already in the file; this fills it in. The entry is the line
-        // being *there*, not the text being set: undoing "new todo" takes the line
-        // out, and redoing puts that same line back
+        // the row is already in the file; this fills it in
         self.doc.set_body(line, body)?;
         self.add = None;
-        let entry = Inverse::Insert {
-            line,
-            text: self.doc.lines().get(line)?.clone(),
-        };
-        Some(self.record(&entry))
+        Some(self.record())
     }
 
     /// `opt+↑` / `opt+↓` (or `K` / `J`): swap the selected todo with the nearest one
     /// above or below it, staying inside the section.
     fn move_task(&mut self, up: bool) -> Option<Action> {
-        // a collection's order is its files' order, so there is nothing to move
-        if self.collection.is_some() {
-            // `K`/`J` are not offered in a collection: it has no order of its own
+        // the file view's verb: a collection's order is its files' order, and in the files
+        // panel the cursor is not on a todo at all (RFC-005 rule 9)
+        if self.pane != Pane::FileView {
             return None;
         }
         // a comment's line is where the code needs it: moving it would move the
@@ -1022,23 +1018,28 @@ impl App {
             }
         };
         self.follow(&inverse);
-        Some(self.record(&inverse))
+        Some(self.record())
     }
 
     fn edit(&mut self, body: &str) -> Option<Action> {
         let task = self.current_task()?;
-        let inverse = self.doc.set_body(task.line, body)?;
-        Some(self.record(&inverse))
+        self.doc.set_body(task.line, body)?;
+        Some(self.record())
     }
 
     fn priority(&mut self, prio: Option<Prio>) -> Option<Action> {
+        // a rank is the check's neighbour: both write a line the reader can see, in the
+        // file view and in a collection, and neither moves the todo anywhere (RFC-005 rule 9)
+        if !matches!(self.pane, Pane::FileView | Pane::CollectionView) {
+            return None;
+        }
         let task = self.current_task()?;
         // the letter a todo already carries clears it: () -A-> (A) -A-> ()
         let prio = match prio {
             Some(prio) if Some(prio) == task.prio => None,
             other => other,
         };
-        let inverse = self.doc.set_prio(task.line, prio)?;
-        Some(self.record(&inverse))
+        self.doc.set_prio(task.line, prio)?;
+        Some(self.record())
     }
 }
