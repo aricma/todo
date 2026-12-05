@@ -82,8 +82,15 @@ todo, a line that meant to be one, or nothing but headings. Any other text file 
 holds a `TODO:`-style comment is listed too, because a note can be in any of them.
 What git ignores is not read.
 
-`h` in the files panel widens the list to every `*.md` in the tree, and back. An
-explicit file argument is always shown.
+The files panel has six tabs, and `[` / `]` step them — the bar names where each one
+lands (`[ overview`, `] md`). `overview` has every file and every collection, `todos` the
+files named for todos, `md` the rest of the markdown, `code` the files with a `TODO:`
+comment, and `#` / `@` one row per tag and per assignment. A session opens on `todos`, and a
+tab stays where it was left when a file is opened and closed. The border says as much as it
+can: `* overview │ [x] todos │ MD │ </> code │ # tags │ @ assignments` where there is room,
+the words alone below that, and the marks alone `*`, `[x]`, `MD`, `</>`, `#`, `@` on a
+narrow terminal, so the marks are learned beside the words that explain them. An explicit file
+argument is always shown.
 
 A folder with no todo file in it does not fail: a `TODOs.md` is made with a `# <folder>
 todos` heading and opened.
@@ -151,7 +158,7 @@ you are in first. `?`, `esc` and `q` close it.
 | `Ctrl+↑` / `Ctrl+↓` | the same |
 | `A`–`D` | set the priority; the letter a todo already has clears it |
 | `enter` | a collection's row: open the file the todo lives in, with the cursor on it |
-| `h` | show less of the list: every `*.md` or only the files named for todos |
+| `[ / ]` | the files panel's previous / next tab: overview, todos, md, code, tags, assignments |
 | `y` | copy: a file's path, a heading's text, a collection's word, or the todo as an OPS document |
 | `t` | a blank row between rows, or none |
 | `f` | open the search popover |
@@ -398,8 +405,8 @@ hands the keyboard over and `←` gives it back.
 file's row, the index comes back on the heading over the todo, and the view scrolls to it.
 
 `x`, `e`, `A`–`D`, `d` and `y` work on a collection's todos, and each write goes to the
-file that todo came from. `n` and moving do nothing, and say nothing either; `h` is not
-offered at all, because this panel is for reading todos.
+file that todo came from. `n` and moving do nothing, and say nothing either; the files
+panel's tabs are not offered here either, because this panel is for reading todos.
 
 Collections are listed biggest first, a tie falls back to the name.
 

@@ -12,7 +12,9 @@ list is right and the code is the bug.
 | --- | --- |
 | **header** | the top line: `✅ lazytodo · /where/it/was/opened`, and the right-hand end of it, where a **success message** appears |
 | **status bar** | the bottom line: the keys that work where the cursor is, and a **failure** or a rule explained |
-| **panel** | one framed box in the body of the screen. A panel draws one thing, has one title, and the title's number (`[3] history`) is the key that jumps to it (RFC-001) |
+| **panel** | one framed box in the body of the screen. A panel draws one thing, has one title, and the title's number (`[1] files`) is the key that jumps to it (RFC-001) |
+| **tab** | one view of the files panel's places — the plural in the bar, against the `Tab`
+key that moves between panels; `overview`, `todos`, `md`, `code`, `#` (tags) or `@` (assignments). `[` and `]` step it, and the strip sits on the panel's top border beside its title ([RFC-059](rfc/RFC-059-what-the-files-panel-lists.md)) |
 | **thumb** | the `▐` (U+2590) bar on a panel's right border, when its rows do not fit — no track, no column of text given up, and none at all when they do fit (RFC-027) |
 | **track** | the rows a bar can move over: the height of the rows it is drawn beside, never the panel's (RFC-028) |
 | **travel** | the track less the thumb: the rows a thumb can move, so a bar with no travel is a bar that says the list fits (RFC-029) |

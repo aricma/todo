@@ -94,6 +94,7 @@ Everything a person reads on screen has a name, and the names are in
 | 056 | [About the message catalogue](RFC-056-message-catalogue.md) | every message is one row of one table: event, words, kind, scope |
 | 057 | [What takes a write back](RFC-057-what-takes-a-write-back.md) | the file's version control takes a wrong write back; the app keeps no list of its own |
 | 058 | [About what a finished todo looks like](RFC-058-what-a-finished-todo-looks-like.md) | green checkbox, grey words, and the priority, tags and people still theirs |
+| 059 | [About what the files panel lists](RFC-059-what-the-files-panel-lists.md) | six views of the places, one walk, and no key that hides a file |
 
 ### Next
 

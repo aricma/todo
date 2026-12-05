@@ -28,7 +28,7 @@ none, and the bar offers the spelling that always arrives.
    [RFC-031](RFC-031-panel-navigation.md)'s to answer.
 3. A key that a panel does not offer **MUST** do nothing and say nothing — the bar already
    leaves it out, and a message about a key that does not exist is noise. A panel **MUST** own its verbs: `n`, `d`, `x`, `e`, `A`–`D`, `K`/`J`, `y`,
-   `v`, `h` act only where they make sense, and the status bar **MUST** offer only the
+   `v`, `[`/`]` act only where they make sense, and the status bar **MUST** offer only the
    ones that work here *and* have something under the cursor. A key that would do
    nothing is worse than a shorter line.
 4. `x` **MUST** stay the check key in the todos panel and the undo key in the history
@@ -71,7 +71,7 @@ none, and the bar offers the spelling that always arrives.
 | every panel | `↑/↓` | nav | the arrows move the *cursor*, not the thing under it. The bar used to name that thing (`↑/↓ todo`, `↑/↓ entry`, `↑/↓ file / collection`, `↑/↓ heading`), which read as a series of verbs beside `x check` and `d delete`; one idea is one word, so every panel says the same |
 | files panel | `n` | new file | new where files are chosen |
 | files panel | `d` | delete file | the panel's own destructive verb, behind `Y` |
-| files panel, history panel | `h` | hide / unhide | one idea, show less of the list: in the file panel it widens or narrows the scan to `*.md`, in the history it switches a write's label between one row clipped with `…` and as many rows as it needs. It comes **after** the panel's own verbs, because it is about the list and not about the row under the cursor. The bar names the direction — `h hide` while the labels are wrapped, `h unhide` while they are one line — since a toggle that names what it just did reads as its opposite |
+| files panel | `[ / ]` | previous / next tab | one idea, another view of the same places: it comes **after** the panel's own verbs, because it is about the list and not about the row under the cursor. The bar names where each one lands — `[ overview`, `] md` — the way the arrows name the panel they reach, because a tab is not a thing a person can be told about in one word ([RFC-059](RFC-059-what-the-files-panel-lists.md)) |
 | index panel | `n` | new heading | new where headings are |
 | todos panel, file view | `x` / `space` | check | the checkbox, and the key that cannot arrive wrong |
 | todos panel, file view | `K` / `J`, `ctrl+↑/↓` | move the todo | the letters sit beside the arrows, so a terminal that eats the modifier still moves |

@@ -1,0 +1,100 @@
+# About what the files panel lists
+
+- **Date:** 2026-12-05
+- **Related:** [RFC-001](RFC-001-panels-and-their-names.md), [RFC-005](RFC-005-collections.md), [RFC-006](RFC-006-discovery-and-limits.md), [RFC-009](RFC-009-keys.md), [RFC-015](RFC-015-sources-and-kinds.md)
+
+## Context
+
+The files panel is the list of **places**: the files a session found, and the collections it
+summed from them. Two things made one list of it, and the second undid the first.
+
+The walk is narrow by convention: `TODO*`, `TASK*`, `README.md`. A team that keeps its todos in
+`backlog.md` needs the rest of the tree, so a key (`h`) widened the walk and back. That key was a
+switch with two positions, and it answered a question nobody asks twice — *I want to see
+everything* — while the list it widened to was still one undifferentiated column of files with a
+handful of collections at the bottom.
+
+So the panel lists places that answer five different questions at once: which files are mine, what
+else is markdown, what code holds a note, what tags exist, and what is assigned to whom. The cursor
+has to be told, row by row, which kind of thing it is standing on.
+
+## Behaviour
+
+1. **The files panel MUST have six tabs, in this order**: `overview`, `todos`, `md`, `code`, `#`,
+   `@`. They are the panel's views of the same places, and `[` and `]` step them, wrapping.
+2. **Every file MUST be in exactly one of the three file tabs, and in `overview` besides**: a
+   file named for todos is `todos`, other markdown is `md`, a comment todo file is `code`. A
+   place that a name hides is a place a person cannot find, and a file that is in two file tabs
+   would be two rows for one place.
+3. **The two collection tabs MUST be one kind each**: `#` is the tags, `@` is the
+   **assignments** — one row per `@name` — in the order [RFC-005](RFC-005-collections.md)
+   already gathers them. `overview` is everything the session knows: every file, then every
+   collection.
+4. **The panel MUST open on `todos`**, because a session is for managing todos, and the other
+   views are for going looking. The tab **MUST** survive a step into a file and back out: it is
+   where the reader is, not part of the key that opened a document.
+5. **The strip MUST be drawn on the panel's top border**, at its right-hand end, beside the
+   title the number rule already fixes ([RFC-001](RFC-001-panels-and-their-names.md) rule 8). The
+   view being shown **MUST** be the only bold word on that border; the others are dim, so the
+   strip reads as one lit word among five quiet ones.
+6. **The bar MUST name where each bracket lands** — `[ overview`, `] md` — the way the
+   arrows name the panel they reach ([RFC-031](RFC-031-panel-navigation.md)), because a key
+   called "tabs" says nothing a person can act on and the six views have six names. The help
+   page keeps the static words, since it is not about one tab. The strip **MUST** be the
+   longest set of names that fits the border, and each form **MUST** teach the next: the mark
+   beside its word (`* overview`, `</> code`) on a border wide enough for both, the word
+   alone when the marks do not fit, the mark alone (`*`, `[x]`, `MD`, `</>`, `#`, `@`) when
+   the words do not, and the view being shown between `‹` and `›` when even the marks would
+   collide with the panel's title. A strip that overlaps the title is worse than a strip that
+   says only where you are and that there are others.
+7. **The walk MUST widen at most once, and MUST NOT narrow.** `todos` is the narrow walk the scan
+   already does; a step onto any other tab asks for every markdown file, once, and from then on
+   the tabs are filters over one list. Stepping through six tabs **MUST NOT** walk the tree six
+   times.
+8. **The footer MUST be the panel's, not the tab's**: reading, the walk's limit warnings and the
+   panel's message show on every tab. They are about the panel that is reading the tree, not about
+   the view of it that happens to be drawn.
+9. **`h` MUST be removed**, and no key **MUST** be left that hides a file from the list: the tabs
+   filter what is shown and the walk has already decided what is known.
+
+## Why not the alternative
+
+**The words alone**, which is where this started. A border wide enough for `overview` and
+`todos` is a border that could have taught `*` and `[x]` beside them, and the same screen is
+later read in a tmux pane a third of that width, where only the marks fit. One border line is
+the only place the lesson is free.
+
+**A row of labels inside the panel**, above the list. It is the ordinary shape for tabs and it
+reads well, but it costs a list row in every session — a row of a panel that is 38% of the screen
+wide and often 20 rows tall — to say what one line of border space can say for free.
+
+**`h` kept as an alias** for stepping between `todos` and `overview`. Two controls for one idea is
+how a screen grows a second vocabulary, and an alias that names no tab is a key a person has to
+remember instead of read.
+
+**One wide walk at startup**, with the tabs as pure filters from the first frame. Honest, and it
+makes the collections complete immediately — but it reads every markdown file in the tree before
+anyone asks for one, which is the cost [RFC-006](RFC-006-discovery-and-limits.md) exists to bound.
+
+**Tabs as rows** — a row per view at the top of the list, as `v` once cycled what the panel listed.
+A view is not a place: the cursor would land on it, and every key after that would have to say
+"not this kind of row".
+
+## Consequences
+
+- **The collections are no longer rows of the default view.** They are one `[` away (it lands on
+  `overview`) or four `]` away, and the panel now lists one kind of thing at a time, which is what
+  makes a row's keys predictable.
+- **A collection's numbers are the numbers the walk has read.** Widening the walk can raise a
+  tag's count, once, in a session; the footer said `[info] reading` while it happened.
+- **The long form of the strip needs a wide terminal** — a 38% column holds it from about 140
+  columns up. Below that the symbols carry the same six tabs, and the glossary says what they are.
+- **The walk is asked for once**, so the tabs feel like what they are: a filter over a list that
+  is already in memory.
+
+## Open questions
+
+- Should the `#` and `@` tabs show the collections of the files in *this* tab, or of every file
+  the walk has read? Today every file: a collection is every todo with that tag.
+- Should the strip show a count per tab, so the collections tab says how many tags there are
+  before it is opened? It would make the border louder, and the panel already carries counts.

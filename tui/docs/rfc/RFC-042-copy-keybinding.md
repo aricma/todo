@@ -25,7 +25,7 @@ for what it was.
    a copy.
 2. **It MUST NOT be a capital letter** — capitals are the ranks (RFC-037) — **and it MUST NOT
    be a digit**, which are the panel numbers (RFC-001).
-3. **It MUST NOT be a key that writes**: `d`, `x`, `e`, `n`, `h`, `f`, `t`, `K`, `J`. A copy
+3. **It MUST NOT be a key that writes**: `d`, `x`, `e`, `n`, `f`, `t`, `K`, `J`. A copy
    cannot be a near miss for a delete.
 4. **The key MUST be `y`.** The people this tool is for already have `y` in their hands, and a
    copy is the least dangerous thing a miss can do.

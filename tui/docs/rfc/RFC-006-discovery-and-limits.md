@@ -39,9 +39,11 @@ walks the same tree and the two must never disagree about what "the files" means
 6. A file over the line limit **MUST** be marked in its row and skipped by search and
    by collection gathering — the program will not show half a document as if it were
    the document.
-7. `h` **MUST** widen the scan to every `*.md` in the tree, and back. Widening goes
-   through the same scan, so the files panel, the search and the collections widen
-   together: one switch, one meaning.
+7. **The walk MUST widen to every `*.md` in the tree when a tab of the files panel asks
+   for the files the convention does not name**, and **MUST NOT** narrow afterwards
+   ([RFC-059](RFC-059-what-the-files-panel-lists.md)). Widening goes through the same
+   scan, so the files panel, the search and the collections widen together: one walk, one
+   meaning.
 8. An explicit file argument **MUST** always be shown, whatever it holds and whatever
    its name is — the person named it.
 9. The header **MUST** name the **resolved** root, not the argument, so two sessions on
@@ -63,8 +65,9 @@ walks the same tree and the two must never disagree about what "the files" means
 
 **Every markdown file by default** was rejected: a large repository has a hundred files
 that are not todos, and a list that hides the useful ones behind ninety useless ones is
-a worse list than one that assumes a convention. `h` exists for the team that never made
-that convention, and it is one keystroke away.
+a worse list than one that assumes a convention. The `md` tab exists for the team that never
+made that convention, and it is one keystroke away
+([RFC-059](RFC-059-what-the-files-panel-lists.md)).
 
 **A config file listing the paths** was rejected as a second place to keep the same
 promise as the file names: the convention is already written in the tree, and a config

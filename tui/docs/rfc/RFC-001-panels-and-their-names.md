@@ -71,7 +71,9 @@ and a session with none of them gives the whole window to the document.
    same in every layout of this screen. The numbers **MUST NOT** follow
    the layout: a number that moved between a folder session and a single-file one would
    be a different key in each. A panel that is not on screen **MUST NOT** be reachable
-   by its number.
+   by its number. The rest of a title row may carry the panel's own views, as the files
+   panel carries its tabs at the right-hand end ([RFC-059](RFC-059-what-the-files-panel-lists.md)),
+   and the name and its number keep the left.
 
 ## Why not the alternative
 
