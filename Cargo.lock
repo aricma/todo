@@ -130,6 +130,26 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "72b3254f16251a8381aa12e40e3c4d2f0199f8c6508fbecb9d91f575e0fbb8c6"
 
 [[package]]
+name = "behave"
+version = "0.9.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "bfde1cbb162e57b1ebde6ddf43b81d509ae26c2216d7a13d365fb7bb1b26b4a9"
+dependencies = [
+ "behave-macros",
+]
+
+[[package]]
+name = "behave-macros"
+version = "0.9.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "956754cc7e1ce54796a2edae6ad79a9c5e7d55a388764b9928daf13d0c211b58"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
+]
+
+[[package]]
 name = "bit-set"
 version = "0.5.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -789,6 +809,7 @@ name = "lazytodo"
 version = "0.1.1"
 dependencies = [
  "aricma-todo-lib",
+ "behave",
  "clap",
  "datatest-stable",
  "insta",
