@@ -1,5 +1,3 @@
-//! Keys to state: the whole key map in one place.
-
 use aricma_todo_lib::error::Error;
 use aricma_todo_lib::model::{Blocker, Inverse, Prio};
 
@@ -14,7 +12,6 @@ use super::row::Row;
 use crate::helpers::shift;
 use crate::state::catalogue::Event;
 
-/// What the line being typed will become when it is committed.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Typing {
     NewTodo,
@@ -23,31 +20,16 @@ enum Typing {
 }
 
 impl App {
-    /// Handle one key press — the only way in the terminal layer has.
-    ///
-    /// A press either changes the state or returns an `Action` for the caller to
-    /// perform. Creating or deleting a file is the one thing done here rather than
-    /// returned, because what is on screen next depends on how it went.
     pub fn on_key(&mut self, key: KeyEvent) -> Option<Action> {
         self.last_key = Some(key);
-        // a hint lives until the next key press: nothing is carried around after
-        // the thing it was about stopped being true
         self.clear_message();
-        // the document on screen is the walk's choice until the reader has one to
-        // choose from: a key pressed while nothing is open cannot be about a file
-        if self.ready() {
+        if self.has_a_file() {
             self.auto = false;
         }
-        // A popover owns the keyboard. It covers the panels, so a key that reached one
-        // of them would look like the popover answering it — a `shift+↑` that jumped the
-        // file list while a query was open reads as a search that jumped. Only the
-        // mode's own keys are heard, plus the ones that work in every mode.
         if self.mode != Mode::Normal {
             return self.modal_key(key);
         }
-        // the screen is drawn before the tree is read: until a file is open there is
-        // nothing for a key to act on. Quitting still works, and so does the help page
-        if !self.ready()
+        if !self.has_a_file()
             && !matches!(
                 (key.code, key.modifiers),
                 (KeyCode::Char('q' | '?'), _) | (KeyCode::Char('c'), KeyModifiers::CONTROL)
@@ -55,10 +37,6 @@ impl App {
         {
             return None;
         }
-        // The modified forms of the search key still work where a terminal does
-        // forward them, and `cmd+f` is the one most of them take for their own
-        // find. Quitting is the one key that works in every mode, including a
-        // field, where the letters below are letters.
         if key
             .modifiers
             .intersects(KeyModifiers::CONTROL | KeyModifiers::SUPER)
@@ -76,14 +54,6 @@ impl App {
                 _ => {}
             }
         }
-        // A modified arrow does one of three things, and which modifier arrives
-        // is the terminal's business — opt is `alt`, `meta` or `super` depending
-        // on where you are — so the rule names what it *does*:
-        //
-        //   shift  the first or last row of this section
-        //   ctrl   move the todo up or down
-        //   opt    the next or previous sidebar section, where there is a sidebar
-        //   any    move the todo, which is what a sideways arrow cannot do
         if !key.modifiers.is_empty() {
             if let KeyCode::Up | KeyCode::Down = key.code {
                 let up = key.code == KeyCode::Up;
@@ -93,8 +63,6 @@ impl App {
                 if key.modifiers.contains(KeyModifiers::CONTROL) {
                     return self.move_task(up);
                 }
-                // the file view has no sidebar to step through, so opt keeps its
-                // old meaning where it has no new one
                 if self.pane.in_sidebar() {
                     self.focus(!up);
                     return None;
@@ -107,12 +75,10 @@ impl App {
         self.press(key.code)
     }
 
-    /// A press while a popover is up: the popover's own keys and the ones that work in
-    /// every mode. Nothing else is passed down to the panels it covers, including the
-    /// modified arrows, which are panel keys everywhere else (RFC-009).
+    // A press while a popover is up: the popover's own keys and the ones that work in
+    // every mode. Nothing else is passed down to the panels it covers, including the
+    // modified arrows, which are panel keys everywhere else (RFC-009).
     fn modal_key(&mut self, key: KeyEvent) -> Option<Action> {
-        // quitting, and the search's own two control keys: the only chords a popover
-        // knows, and quitting answers in every mode including a text field
         if key
             .modifiers
             .intersects(KeyModifiers::CONTROL | KeyModifiers::SUPER)
@@ -120,7 +86,6 @@ impl App {
             return match key.code {
                 KeyCode::Char('c') => Some(Action::Quit),
                 KeyCode::Char('f') => {
-                    // it is already up, or something else is: one popover at a time
                     self.open_search();
                     None
                 }
@@ -131,8 +96,6 @@ impl App {
                 _ => None,
             };
         }
-        // `shift` on a letter is how a capital arrives, and a capital is a letter the
-        // field takes. Every other modifier is a panel key that has no meaning here.
         let capital =
             key.modifiers.contains(KeyModifiers::SHIFT) && matches!(key.code, KeyCode::Char(_));
         if !key.modifiers.is_empty() && !capital {
@@ -141,7 +104,6 @@ impl App {
         self.press(key.code)
     }
 
-    /// One unmodified key, by its code.
     pub fn press(&mut self, code: KeyCode) -> Option<Action> {
         match self.mode.clone() {
             Mode::Searching => self.searching(code),
@@ -149,22 +111,18 @@ impl App {
             Mode::AddingHeading(prompt) => self.typing(prompt, Typing::NewHeading, code),
             Mode::Editing(prompt) => self.typing(prompt, Typing::EditTodo, code),
             Mode::Creating(create) => self.creating(create, code),
-            Mode::Help => self.helping(code),
+            Mode::Help => self.keys_on_the_help_page(code),
             Mode::Confirming(confirm) => self.confirming(confirm, code),
             Mode::Conflicted => self.conflicted(code),
             Mode::Normal => self.normal(code),
         }
     }
 
-    /// `?`: every binding, grouped by the panel it works in.
     fn help(&mut self) {
         self.mode = Mode::Help;
     }
 
-    /// A key while the help page is open: `?` and `esc` close it, `q` quits the
-    /// app like it does everywhere else, and nothing else does anything — a page
-    /// about keys should not be a place to press keys.
-    fn helping(&mut self, code: KeyCode) -> Option<Action> {
+    fn keys_on_the_help_page(&mut self, code: KeyCode) -> Option<Action> {
         match code {
             KeyCode::Esc | KeyCode::Char('?') => self.mode = Mode::Normal,
             KeyCode::Char('q') => return Some(Action::Quit),
@@ -173,7 +131,6 @@ impl App {
         None
     }
 
-    /// A key while the new-file field is open: type, mark a folder, create, cancel.
     fn creating(&mut self, mut create: Create, code: KeyCode) -> Option<Action> {
         match code {
             KeyCode::Esc => {
@@ -181,8 +138,6 @@ impl App {
                 return None;
             }
             KeyCode::Enter => {
-                // the field blocks enter itself when it says why the path is no
-                // good, so a wrong action cannot be taken
                 if create.refusal.is_some() {
                     return None;
                 }
@@ -205,7 +160,6 @@ impl App {
         None
     }
 
-    /// Make the folder and its file, then put the cursor on it.
     fn create(&mut self, create: &Create) -> Option<Action> {
         match self.create_file(&create.folder()) {
             Ok(()) => None,
@@ -216,7 +170,6 @@ impl App {
         }
     }
 
-    /// A key while the search popover is open: type, pick, jump, close.
     fn searching(&mut self, code: KeyCode) -> Option<Action> {
         match code {
             KeyCode::Esc => self.mode = Mode::Normal,
@@ -240,9 +193,9 @@ impl App {
         None
     }
 
-    /// `ctrl+f`: open the popover, which re-runs the query it kept. One modal at a
-    /// time: it never opens on top of another one, so a half-typed field cannot be
-    /// stranded behind it.
+    // `ctrl+f`: open the popover, which re-runs the query it kept. One modal at a
+    // time: it never opens on top of another one, so a half-typed field cannot be
+    // stranded behind it.
     pub(crate) fn open_search(&mut self) {
         if self.modal() {
             return;
@@ -251,29 +204,22 @@ impl App {
         self.place_search_message();
     }
 
-    /// `ctrl+u`: empty the query. It cannot be `x` — this is a text field, and a
-    /// key that erases what you typed makes searching for "xfce" impossible.
-    /// Nothing to clear while the popover is closed.
     pub(crate) fn clear_search(&mut self) {
         if self.mode == Mode::Searching {
             self.search.clear(&self.files);
         }
     }
 
-    /// Enter on a hit: open its file, select its todo, close the popover.
     fn jump_to_hit(&mut self) -> Option<Action> {
         let hit = self.search.current().cloned()?;
-        // a hit names a file the scan knows; anything else is not ours to jump to
         self.files.iter().position(|file| file.path == hit.path)?;
         self.mode = Mode::Normal;
-        // the todo is what the search was for, so it is what the view shows
         if let Err(error) = self.jump_to(&hit.path, hit.line) {
             self.notify(&Event::OpenFailed(error.to_string()));
         }
         None
     }
 
-    /// A key while a prompt is open: type, move, commit, cancel.
     fn typing(&mut self, mut prompt: Prompt, what: Typing, code: KeyCode) -> Option<Action> {
         match code {
             KeyCode::Esc => {
@@ -294,10 +240,6 @@ impl App {
                 if action.is_some() {
                     return action;
                 }
-                // a line the rules refuse keeps the field open with what was typed:
-                // throwing it away is the worse answer
-                // the field is reopened first: the message is about that box, and the
-                // panel an event lands in is the one with the keyboard
                 match what {
                     Typing::NewTodo => {
                         self.mode = Mode::Adding(Prompt::new(&text));
@@ -328,21 +270,12 @@ impl App {
         None
     }
 
-    /// `n` in the outline: a heading for this file, at the end of it.
     fn add_heading(&mut self, text: &str) -> Option<Action> {
         self.doc.add_heading(text)?;
-        // the new heading is the last one, so the cursor lands on what was just
-        // written
         self.outline_idx = self.headings().len().saturating_sub(1);
         Some(self.record())
     }
 
-    /// A save hit a file that changed under it, and the two versions cannot both
-    /// win.
-    ///
-    /// Nothing dismisses this by accident: cancelling would have to pick a side.
-    /// `Y` keeps ours, `t` takes the file's, `q` quits, and every other key is
-    /// ignored — the question waits.
     fn conflicted(&mut self, code: KeyCode) -> Option<Action> {
         match code {
             KeyCode::Char('Y') => {
@@ -365,12 +298,6 @@ impl App {
         }
     }
 
-    /// A delete question: it is answered by **one** key.
-    ///
-    /// Any other key dismisses it and nothing is deleted — so no key pressed while
-    /// a question is open can destroy something by accident, and `esc` is not a key
-    /// a person has to remember. `q` still quits the app, as it does everywhere
-    /// else, and the delete it interrupts does not happen.
     fn confirming(&mut self, confirm: Confirm, code: KeyCode) -> Option<Action> {
         self.mode = Mode::Normal;
         if code == KeyCode::Char('q') {
@@ -405,7 +332,6 @@ impl App {
     fn normal(&mut self, code: KeyCode) -> Option<Action> {
         match code {
             KeyCode::Char('q') => Some(Action::Quit),
-            // tab loops the sidebar; the sideways arrows cross to the file view
             KeyCode::Tab => {
                 self.focus(true);
                 None
@@ -415,7 +341,6 @@ impl App {
                 None
             }
             KeyCode::Right => {
-                // a collection row reads its todos; a file row opens the file view
                 if let Err(error) = self.enter_view() {
                     self.notify(&Event::OpenFailed(error.to_string()));
                 }
@@ -425,9 +350,6 @@ impl App {
                 self.leave_view();
                 None
             }
-            // `enter` takes you to what the row is about: a todo in a collection is
-            // a line in a file, and this is how you get to that file with the cursor
-            // on it. It is the promise `enter` already makes in the search popover
             KeyCode::Enter if self.pane == Pane::CollectionView => {
                 if let Some(item) = self.items.get(self.task_idx).cloned() {
                     if let Err(error) = self.jump_to(&item.path, item.line) {
@@ -449,16 +371,11 @@ impl App {
             // own units, and a key that moves something else is worse than no key
             KeyCode::Char(brace @ ('{' | '}')) if self.pane.todos() => self.block(brace == '}'),
             KeyCode::Char('x' | ' ') => self.toggle(),
-            // the plain fallback: a terminal that eats the arrow's modifier still
-            // sends a letter, and `K`/`J` sit beside the cursor keys
             KeyCode::Char('K') => self.move_task(true),
             KeyCode::Char('J') => self.move_task(false),
             KeyCode::Char('d') => self.ask_delete(),
-            // `n` is new: a todo where todos are edited, a file where files are
-            // chosen. One key for one idea.
             KeyCode::Char('n') => match self.pane {
                 Pane::Files => {
-                    // a new file goes in the folder of the file row you are on
                     if self.selected_file().is_some() {
                         self.ask_create()
                     } else {
@@ -467,11 +384,8 @@ impl App {
                 }
                 Pane::FileView => self.ask_add(),
                 Pane::Outline => self.ask_heading(),
-                // a collection is a view of files: a new todo has no file to go in
                 Pane::CollectionView => None,
             },
-            // `f` finds: a plain letter, because the terminals that matter keep
-            // `cmd+f` for their own search and a key nobody can press is not a key
             KeyCode::Char('f') => {
                 self.open_search();
                 None
@@ -493,7 +407,7 @@ impl App {
             // `[` and `]` step the files panel's tabs: another view of the same places,
             // filtered, and nothing is hidden from the session by any of them (RFC-059).
             // The panel's key, on a file row or a collection row: it changes what the list
-            // shows, and the list is what the right-hand panel follows
+            // must_contain, and the list is what the right-hand panel follows
             KeyCode::Char(step @ ('[' | ']')) if self.pane == Pane::Files => {
                 self.step_tab(if step == '[' { -1 } else { 1 });
                 None
@@ -522,27 +436,25 @@ impl App {
         }
     }
 
-    /// Move the focus to the next or previous sidebar section, looping. From the
-    /// file view, `tab` goes back to the sidebar rather than staying on the right.
     pub fn focus(&mut self, forward: bool) {
         if let Some(pane) = self.focus_target(forward) {
             self.pane = pane;
         }
     }
 
-    /// Go to the panel whose title carries this number.
-    ///
-    /// A panel that is not on screen is not a destination: `1` in a single-file
-    /// session does nothing, because the files panel is not there (RFC-001). Landing
-    /// the cursor in a panel that is not drawn would leave the screen with no focused
-    /// panel at all.
+    // Go to the panel whose title carries this number.
+    //
+    // A panel that is not on screen is not a destination: `1` in a single-file
+    // session does nothing, because the files panel is not there (RFC-001). Landing
+    // the cursor in a panel that is not drawn would leave the screen with no focused
+    // panel at all.
     fn jump_panel(&mut self, digit: char) {
         let pane = match digit {
             '1' => Pane::Files,
             '2' => Pane::Outline,
             // `0` is the right-hand column: a collection while one is open, the
             // file view otherwise
-            _ if self.viewing().is_some() => Pane::CollectionView,
+            _ if self.open_collection().is_some() => Pane::CollectionView,
             _ => Pane::FileView,
         };
         if self.drawn(pane) {
@@ -550,7 +462,6 @@ impl App {
         }
     }
 
-    /// Move one row inside the focused section.
     fn step(&mut self, delta: isize) -> Option<Action> {
         match self.pane {
             Pane::Files => {
@@ -570,11 +481,6 @@ impl App {
         None
     }
 
-    /// Move the selected todo, and take the outline and the open file with it.
-    ///
-    /// In a collection the cursor walks the gathered todos; the file that is open
-    /// follows the one you land on, because that is the file every edit and the
-    /// history panel belong to.
     fn todo(&mut self, delta: isize) -> Option<Action> {
         let count = if self.collection.is_some() {
             self.items.len()
@@ -589,17 +495,17 @@ impl App {
         None
     }
 
-    /// `}` and `{`: the next and previous block of todos — and a block is what the view
-    /// draws as one, not what the file happens to contain (RFC-049):
-    ///
-    /// - a **document** breaks at a blank line, which the view draws as an empty row;
-    /// - a **comment todo file** breaks at a `…`, the fold the view puts between two
-    ///   windows of code. Two notes inside one window are one block even when the code
-    ///   between them is blank, because the screen shows no break there;
-    /// - a **collection** breaks where the file changes, and where the todos stop being
-    ///   undone or start being done, so a file's finished work is one stop of its own.
-    ///
-    /// The cursor only ever lands on a todo: the break itself is skipped.
+    // `}` and `{`: the next and previous block of todos — and a block is what the view
+    // draws as one, not what the file happens to contain (RFC-049):
+    //
+    // - a **document** breaks at a blank line, which the view draws as an empty row;
+    // - a **comment todo file** breaks at a `…`, the fold the view puts between two
+    //   windows of code. Two notes inside one window are one block even when the code
+    //   between them is blank, because the screen must_contain no break there;
+    // - a **collection** breaks where the file changes, and where the todos stop being
+    //   undone or start being done, so a file's finished work is one stop of its own.
+    //
+    // The cursor only ever lands on a todo: the break itself is skipped.
     fn block(&mut self, forward: bool) -> Option<Action> {
         let starts = if self.collection.is_some() {
             let mut starts = Vec::new();
@@ -612,8 +518,7 @@ impl App {
                 }
             }
             starts
-        } else if self.comment() {
-            // the fold's own answer: a `…` between two notes is a block boundary
+        } else if self.is_comment_file() {
             let lines = self.lines();
             let tasks = self.tasks();
             let at: Vec<usize> = tasks.iter().map(|task| task.line).collect();
@@ -647,9 +552,6 @@ impl App {
         if starts.is_empty() {
             return None;
         }
-        // the block the cursor is in, then one step along. Forward always lands on the
-        // next block; back lands on this block's first todo, or on the one before it when
-        // the cursor is already there. At either end the cursor stays put.
         let here = starts
             .iter()
             .rposition(|start| *start <= self.task_idx)
@@ -671,8 +573,6 @@ impl App {
         None
     }
 
-    /// Open the file the highlighted item of a collection came from, so the document
-    /// under the cursor is the one an edit would write to.
     fn follow_item(&mut self) -> Result<(), Error> {
         if self.collection.is_none() {
             return Ok(());
@@ -687,8 +587,6 @@ impl App {
             return Ok(());
         };
         self.file_idx = index;
-        // `show` puts the cursor back at the top of the document, which is right for
-        // opening a file and wrong here: the collection's place is the todo
         let at = self.task_idx;
         self.open_current()?;
         self.task_idx = at;
@@ -703,9 +601,6 @@ impl App {
                 } else {
                     0
                 };
-                // the cursor's row, not the open file's: the collections below the
-                // files are rows the cursor can stand on, and `g` from one of them
-                // still means the first row
                 let delta = i64::try_from(target).unwrap_or(i64::MAX)
                     - i64::try_from(self.row_idx).unwrap_or(0);
                 let delta = isize::try_from(delta).unwrap_or(isize::MAX);
@@ -734,18 +629,14 @@ impl App {
         None
     }
 
-    /// `x`: check a todo, or uncheck a history entry.
-    ///
-    /// Checking belongs to the panel that shows the todo: the file view, or a
-    /// collection's todos panel, and nowhere else. In the files and outline sections
-    /// `x` does nothing, so a key pressed while picking a file can never change a
-    /// todo.
+    // `x`: check a todo, or uncheck a history entry.
+    //
+    // Checking belongs to the panel that must_contain the todo: the file view, or a
+    // collection's todos panel, and nowhere else. In the files and outline sections
+    // `x` does nothing, so a key pressed while picking a file can never change a
+    // todo.
     fn toggle(&mut self) -> Option<Action> {
-        // a comment has no checkbox to flip, and its only "done" is being deleted —
-        // or copied into a todo file to be tracked there
-        if self.comment() {
-            // a comment has no checkbox, so `x` and `space` are not offered here (the bar
-            // says so), and a key that does not exist answers with nothing at all
+        if self.is_comment_file() {
             return None;
         }
         match self.pane {
@@ -758,25 +649,24 @@ impl App {
         }
     }
 
-    /// `F`: tidy the file, always after asking: one key rewrites the whole document and
-    /// there is no undo (RFC-046, RFC-057).
+    // `F`: tidy the file, always after asking: one key rewrites the whole document and
+    // there is no undo (RFC-046, RFC-057).
     fn ask_tidy(&mut self) -> Option<Action> {
         self.mode = Mode::Confirming(Confirm::Tidy);
         None
     }
 
-    /// `c`: put the selected thing on the clipboard.
-    ///
-    /// A file gives its path and a heading gives its text, because those are strings
-    /// and a person uses them as strings. A **todo** gives an OPS document — title,
-    /// status, priority, tags, people — because a todo is structured data: pasted back
-    /// into a todos file it is drawn as a line, pasted into anything else it is the
-    /// same todo, and an OPS document from elsewhere pastes the same way (RFC-043, RFC-044).
-    /// A collection row gives the word it is — `#home`, `@sam` — for a search or a new
-    /// todo, which is what a collection *is*.
+    // `c`: put the selected thing on the clipboard.
+    //
+    // A file gives its path and a heading gives its text, because those are strings
+    // and a person uses them as strings. A **todo** gives an OPS document — title,
+    // status, priority, tags, people — because a todo is structured data: pasted back
+    // into a todos file it is drawn as a line, pasted into anything else it is the
+    // same todo, and an OPS document from elsewhere pastes the same way (RFC-043, RFC-044).
+    // A collection row gives the word it is — `#home`, `@sam` — for a search or a new
+    // todo, which is what a collection *is*.
     fn copy(&mut self) -> Option<Action> {
         let (text, what) = match self.pane {
-            // the row says what it is: a collection row is a name, not a file
             Pane::Files => {
                 if let Some(Row::Collection(collection)) = self.selected_row() {
                     let word = collection.to_string();
@@ -789,23 +679,16 @@ impl App {
             }
             Pane::FileView | Pane::CollectionView => {
                 let task = self.current_task()?;
-                // the label is the line, which is what the person recognises; the
-                // clipboard gets the document
                 let line = self.doc.lines().get(task.line)?.clone();
-                // the document says where it came from: the file this todo lives in
                 let origin = self.current().path.clone();
                 match aricma_todo_lib::ops::one(&task, &origin) {
                     Ok(json) => (json, line),
-                    // a todo with no title has nothing to be a task about: say so
-                    // rather than quietly putting the markdown on the clipboard, and
-                    // leaving a paste to guess
                     Err(error) => {
                         self.notify(&Event::CopyFailed(error.to_string()));
                         return None;
                     }
                 }
             }
-            // a heading is one line of text too
             Pane::Outline => {
                 let heading = self.headings().get(self.outline_idx)?.text.clone();
                 (heading.clone(), heading)
@@ -815,16 +698,15 @@ impl App {
         Some(Action::Copy { text })
     }
 
-    /// What arrived from the clipboard: `Event::Paste`, one string.
-    ///
-    /// In a field, a paste is text and goes in at the cursor — a path, a query, a
-    /// sentence of a todo. Anywhere else it is a **todo** being pasted, so it is read
-    /// as an OPS document and written out as todo lines under the highlighted one: the
-    /// file gets markdown, the person gets their todos, and a document copied out of
-    /// another tool needs no conversion (RFC-043).
+    // What arrived from the clipboard: `Event::Paste`, one string.
+    //
+    // In a field, a paste is text and goes in at the cursor — a path, a query, a
+    // sentence of a todo. Anywhere else it is a **todo** being pasted, so it is read
+    // as an OPS document and written out as todo lines under the highlighted one: the
+    // file gets markdown, the person gets their todos, and a document copied out of
+    // another tool needs no conversion (RFC-043).
     pub fn on_paste(&mut self, text: &str) -> Option<Action> {
         if self.mode != Mode::Normal {
-            // a text field takes text, whatever it is
             let mut action = None;
             for character in text.chars().filter(|one| !one.is_control()) {
                 if let Some(one) = self.press(KeyCode::Char(character)) {
@@ -833,7 +715,7 @@ impl App {
             }
             return action;
         }
-        if self.pane != Pane::FileView || self.comment() {
+        if self.pane != Pane::FileView || self.is_comment_file() {
             self.notify(&Event::PasteNotHere);
             return None;
         }
@@ -865,8 +747,6 @@ impl App {
         Some(self.save_action())
     }
 
-    /// A move leaves the todo at the other end of its swap, or where it landed when
-    /// it crossed a heading; keep the cursor on it.
     fn follow(&mut self, inverse: &Inverse) {
         let landed = match inverse {
             Inverse::Swap { a, b, .. } => {
@@ -887,11 +767,11 @@ impl App {
         }
     }
 
-    /// `d`: delete the selected todo, or the selected file.
-    ///
-    /// Deleting a todo asks first, because the line is gone afterwards, and it is the file
-    /// view's key: a collection is a reading of files, and taking a line out of one from
-    /// there is a change to a file the reader cannot see (RFC-005 rule 9).
+    // `d`: delete the selected todo, or the selected file.
+    //
+    // Deleting a todo asks first, because the line is gone afterwards, and it is the file
+    // view's key: a collection is a reading of files, and taking a line out of one from
+    // there is a change to a file the reader cannot see (RFC-005 rule 9).
     fn ask_delete(&mut self) -> Option<Action> {
         match self.pane {
             Pane::FileView => {
@@ -905,41 +785,22 @@ impl App {
         }
     }
 
-    /// `d` in the file panel: remove the file, always after asking.
-    ///
-    /// There used to be an exception for a file of zero bytes. A file the tool
-    /// creates is born with its heading now, and the scan only lists files that
-    /// hold a todo, so a listed file always has something in it — one rule instead
-    /// of two.
     fn ask_delete_file(&mut self) -> Option<Action> {
-        // only a file row names a file to delete
         self.selected_file()?;
         self.mode = Mode::Confirming(Confirm::File);
         None
     }
 
-    /// `n` in the file panel: a folder for a new todo file, starting from the
-    /// selected file's own folder — that is where a person adding a file is already
-    /// looking.
     fn ask_create(&mut self) -> Option<Action> {
         let start = self.selected_folder();
         self.mode = Mode::Creating(Create::new(&self.root, &start));
         None
     }
 
-    /// `n` in a todo panel: an empty prompt for a new todo.
-    /// `n`: the empty row goes in first, the highlight moves onto it, and the field
-    /// opens over the screen waiting for what goes in it.
-    ///
-    /// The row is the answer to "where does this land", and the field is the question:
-    /// the person sees the todo's place before they decide its words. Nothing reaches
-    /// the disk until `enter`; `esc` takes the row out and puts the highlight back
-    /// where it was.
     fn ask_add(&mut self) -> Option<Action> {
         // a comment todo file's todo is a comment in the code: where it goes is the
         // person's decision and the line is written by hand (RFC-016)
-        if self.comment() {
-            // not offered in a comment file: the note is written by hand, in its own line
+        if self.is_comment_file() {
             return None;
         }
         let after = self.current_task().map(|task| task.line);
@@ -955,26 +816,22 @@ impl App {
         None
     }
 
-    /// Put the row a new todo was waiting in back the way it was: the field was
-    /// cancelled, and a line nobody typed is not part of the file.
     fn drop_placeholder(&mut self) {
         let Some((line, before)) = self.add.take() else {
             return;
         };
         // never recorded in the history, so its inverse is not kept either
         self.doc.delete(line);
-        // and the cursor goes back to the row it came from
         self.task_idx = before.min(self.tasks().len().saturating_sub(1));
     }
 
-    /// `n` in the outline: an empty prompt for a new heading.
     fn ask_heading(&mut self) -> Option<Action> {
         self.mode = Mode::AddingHeading(Prompt::new(""));
         None
     }
 
-    /// `e`: the selected todo's body, ready to edit. The file view's key: a collection
-    /// shows lines from files that are not on screen, and a body is a line (RFC-005 rule 9).
+    // `e`: the selected todo's body, ready to edit. The file view's key: a collection
+    // must_contain lines from files that are not on screen, and a body is a line (RFC-005 rule 9).
     fn ask_edit(&mut self) -> Option<Action> {
         if self.pane != Pane::FileView {
             return None;
@@ -986,32 +843,24 @@ impl App {
 
     fn add(&mut self, body: &str) -> Option<Action> {
         let (line, _) = self.add?;
-        // the row is already in the file; this fills it in
         self.doc.set_body(line, body)?;
         self.add = None;
         Some(self.record())
     }
 
-    /// `opt+↑` / `opt+↓` (or `K` / `J`): swap the selected todo with the nearest one
-    /// above or below it, staying inside the section.
     fn move_task(&mut self, up: bool) -> Option<Action> {
         // the file view's verb: a collection's order is its files' order, and in the files
         // panel the cursor is not on a todo at all (RFC-005 rule 9)
         if self.pane != Pane::FileView {
             return None;
         }
-        // a comment's line is where the code needs it: moving it would move the
-        // note away from the thing it is about
-        if self.comment() {
-            // not offered: the note sits where the code needs it
+        if self.is_comment_file() {
             return None;
         }
         let line = self.current_task()?.line;
         let inverse = match self.doc.move_task(line, up) {
             Ok(inverse) => inverse,
             Err(Blocker::Edge) => {
-                // a move that cannot happen says why: silence here reads as "the
-                // key does not work"
                 let way = if up { "above" } else { "below" };
                 self.notify(&Event::NothingToSwap(way));
                 return None;
@@ -1034,7 +883,6 @@ impl App {
             return None;
         }
         let task = self.current_task()?;
-        // the letter a todo already carries clears it: () -A-> (A) -A-> ()
         let prio = match prio {
             Some(prio) if Some(prio) == task.prio => None,
             other => other,

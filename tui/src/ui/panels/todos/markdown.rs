@@ -1,6 +1,3 @@
-//! A todo document's rows: every line gets one, prose dimmed to a single line, todos
-//! wrapped, the whole document numbered — its prose is the document (RFC-001 rule 3).
-
 use std::collections::HashMap;
 
 use aricma_todo_lib::model::Task;

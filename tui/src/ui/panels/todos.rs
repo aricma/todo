@@ -1,8 +1,3 @@
-//! The todos panel: the open file's todos in their file. The frame, the numbers and the
-//! bar are the panel's; what goes between them depends on the document — a todo document
-//! shows every line (RFC-001), a comment todo file shows each note in its context and
-//! folds the rest (RFC-018).
-
 mod code;
 mod markdown;
 
@@ -22,8 +17,6 @@ use crate::ui::components::scroll;
 use crate::ui::helpers::lines;
 use crate::ui::helpers::rows::{self, row_count};
 
-/// What a renderer answers: the rows to draw, the height each document line takes, how
-/// far down the document the panel is, and where the terminal cursor belongs.
 pub(super) struct Rendered {
     pub rows: Vec<Line<'static>>,
     pub heights: Vec<usize>,
@@ -33,8 +26,6 @@ pub(super) struct Rendered {
 
 pub fn draw(frame: &mut Frame, app: &App, area: Rect) {
     let focused = app.pane == Pane::FileView;
-    // the panel wears the name of the file it shows; before one is open, a session on a
-    // single file already knows it, and a folder session is the place todos go
     let title = text::titled(
         0,
         &match app.open_entry() {
@@ -43,11 +34,7 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect) {
             None => text::TODOS.to_owned(),
         },
     );
-    if !app.ready() {
-        // no file open yet: the panel is here, its document is not, and the last row
-        // says so — the footer is where a panel talks about itself, and the body of a
-        // document that is not read yet is empty. No bar: a body that is not here
-        // would claim a length it does not know
+    if !app.has_a_file() {
         let (block, inner, _messages) = frame::framed(app, focused, &title, area, app.todo_panel());
         frame.render_widget(block, area);
         let footer = Rect {
@@ -70,13 +57,12 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect) {
         .map(|task| (task.line, task))
         .collect();
 
-    let rendered = if app.comment() {
+    let rendered = if app.is_comment_file() {
         code::rows(app, &tasks, inner, width, gutter)
     } else {
         markdown::rows(app, &tasks, inner, width, gutter)
     };
     frame.render_widget(Paragraph::new(rendered.rows).block(block), area);
-    // what the panel has to say sits above its bottom border, in the rows the list gave up
     if !messages.is_empty() {
         let at = Rect {
             y: inner.bottom(),
@@ -102,8 +88,6 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect) {
     }
 }
 
-/// What the panel says while the tree is being read: one row, in the colour and the
-/// shape of every other note the program makes about itself.
 fn reading() -> Vec<Line<'static>> {
     vec![Line::from(ratatui::text::Span::styled(
         text::READING,
@@ -111,9 +95,6 @@ fn reading() -> Vec<Line<'static>> {
     ))]
 }
 
-/// The rows of one todo: its body wrapped and banded when the cursor is on it, or the row
-/// a new todo is waiting in. The two renderers agree on this; they disagree only on which
-/// lines get a row at all.
 pub(super) fn task_rows(
     app: &App,
     task: &Task,
@@ -129,9 +110,6 @@ pub(super) fn task_rows(
     }
 }
 
-/// How many rows each document line needs: one, or more for a wrapped todo, and two more
-/// for the todo that carries the cursor when the reader wants air around it. A folded
-/// line takes none, and the `…` that stands for a run of them takes one.
 pub(super) fn heights(
     lines: &[String],
     tasks: &HashMap<usize, Task>,

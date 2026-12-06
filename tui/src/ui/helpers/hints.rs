@@ -1,6 +1,3 @@
-//! The keymap, and the words for it: what the bar offers, what the help page lists,
-//! and nothing drawn — the table is data, and the bar and the help page ask it for rows.
-
 use crate::helpers::shorten;
 use crate::state::action::Pane;
 use crate::state::confirm::Confirm;
@@ -8,28 +5,17 @@ use crate::state::prompt::Mode;
 use crate::state::row::Row;
 use crate::state::App;
 use crate::text;
-use crate::ui::helpers::consts::SHORT_PATH;
+use crate::ui::helpers::consts::SHORT_PATH_COLUMNS;
 
-/// What a modal adds, since a modal owns the keyboard while it is open. `None`
-/// when no modal is open and the panel's own keys are the answer.
-///
-/// The app, not just the mode, because a modal's keys are not all always available:
-/// a search with no hit has nothing for `enter` to open.
 pub fn modal_keys(app: &App) -> Option<Vec<String>> {
     let words = |keys: &[&str]| keys.iter().map(|key| (*key).to_owned()).collect();
     let keys: Vec<String> = match &app.mode {
         Mode::Normal => return None,
-        // the cancel first, then the key that commits: the same order the
-        // popup's own border uses
         Mode::Adding(_) | Mode::AddingHeading(_) => words(&[text::ESC_CANCEL, text::ENTER_ADD]),
         Mode::Editing(_) => words(&[text::ESC_CANCEL, text::ENTER_SAVE]),
         Mode::Creating(_) => words(&[text::ESC_CANCEL, text::ENTER_CREATE]),
         Mode::Help => words(&[text::ESC_CLOSE, text::Q_QUIT]),
-        // no dismiss key on purpose: cancelling a conflict would have to pick a side
         Mode::Conflicted => words(&[text::KEEP_MINE, text::TAKE_THEIRS]),
-        // the same words as the popover's own border: it says "cancel" because the
-        // query is a thing you typed and walking away from it is a decision, and
-        // `enter` is left out when the query found nothing to open
         Mode::Searching => {
             let mut keys = words(&[text::ESC_CANCEL]);
             if app.search.current().is_some() {
@@ -39,7 +25,6 @@ pub fn modal_keys(app: &App) -> Option<Vec<String>> {
             keys
         }
         Mode::Confirming(confirm) => match &confirm {
-            // one rule for both: any key cancels, only a capital Y deletes
             Confirm::Todo | Confirm::File => words(&[text::ESC_CANCEL, text::Y_DELETE]),
             Confirm::Tidy => words(&[text::ESC_CANCEL, text::Y_TIDY]),
         },
@@ -47,35 +32,24 @@ pub fn modal_keys(app: &App) -> Option<Vec<String>> {
     Some(keys)
 }
 
-/// Where a binding works, as bits.
-///
-/// `ANY` is zero and means every panel: the keys that move you around work wherever
-/// you are. Every other value is a requirement — at least one of its bits has to be
-/// true of the app right now.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub struct Where(u16);
 
 impl Where {
     pub const ANY: Self = Self(0);
     pub const FILES: Self = Self(1 << 0);
-    /// a file row: the rows below the files are collections, and a collection can be
-    /// neither made nor deleted
     pub const FILE_ROW: Self = Self(1 << 1);
     pub const OUTLINE: Self = Self(1 << 2);
-    /// a panel showing the open file's todos: the view, or a collection's list
     pub const TODO: Self = Self(1 << 3);
-    /// the todos a collection gathered, which live in other files
     pub const COLLECTION: Self = Self(1 << 4);
-    /// a field something is typed into, which is a modal rather than a panel
     pub const TYPING: Self = Self(1 << 6);
-    /// the open file's todos are comments: a key that needs a document is
-    /// not offered at all, because there is nothing there for it to act on (RFC-015)
+    // the open file's todos are comments: a key that needs a document is
+    // not offered at all, because there is nothing there for it to act on (RFC-015)
     pub const COMMENT: Self = Self(1 << 7);
-    /// the open file is named for todos, so its order is a list this tool may sort:
-    /// a README's order is prose (RFC-045)
+    // the open file is named for todos, so its order is a list this tool may sort:
+    // a README's order is prose (RFC-045)
     pub const NAMED: Self = Self(1 << 8);
 
-    /// Both places, for a key a collection shares with the panels that edit a file.
     pub const fn or(self, other: Self) -> Self {
         Self(self.0 | other.0)
     }
@@ -85,8 +59,6 @@ impl Where {
     }
 }
 
-/// Where a binding goes in the status bar: the row that says where you can go, the
-/// row that says what you can do here, or nowhere — the page only.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Bar {
     No,
@@ -94,20 +66,13 @@ pub enum Bar {
     Verb,
 }
 
-/// One binding: the keys as a terminal writes them, what they do, and what they need.
 pub struct Binding {
     pub keys: &'static str,
     pub does: &'static str,
     pub panes: Where,
     pub bar: Bar,
-    /// Nothing happens unless something is under the cursor: a todo to check, a file
-    /// to delete, an entry to undo.
     pub something: bool,
-    /// Places the key does not work in, even where its panels do: checking a todo
-    /// comment is not an operation, so `x` is not offered in a comment todo file.
     pub without: Where,
-    /// Something that has to be true as well, where "true" is one of these bits: `F`
-    /// is offered only where the open file is named for todos.
     pub needs: Where,
 }
 
@@ -131,20 +96,15 @@ impl Binding {
         }
     }
 
-    /// A key that exists in one kind of file and not the other: `x` and `n` and the
-    /// move keys need a document to write in.
     const fn but_not(self, without: Where) -> Self {
         Self { without, ..self }
     }
 
-    /// A key that asks for something to be true of the file, not only of the panel.
     const fn only_in(self, needs: Where) -> Self {
         Self { needs, ..self }
     }
 
     fn works(&self, here: Where, something: bool) -> bool {
-        // a plain bit test, unlike `panes`: "not here" means none of its bits are set,
-        // and an empty mask excludes nothing
         self.panes.works(here)
             && self.needs.works(here)
             && (!self.something || something)
@@ -152,18 +112,9 @@ impl Binding {
     }
 }
 
-/// Every key the screen answers to, in the order they are read.
-///
-/// One row per *spelling*, not per panel: a key that works in three panels is one row
-/// with three bits, and both the page and the bar work out for themselves where to
-/// show it. A row that is not here is a key nobody can find.
 pub const BINDINGS: &[Binding] = &[
-    // ---- getting around: the same in every panel, because none of it is about the
-    // thing under the cursor
     Binding::new("tab", "next section", Where::ANY, Bar::Nav),
     Binding::new("shift+tab", "prev", Where::ANY, Bar::Nav),
-    // the number in a panel's title is the key that jumps to it, and `0` is the
-    // panel a person works in most — the same 0 lazygit uses
     Binding::new("0-3", "that panel", Where::ANY, Bar::No),
     Binding::new("→", "into view", Where::ANY, Bar::Nav),
     Binding::new("←", "back out", Where::ANY, Bar::Nav),
@@ -177,8 +128,6 @@ pub const BINDINGS: &[Binding] = &[
         Bar::No,
     ),
     Binding::new("home/end", "first / last", Where::ANY, Bar::No),
-    // the same jump again: a terminal that drops the modifier off an arrow key sends
-    // only the letter, and the letter is what the bar offers
     Binding::new("shift+↑/↓", "first / last", Where::ANY, Bar::No),
     Binding::new(text::SEARCH_KEY, "search", Where::ANY, Bar::Nav),
     Binding::new("?", "help", Where::ANY, Bar::Nav),
@@ -186,11 +135,6 @@ pub const BINDINGS: &[Binding] = &[
     Binding::new("ctrl+c", "quit anywhere", Where::ANY, Bar::No),
     Binding::new("t", "line height", Where::ANY, Bar::No),
     Binding::new("esc", "dismiss it", Where::ANY, Bar::No),
-    // the sidebar is the only place with a next section: in the todo panels this
-    // modifier moves the todo, which is what the row under the todos says. Listed
-    // under the two sections that are not the file panel, which already has `tab`
-    // and `shift+tab` on the row above and whose own key column has no room for an
-    // eight-cell key
     Binding::new("opt+↑/↓", "prev / next", Where::OUTLINE, Bar::No),
     // ---- the file panel
     // "nav" in every panel, never the thing under the cursor: the arrows move the
@@ -199,22 +143,12 @@ pub const BINDINGS: &[Binding] = &[
     Binding::new("↑/↓", "nav", Where::FILES, Bar::Verb),
     Binding::new("n", "new file", Where::FILE_ROW, Bar::Verb),
     Binding::new("d", "delete file", Where::FILE_ROW, Bar::Verb),
-    // the panel's own tabs: three views of the files, two of the collections, and the one
-    // that has everything. One key each way, wrapping, and the bar names where each one
-    // lands — `[ overview`, `] md` — the way the arrows name the panel they reach
     Binding::new("[", "previous tab", Where::FILES, Bar::Verb),
     Binding::new("]", "next tab", Where::FILES, Bar::Verb),
-    // ---- the index of headings
     Binding::new("↑/↓", "nav", Where::OUTLINE, Bar::Verb),
     Binding::new("n", "new heading", Where::OUTLINE, Bar::Verb),
-    // ---- a collection: the one key that is its own, before the rows it shares with
-    // the panels below
     Binding::new("enter", "open file", Where::COLLECTION, Bar::Verb).on_something(),
-    // ---- the panels that edit the open file's todos, and a collection's rows
     Binding::new("↑/↓", "nav", Where::TODO.or(Where::COLLECTION), Bar::Verb),
-    // both spellings on one row, the way `K / J` is spelled: `space` is the one a hand
-    // reaches for and `x` is the one a terminal always sends, and the bar names the two
-    // together rather than sending a reader to the page to find the second
     Binding::new(
         "x / space",
         "toggle",
@@ -236,8 +170,6 @@ pub const BINDINGS: &[Binding] = &[
     // the one action that reorders a file: only a file named for todos, whose order is
     // a list, and never a README's prose or a code file's code (RFC-045)
     Binding::new("F", "tidy", Where::TODO, Bar::Verb).only_in(Where::NAMED),
-    // ---- every panel with something to copy: a file row the path, a todo the line, a
-    // heading its text, a collection its name
     Binding::new(
         "y",
         "copy",
@@ -247,13 +179,11 @@ pub const BINDINGS: &[Binding] = &[
             .or(Where::COLLECTION),
         Bar::Verb,
     ),
-    // ---- a field: the two keys that commit or leave, and the one that is not obvious
     Binding::new("esc", "cancel", Where::TYPING, Bar::No),
     Binding::new("enter", "submit", Where::TYPING, Bar::No),
     Binding::new("ctrl+u", "empty the search", Where::TYPING, Bar::No),
 ];
 
-/// The bindings that work in any of these places, in table order.
 pub fn bindings(panes: &[Where]) -> Vec<&'static Binding> {
     BINDINGS
         .iter()
@@ -261,7 +191,6 @@ pub fn bindings(panes: &[Where]) -> Vec<&'static Binding> {
         .collect()
 }
 
-/// What a panel offers and no other panel does: `enter` is a collection's own key.
 pub fn alone(panes: Where) -> Vec<&'static Binding> {
     BINDINGS
         .iter()
@@ -269,7 +198,6 @@ pub fn alone(panes: Where) -> Vec<&'static Binding> {
         .collect()
 }
 
-/// What is true of the app right now, in the same bits as `Where`.
 fn here(app: &App) -> Where {
     let mut here = match app.pane {
         Pane::Files => Where::FILES,
@@ -280,9 +208,7 @@ fn here(app: &App) -> Where {
     if app.pane == Pane::Files && app.selected_file().is_some() {
         here = here.or(Where::FILE_ROW);
     }
-    // the kind of file decides what can be done to its todos, and it is the open
-    // file that is being edited — a collection's rows open their own files
-    if matches!(app.pane, Pane::FileView | Pane::CollectionView) && app.comment() {
+    if matches!(app.pane, Pane::FileView | Pane::CollectionView) && app.is_comment_file() {
         here = here.or(Where::COMMENT);
     }
     if app.tidiable() {
@@ -291,7 +217,6 @@ fn here(app: &App) -> Where {
     here
 }
 
-/// Is there anything under the cursor for a key to act on?
 fn something(app: &App) -> bool {
     match app.pane {
         Pane::Files => app.selected_row().is_some(),
@@ -301,12 +226,12 @@ fn something(app: &App) -> bool {
     }
 }
 
-/// The keys every panel shares. Where you are is not said here: the active panel
-/// carries a dot, and the numbers belong to the file they count. Never a message
-/// either — what went wrong is drawn under the thing it went wrong on.
-///
-/// The sidebar keys name their destination — `tab index`, not `tab section` —
-/// because which panel `tab` reaches is the thing a person cannot guess.
+// The keys every panel shares. Where you are is not said here: the active panel
+// carries a dot, and the numbers belong to the file they count. Never a message
+// either — what went wrong is drawn under the thing it went wrong on.
+//
+// The sidebar keys name their destination — `tab index`, not `tab section` —
+// because which panel `tab` reaches is the thing a person cannot guess.
 pub fn general_keys(app: &App) -> String {
     BINDINGS
         .iter()
@@ -316,19 +241,15 @@ pub fn general_keys(app: &App) -> String {
         .join(" · ")
 }
 
-/// A row of the bar's first line: the ones that name a destination say which, and the
-/// sideways arrow that has nowhere to go says nothing at all.
 fn nav(app: &App, binding: &Binding) -> Option<String> {
     let named = match binding.keys {
         "tab" => format!("tab {}", app.focus_target(true)?.name()),
         "shift+tab" => format!("shift+tab {}", app.focus_target(false)?.name()),
         "←" if app.crossing() => format!("← {}", app.last_sidebar.name()),
-        // what the arrow would put you in — a file, or the collection the cursor is
-        // on — rather than the word "view"
         "→" if !app.crossing() => {
             let what = match app.selected_row().and_then(Row::collection) {
                 Some(collection) => collection.to_string(),
-                None => shorten(&app.shown_file(), SHORT_PATH),
+                None => shorten(&app.shown_file(), SHORT_PATH_COLUMNS),
             };
             format!("→ {what}")
         }
@@ -338,20 +259,15 @@ fn nav(app: &App, binding: &Binding) -> Option<String> {
     Some(named)
 }
 
-/// The bar's second line: what will actually happen in the panel that has the
-/// keyboard. A key whose thing is not under the cursor is not offered — a key that
-/// would do nothing is worse than a shorter line.
 pub fn section_keys(app: &App) -> Vec<String> {
     BINDINGS
         .iter()
         .filter(|binding| binding.bar == Bar::Verb && binding.works(here(app), something(app)))
-        .map(|binding| format!("{} {}", binding.keys, does_now(app, binding)))
+        .map(|binding| format!("{} {}", binding.keys, what_it_does_here(app, binding)))
         .collect()
 }
 
-/// What the key does *now*, where that depends on the state: a bracket's word is the tab it
-/// lands on, and there are six of those.
-fn does_now(app: &App, binding: &Binding) -> &'static str {
+fn what_it_does_here(app: &App, binding: &Binding) -> &'static str {
     match binding.keys {
         "[" => app.tab.back().title(),
         "]" => app.tab.next().title(),
@@ -359,7 +275,6 @@ fn does_now(app: &App, binding: &Binding) -> &'static str {
     }
 }
 
-/// A key as the terminal described it: `Down + ALT`, `x`, `shift+tab`.
 pub fn key_name(key: &ratatui::crossterm::event::KeyEvent) -> String {
     use ratatui::crossterm::event::{KeyCode, KeyModifiers};
 
@@ -391,128 +306,117 @@ pub fn key_name(key: &ratatui::crossterm::event::KeyEvent) -> String {
 
 #[cfg(test)]
 mod tests {
+    use behave::prelude::*;
+
+    use crate::testing::{must_contain, must_not_contain};
+
     use crate::state::action::Pane;
 
-    #[test]
-    fn the_tabs_are_the_files_panels_key_and_no_other_panels() {
-        let (_tmp, mut app) = crate::testing::app(&[("TODOs.md", "- [ ] one #home\n")]);
-        app.pane = Pane::Files;
-        let on_a_file = super::section_keys(&app).join(" · ");
-        // the bar names where each bracket lands: back is the overview, on is md
-        assert!(on_a_file.contains("[ overview"), "{on_a_file}");
-        assert!(on_a_file.contains("] MD"), "{on_a_file}");
+    behave! {
+        "the keys the bar offers" {
+            "the tabs are the files panels key and no other panels" {
+                    let (_tmp, mut app) = crate::testing::app(&[("TODOs.md", "- [ ] one #home\n")]);
+                    app.pane = Pane::Files;
+                    let on_a_file = super::super::section_keys(&app).join(" · ");
+                    must_contain(&on_a_file, "[ overview");
+                    must_contain(&on_a_file, "] MD");
 
-        // the same keys on a collection's row: the panel's, not the row's
-        app.row_idx = app.files.len();
-        let on_a_collection = super::section_keys(&app).join(" · ");
-        assert!(on_a_collection.contains("[ overview"), "{on_a_collection}");
+                    app.row_idx = app.files.len();
+                    let on_a_collection = super::super::section_keys(&app).join(" · ");
+                    must_contain(&on_a_collection, "[ overview");
 
-        // a collection is read, not filtered: its panel has no tabs
-        app.pane = Pane::CollectionView;
-        let elsewhere = super::section_keys(&app).join(" · ");
-        assert!(!elsewhere.contains("tab"), "{elsewhere}");
-    }
+                    app.pane = Pane::CollectionView;
+                    let elsewhere = super::super::section_keys(&app).join(" · ");
+                    must_not_contain(&elsewhere, "tab");
+            }
 
-    #[test]
-    fn a_collection_row_offers_no_new_file_and_no_delete() {
-        let (_tmp, mut app) = crate::testing::app(&[("TODOS.md", "- [ ] one #home\n")]);
-        app.pane = Pane::Files;
-        app.row_idx = 0;
-        let on_a_file = super::section_keys(&app).join(" · ");
-        assert!(on_a_file.contains("new file"), "{on_a_file}");
-        assert!(on_a_file.contains("delete file"), "{on_a_file}");
+            "a collection row offers no new file and no delete" {
+                    let (_tmp, mut app) = crate::testing::app(&[("TODOS.md", "- [ ] one #home\n")]);
+                    app.pane = Pane::Files;
+                    app.row_idx = 0;
+                    let on_a_file = super::super::section_keys(&app).join(" · ");
+                    must_contain(&on_a_file, "new file");
+                    must_contain(&on_a_file, "delete file");
 
-        // the same panel, one row down: the collections. `n` and `d` are gone
-        // because they are about a file; the tabs stay, because they are about the list
-        app.row_idx = app.files.len();
-        let on_a_collection = super::section_keys(&app).join(" · ");
-        assert!(!on_a_collection.contains("new file"), "{on_a_collection}");
-        assert!(!on_a_collection.contains("delete"), "{on_a_collection}");
-        assert!(on_a_collection.contains("[ overview"), "{on_a_collection}");
-    }
+                    app.row_idx = app.files.len();
+                    let on_a_collection = super::super::section_keys(&app).join(" · ");
+                    must_not_contain(&on_a_collection, "new file");
+                    must_not_contain(&on_a_collection, "delete");
+                    must_contain(&on_a_collection, "[ overview");
+            }
 
-    #[test]
-    fn the_navigation_names_where_it_goes() {
-        let (_tmp, mut app) =
-            crate::testing::app(&[("TODOs.md", "# one\n\n- [ ] a\n\n## two\n\n- [ ] b\n")]);
-        let line = super::general_keys(&app);
-        assert!(line.contains("tab index"), "{line}");
-        assert!(line.contains("→ TODOs.md"), "{line}");
+            "the navigation names where it goes" {
+                    let (_tmp, mut app) =
+                        crate::testing::app(&[("TODOs.md", "# one\n\n- [ ] a\n\n## two\n\n- [ ] b\n")]);
+                    let line = super::super::general_keys(&app);
+                    must_contain(&line, "tab index");
+                    must_contain(&line, "→ TODOs.md");
 
-        app.pane = Pane::Outline;
-        let line = super::general_keys(&app);
-        assert!(line.contains("tab files"), "{line}");
+                    app.pane = Pane::Outline;
+                    let line = super::super::general_keys(&app);
+                    must_contain(&line, "tab files");
 
-        app.pane = Pane::FileView;
-        let line = super::general_keys(&app);
-        assert!(line.contains("← files"), "{line}");
-        assert!(!line.contains("→ "), "{line}");
-        assert!(
-            !line.contains("tab"),
-            "the view is not in the sidebar, so tab does nothing here: {line}"
-        );
-    }
+                    app.pane = Pane::FileView;
+                    let line = super::super::general_keys(&app);
+                    must_contain(&line, "← files");
+                    must_not_contain(&line, "→ ");
+                    assert!(
+                        !line.contains("tab"),
+                        "the view is not in the sidebar, so tab does nothing here: {line}"
+                    );
+            }
 
-    #[test]
-    fn the_arrow_hint_with_a_deep_path_reads_as_the_file() {
-        let (_tmp, mut app) = crate::testing::app(&[
-            ("a/deeply/nested/place/where/TODOs.md", "- [ ] a\n"),
-            ("b/TASKS.md", "- [ ] b\n"),
-        ]);
-        app.pane = Pane::Files;
-        let line = super::general_keys(&app);
-        assert!(line.contains("→ …"), "{line}");
-        assert!(line.contains("TODOs.md"), "{line}");
-        assert!(!line.contains("a/deeply/nested"), "{line}");
-    }
+            "the arrow hint with a deep path reads as the file" {
+                    let (_tmp, mut app) = crate::testing::app(&[
+                        ("a/deeply/nested/place/where/TODOs.md", "- [ ] a\n"),
+                        ("b/TASKS.md", "- [ ] b\n"),
+                    ]);
+                    app.pane = Pane::Files;
+                    let line = super::super::general_keys(&app);
+                    must_contain(&line, "→ …");
+                    must_contain(&line, "TODOs.md");
+                    must_not_contain(&line, "a/deeply/nested");
+            }
 
-    #[test]
-    fn the_sideways_arrows_name_the_panel_they_reach() {
-        let (_tmp, mut app) =
-            crate::testing::app(&[("a/TODOs.md", "- [ ] a\n"), ("b/TASKS.md", "- [ ] b\n")]);
-        let line = super::general_keys(&app);
-        assert!(line.contains("→ a/TODOs.md"), "{line}");
+            "the sideways arrows name the panel they reach" {
+                    let (_tmp, mut app) =
+                        crate::testing::app(&[("a/TODOs.md", "- [ ] a\n"), ("b/TASKS.md", "- [ ] b\n")]);
+                    let line = super::super::general_keys(&app);
+                    must_contain(&line, "→ a/TODOs.md");
 
-        // entering from the index comes back to the index
-        app.pane = Pane::Outline;
-        let _ = app.enter_view();
-        let line = super::general_keys(&app);
-        assert!(line.contains("← index"), "{line}");
-    }
+                    app.pane = Pane::Outline;
+                    let _ = app.enter_view();
+                    let line = super::super::general_keys(&app);
+                    must_contain(&line, "← index");
+            }
 
-    #[test]
-    fn navigation_and_quit_are_not_repeated_per_section() {
-        let (_tmp, mut app) = crate::testing::app(&[("TODOs.md", "- [ ] a\n")]);
-        for pane in [Pane::Files, Pane::Outline, Pane::FileView] {
-            app.pane = pane;
-            let hints = super::section_keys(&app);
-            // the navigation keys are named once, in the row above. `[ / ] tabs` is a
-            // different key and keeps its own name
-            assert!(
-                hints.iter().all(|hint| !hint.starts_with("tab")
-                    && !hint.starts_with("shift+tab")
-                    && !hint.starts_with("q ")),
-                "{hints:?}"
-            );
+            "navigation and quit are not repeated per section" {
+                    let (_tmp, mut app) = crate::testing::app(&[("TODOs.md", "- [ ] a\n")]);
+                    for pane in [Pane::Files, Pane::Outline, Pane::FileView] {
+                        app.pane = pane;
+                        let hints = super::super::section_keys(&app);
+                        assert!(
+                            hints.iter().all(|hint| !hint.starts_with("tab")
+                                && !hint.starts_with("shift+tab")
+                                && !hint.starts_with("q ")),
+                            "{hints:?}"
+                        );
+                    }
+            }
+
+            "a key with nothing under the cursor is not offered" {
+                    let (_tmp, mut app) = crate::testing::app(&[("TODOs.md", "# empty\n\n- [ ] gone\n")]);
+                    app.pane = Pane::FileView;
+                    let _ = app.press(ratatui::crossterm::event::KeyCode::Char('d'));
+                    let _ = app.press(ratatui::crossterm::event::KeyCode::Char('Y'));
+                    let hints = super::super::section_keys(&app);
+                    assert_eq!(hints, ["↑/↓ nav", "n add", "F tidy", "y copy"], "{hints:?}");
+
+                    app.pane = Pane::CollectionView;
+                    assert!(super::super::section_keys(&app)
+                        .iter()
+                        .all(|hint| !hint.contains("enter")));
+            }
         }
-    }
-
-    #[test]
-    fn a_key_with_nothing_under_the_cursor_is_not_offered() {
-        // a file that no longer holds a todo: the panels that edit todos have nothing
-        // to edit, so the bar says only what still works
-        let (_tmp, mut app) = crate::testing::app(&[("TODOs.md", "# empty\n\n- [ ] gone\n")]);
-        app.pane = Pane::FileView;
-        let _ = app.press(ratatui::crossterm::event::KeyCode::Char('d'));
-        let _ = app.press(ratatui::crossterm::event::KeyCode::Char('Y'));
-        let hints = super::section_keys(&app);
-        // `F` acts on the file, not on the row, so it is still offered
-        assert_eq!(hints, ["↑/↓ nav", "n add", "F tidy", "y copy"], "{hints:?}");
-
-        // a collection's `enter` is about the row the cursor is on, and there is none
-        app.pane = Pane::CollectionView;
-        assert!(super::section_keys(&app)
-            .iter()
-            .all(|hint| !hint.contains("enter")));
     }
 }

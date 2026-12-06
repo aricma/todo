@@ -1,5 +1,8 @@
 //! What the binary was asked to open, and the two flags that answer instead.
 
+// The `///` comments in this file are not documentation: clap's derive reads them as the
+// help text for `--help` and for each flag, so they stay as they are.
+
 use std::path::PathBuf;
 
 use clap::{ArgAction, Parser};
@@ -7,7 +10,7 @@ use clap::{ArgAction, Parser};
 use crate::text;
 
 #[derive(Debug, Parser)]
-// the same number the status bar shows, v and all: two spellings of one version
+// the same number the status bar must_contain, v and all: two spellings of one version
 // is one of them being wrong
 #[command(
     name = "lazytodo",
@@ -24,18 +27,18 @@ use crate::text;
     help_template = "{before-help}{name} {version}\n{about-with-newline}\n{usage-heading} {usage}\n\n{all-args}{after-help}"
 )]
 pub struct Args {
-    /// A file or a directory to open. Defaults to the current directory.
+    // A file or a directory to open. Defaults to the current directory.
     // the help calls it a path, not a "given": the name in the code says it may be absent
     #[arg(value_name = "PATH")]
     given: Option<PathBuf>,
 
-    /// Print the version and exit.
+    // Print the version and exit.
     #[arg(short = 'v', long, action = ArgAction::Version, value_parser = clap::value_parser!(bool))]
     version: (),
 }
 
 impl Args {
-    /// The given path, or the current working directory.
+    // The given path, or the current working directory.
     pub fn path(&self) -> PathBuf {
         self.given.clone().unwrap_or_else(|| PathBuf::from("."))
     }

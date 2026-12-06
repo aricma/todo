@@ -1,17 +1,11 @@
-//! The gutter and the rows that are not todos: how wide the number column is, how a
-//! number sits on a row, and how prose is dimmed and clipped to one line.
-
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
 
-/// How wide the line-number column is: the digits of the last line, and a space.
 pub fn gutter(lines: usize) -> usize {
     lines.max(1).to_string().len() + 1
 }
 
-/// Put the line's number on its first row, and the column's width of air on the rows
-/// it wraps onto, so the text of a wrapped line stays in one straight edge.
 pub fn number(rows: &mut [Line<'static>], index: usize, gutter: usize) {
     for (at, row) in rows.iter_mut().enumerate() {
         let label = if at == 0 {
@@ -26,12 +20,10 @@ pub fn number(rows: &mut [Line<'static>], index: usize, gutter: usize) {
     }
 }
 
-/// Prose: dim, one line, clipped with an ellipsis.
 pub fn prose(raw: &str, width: usize) -> Line<'static> {
     Line::from(clip(raw.trim_end(), width)).style(Style::default().add_modifier(Modifier::DIM))
 }
 
-/// Clip to a display width, marking the cut with `…`.
 pub fn clip(text: &str, width: usize) -> String {
     if UnicodeWidthStr::width(text) <= width {
         return text.to_owned();
@@ -52,34 +44,35 @@ pub fn clip(text: &str, width: usize) -> String {
 
 #[cfg(test)]
 mod tests {
+    use behave::prelude::*;
+
     use unicode_width::UnicodeWidthStr;
 
     use super::{clip, gutter};
 
-    #[test]
-    fn text_that_fits_is_untouched() {
-        assert_eq!(clip("short", 10), "short");
-    }
+    behave! {
+        "a line of text" {
+            "text that fits is untouched" {
+                    assert_eq!(clip("short", 10), "short");
+            }
 
-    #[test]
-    fn long_text_is_clipped_with_an_ellipsis() {
-        let clipped = clip(&"a".repeat(400), 10);
-        assert_eq!(clipped.chars().count(), 10);
-        assert!(clipped.ends_with('…'));
-    }
+            "long text is clipped with an ellipsis" {
+                    let clipped = clip(&"a".repeat(400), 10);
+                    assert_eq!(clipped.chars().count(), 10);
+                    assert!(clipped.ends_with('…'));
+            }
 
-    #[test]
-    fn wide_characters_are_measured_by_display_width() {
-        let clipped = clip("日本語のテキスト", 8);
-        assert!(UnicodeWidthStr::width(clipped.as_str()) <= 8, "{clipped}");
-    }
+            "wide characters are measured by display width" {
+                    let clipped = clip("日本語のテキスト", 8);
+                    assert!(UnicodeWidthStr::width(clipped.as_str()) <= 8, "{clipped}");
+            }
 
-    #[test]
-    fn the_gutter_fits_the_last_line_number_and_a_space() {
-        assert_eq!(gutter(1), 2);
-        assert_eq!(gutter(9), 2);
-        assert_eq!(gutter(10), 3);
-        // a file that is not read yet still has a column
-        assert_eq!(gutter(0), 2);
+            "the gutter fits the last line number and a `space`" {
+                    assert_eq!(gutter(1), 2);
+                    assert_eq!(gutter(9), 2);
+                    assert_eq!(gutter(10), 3);
+                    assert_eq!(gutter(0), 2);
+            }
+        }
     }
 }

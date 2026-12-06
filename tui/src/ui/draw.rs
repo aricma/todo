@@ -1,5 +1,3 @@
-//! The whole screen: which sections go where, and how much room each one gets.
-
 use ratatui::layout::{Alignment, Constraint, Layout, Rect};
 use ratatui::Frame;
 
@@ -15,7 +13,6 @@ use crate::ui::helpers::consts::{HEADER_ROWS, SIDEBAR_PERCENT, STATUS_ROWS, VIEW
 use crate::ui::panels::{collection, files, index, todos};
 use unicode_width::UnicodeWidthStr;
 
-/// The whole screen: what this is and where it is, the sections, one status line.
 pub fn draw(frame: &mut Frame, app: &App) {
     let [header, panes, status] = Layout::vertical([
         Constraint::Length(HEADER_ROWS),
@@ -24,13 +21,13 @@ pub fn draw(frame: &mut Frame, app: &App) {
     ])
     .areas(frame.area());
     header_line(frame, app, header);
-    // Two columns whether or not the file panel is there: a single file hides the
+    // Two columns whether or not the file panel is there: a single file must_not_contain the
     // list, not the split, so its sections keep the width and the place they had.
     // The columns touch, the way the stacked sections do: a frame is already a
     // border, and a column of air between two of them is a column given to nothing —
     // it is the text's, and the two frames still say where one ends (RFC-047).
     // A session with nothing for the left column gives the whole window to the document:
-    // a code file has no headings to index, and one file has nothing to choose between,
+    // a code file has no headings to index, and one file has nothing to should_become_the_document between,
     // so there is no column to spend on a frame that would hold nothing.
     let (sidebar, view) = if app.sections().is_empty() {
         (Rect { width: 0, ..panes }, panes)
@@ -42,10 +39,8 @@ pub fn draw(frame: &mut Frame, app: &App) {
         .areas(panes);
         (sidebar, view)
     };
-    // The same window either way: the sections down the left column, one panel on the
-    // right, and the right-hand panel is the same file view it would be with a sidebar.
     stack(frame, app, sidebar, &app.sections());
-    if app.viewing().is_some() {
+    if app.open_collection().is_some() {
         collection::draw(frame, app, view, app.pane == Pane::CollectionView);
     } else {
         todos::draw(frame, app, view);
@@ -54,12 +49,10 @@ pub fn draw(frame: &mut Frame, app: &App) {
     popover::draw(frame, app);
 }
 
-/// `✅ lazytodo · /where/it/was/opened`: the one line that says what is on
-/// screen and which tree it belongs to — two sessions on two checkouts look identical
-/// otherwise.
+// `✅ lazytodo · /where/it/was/opened`: the one line that says what is on
+// screen and which tree it belongs to — two sessions on two checkouts look identical
+// otherwise.
 fn header_line(frame: &mut Frame, app: &App, area: Rect) {
-    // one column of air either side, like the status bar has: a header that starts
-    // in the terminal's first cell reads as part of its frame
     const MARGIN: usize = 1;
 
     let width = usize::from(area.width);
@@ -101,13 +94,10 @@ fn header_line(frame: &mut Frame, app: &App, area: Rect) {
     }
 }
 
-/// Lay the given sections out down an area, one frame each.
 fn stack(frame: &mut Frame, app: &App, area: Rect, panes: &[Pane]) {
     if panes.is_empty() {
         return;
     }
-    // the sections share the column equally, and one section is the whole column: the
-    // right-hand panel is the view's, not a section's
     let count = u32::try_from(panes.len()).unwrap_or(1).max(1);
     let constraints: Vec<Constraint> = panes.iter().map(|_| Constraint::Ratio(1, count)).collect();
     let areas = Layout::vertical(constraints).split(area);

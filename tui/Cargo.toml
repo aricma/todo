@@ -19,6 +19,7 @@ unicode-width = "0.2"
 aricma-todo-lib = { path = "../lib" }
 
 [dev-dependencies]
+behave = "0.9"
 testkit = { path = "../testkit" }
 datatest-stable = "0.3"
 insta = "1"

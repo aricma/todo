@@ -1,9 +1,3 @@
-//! Small pure functions used by more than one layer.
-//!
-//! One function per file: a helper is worth its own name, and its name is worth
-//! being findable. Nothing here knows about the state machine, the screen or the
-//! disk.
-
 mod as_u16;
 mod base64;
 mod shift;

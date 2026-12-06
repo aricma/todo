@@ -1,5 +1,3 @@
-//! A screen, a loop, and a terminal left exactly as it was found.
-
 use std::process::ExitCode;
 
 use super::enhanced;

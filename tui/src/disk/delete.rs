@@ -1,5 +1,3 @@
-//! Remove a file.
-
 use std::path::Path;
 
 use aricma_todo_lib::error::Error;

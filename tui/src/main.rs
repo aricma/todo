@@ -1,10 +1,3 @@
-//! lazytodo — the screen.
-//!
-//! Everything it knows about the rules comes from the lib, which also reads and
-//! writes a todo file. The layers around it: `disk` holds the file operations the
-//! lib has no opinion on (create, delete, measure, list folders), `state` is the
-//! machine the screen is a function of, `ui` draws that state, `terminal` is the
-//! loop that joins them, and `text` is every word the user reads.
 #![forbid(unsafe_code)]
 
 mod disk;
@@ -30,7 +23,6 @@ fn main() -> ExitCode {
     // asks for them with no terminal anywhere in sight
     let path = match Args::try_parse() {
         Ok(args) => args.path(),
-        // an answer, or an argument that does not parse: printed, and the program is done
         Err(error) => return terminal::handle(&error),
     };
     if let Err(error) = terminal::setup() {

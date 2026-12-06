@@ -1,6 +1,3 @@
-//! A comment todo file's rows: each note with one line of code above it and three below,
-//! one `…` for every run of code folded away, and prose dimmed to a single line (RFC-018).
-
 use std::collections::HashMap;
 
 use aricma_todo_lib::model::Task;
@@ -58,7 +55,6 @@ pub(super) fn rows(
             None if keep[index] => {
                 rows.push(prose(lines.get(index).map_or("", String::as_str), width));
             }
-            // the code that was folded away, said once and in one row
             None => {
                 if gap[index] {
                     rows.push(fold::gap_row(width));

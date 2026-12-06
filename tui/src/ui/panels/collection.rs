@@ -1,11 +1,3 @@
-//! The collection panel: every todo that carries one tag or one person, gathered
-//! from the files they live in.
-//!
-//! It is a *view*, not a document: the heading at the top is rendered and never
-//! written, and each todo is drawn under the file it came from, because an edit
-//! here goes to that file and nowhere else. The file is a heading rather than a
-//! prefix, once per file: forty todos from one file are one thing, not forty.
-
 use ratatui::layout::Rect;
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
@@ -19,11 +11,10 @@ use crate::text;
 use crate::ui::helpers::rows;
 use crate::ui::helpers::rows::offset_for;
 
-/// The collection heading and the blank row under it.
 const HEADING_ROWS: usize = 2;
 
 pub fn draw(frame: &mut Frame, app: &App, area: Rect, focused: bool) {
-    let Some(collection) = app.viewing() else {
+    let Some(collection) = app.open_collection() else {
         return;
     };
     let title = text::titled(0, &format!("{} {}", collection, text::TODOS));
@@ -34,25 +25,17 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect, focused: bool) {
     let gutter = gutter(app);
 
     let mut rows: Vec<Line<'static>> = Vec::new();
-    // the heading is the collection's own name, so the panel says what it is even
-    // after the frame's title has scrolled out of the eye
     rows.push(Line::from(Span::styled(
         text::collection_heading(kind(collection), &collection.name),
         Style::default().add_modifier(Modifier::DIM),
     )));
     rows.push(Line::from(""));
 
-    // how tall each *item* is — its file's heading, the blank row over it and its
-    // own lines — so the panel can scroll to the one under the cursor. The heading
-    // and its blank row are rows like any other: counted here, or the scroll would
-    // step straight over them
     let mut heights = vec![1; HEADING_ROWS];
     let mut last: Option<&std::path::Path> = None;
     for (index, item) in app.items().iter().enumerate() {
         let here = index == app.task_idx;
         let mut taken = 0;
-        // a line break over every new file but the first: the heading's blank row
-        // is already there, and two would be a gap with nothing to separate
         if last.is_some_and(|path| path != item.path) {
             rows.push(Line::from(""));
             taken += 1;
@@ -65,9 +48,6 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect, focused: bool) {
             taken += 1;
             last = Some(item.path.as_path());
         }
-        // the line is the line: indentation, bullet and checkbox as the file has
-        // them, wrapped in what the number gutter leaves. Nothing is typed here — a
-        // collection checks and ranks, and a body is edited in the file it lives in
         for (at, mut row) in rows::line_rows(
             &item.lead,
             &item.body,
@@ -78,7 +58,6 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect, focused: bool) {
         .into_iter()
         .enumerate()
         {
-            // the number is a gutter, not part of the todo: it stays unbanded
             let number = if at == 0 {
                 format!("{:>width$} ", item.line + 1, width = gutter - 1)
             } else {
@@ -123,10 +102,10 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect, focused: bool) {
     );
 }
 
-/// How wide the line-number column is: the digits of the widest number the panel shows, and a
-/// space. One column for the whole panel, so every line's number sits at the same edge — and
-/// the widest number, not the last one: a collection reads lines out of many files, and the
-/// last file to be listed is not the deepest (RFC-002).
+// How wide the line-number column is: the digits of the widest number the panel must_contain, and a
+// space. One column for the whole panel, so every line's number sits at the same edge — and
+// the widest number, not the last one: a collection reads lines out of many files, and the
+// last file to be listed is not the deepest (RFC-002).
 fn gutter(app: &App) -> usize {
     let widest = app
         .items()
@@ -137,7 +116,6 @@ fn gutter(app: &App) -> usize {
     crate::ui::helpers::lines::gutter(widest)
 }
 
-/// What the heading calls the collection: `tag` or `person`.
 fn kind(collection: &aricma_todo_lib::model::Collection) -> &'static str {
     match collection.kind {
         aricma_todo_lib::model::Kind::Tag => "tag",

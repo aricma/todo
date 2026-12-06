@@ -8,7 +8,7 @@ tool is for:
 ```
 run::core/check-a-todo/tui.txt
 run::cli/format/fixes-checkbox-and-letter-case/cli.txt
-run::tui/history/undo-a-check/tui.txt
+run::tui/search/a-done-todo-shows-its-checkbox/tui.txt
 ```
 
 ## Three scopes, and what belongs where
