@@ -359,6 +359,11 @@ impl App {
         self.doc.headings()
     }
 
+    /// Every heading with what sits under it: the numbers the index panel shows.
+    pub fn chapters(&self) -> Vec<aricma_todo_lib::doc::Chapter> {
+        self.doc.chapters()
+    }
+
     pub fn sections(&self) -> Vec<Pane> {
         let mut sections = Vec::new();
         if !self.single && !self.files.is_empty() {

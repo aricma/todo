@@ -52,6 +52,17 @@ fn prio_colour(letter: Option<char>) -> Color {
 // The one place a name is rendered: a tag in a todo, a tag on a file row, a collection's
 // own name and the tally in a panel's border all go through here, so they cannot disagree
 // about what a tag looks like (RFC-001).
+/// A rank on a chapter row: the letter in the colour that rank means, and how many todos
+/// under the heading carry it. On the row under the cursor the colour goes behind the
+/// letter, like every other name.
+pub fn priority(letter: char, count: usize, selected: bool) -> Span<'static> {
+    name(
+        format!("  {letter}{count}"),
+        prio_colour(Some(letter)),
+        selected,
+    )
+}
+
 pub fn name(
     text: impl Into<std::borrow::Cow<'static, str>>,
     colour: Color,

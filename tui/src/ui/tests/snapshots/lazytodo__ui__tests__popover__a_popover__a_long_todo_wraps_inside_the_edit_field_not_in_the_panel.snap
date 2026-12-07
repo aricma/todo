@@ -15,7 +15,7 @@ expression: "crate::ui::tests::support::masked(&app, &screen(&app).join(\"\\n\")
 │                   │ on one row of the field, because     │                   │
 ╰───────────────────│ the field is never wider than a      │                   │
 ╭ [2] index ────────│ sentence                             │                   │
-│# inbox            ╰───────────── esc cancel · enter save ╯                   │
+│# inbox  0/1       ╰───────────── esc cancel · enter save ╯                   │
 │                            ││                                                │
 │                            ││                                                │
 │                            ││                                                │

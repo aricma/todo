@@ -10,7 +10,7 @@ use crate::state::App;
 use crate::text;
 use crate::ui::components::frame::{footer, panel};
 use crate::ui::helpers::consts::NARROWEST_WRAP_COLUMNS;
-use crate::ui::helpers::{rows as row_helpers, wrap};
+use crate::ui::helpers::{rows as row_helpers, spans, wrap};
 
 pub fn draw(frame: &mut Frame, app: &App, area: Rect, focused: bool) {
     let title = text::titled(2, text::INDEX);
@@ -20,22 +20,44 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect, focused: bool) {
         .width as usize;
     let mut rows: Vec<Line<'static>> = Vec::new();
     let mut heights = Vec::new();
-    for (index, heading) in app.headings().iter().enumerate() {
+    // a chapter row carries its own numbers, the way a file row carries the file's: what is
+    // done, then a letter and a count for each rank under the heading, in the colour that
+    // rank means
+    let chapters = app.chapters();
+    for (index, chapter) in chapters.iter().enumerate() {
+        let heading = &chapter.heading;
         let before = rows.len();
         let indent = "  ".repeat(usize::from(heading.level.saturating_sub(1)));
         let hashes = format!("{} ", "#".repeat(usize::from(heading.level)));
         let pad = " ".repeat(indent.len() + hashes.len());
-        let room = width.saturating_sub(pad.len());
+        let selected = index == app.outline_idx;
+        // a chapter with nothing under it says nothing: an empty tally is a row of numbers
+        // telling a person there is nothing to see
+        let mut tail: Vec<Span<'static>> = Vec::new();
+        if chapter.all > 0 {
+            tail.push(Span::styled(
+                format!("  {}/{}", chapter.done, chapter.all),
+                Style::default().add_modifier(Modifier::DIM),
+            ));
+        }
+        tail.extend(
+            chapter
+                .prios
+                .iter()
+                .map(|(prio, count)| spans::priority(prio.letter(), *count, selected)),
+        );
+        let tail_width = Line::from(tail.clone()).width();
+        let room = width.saturating_sub(pad.len() + tail_width);
         // the index is an index: one row a heading, so the shape of the document is what
         // the panel must_contain. The one the cursor is on is the one being read, so it wraps —
         // under its own text, the hashes and the indent staying on the first row — while
         // the rest end in an `…` (RFC-002's wrap, one row's worth of it)
-        let selected = index == app.outline_idx;
         let chunks: Vec<String> = if selected {
             wrap::lines(&heading.text, room.max(NARROWEST_WRAP_COLUMNS))
         } else {
             vec![truncate(&heading.text, room.max(NARROWEST_WRAP_COLUMNS))]
         };
+        let rows_of_the_heading = chunks.len();
         for (line, chunk) in chunks.into_iter().enumerate() {
             let prefix = if line == 0 {
                 vec![
@@ -45,12 +67,22 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect, focused: bool) {
             } else {
                 vec![Span::raw(pad.clone())]
             };
+            // the numbers ride on the last row of the heading, inside the band when the row
+            // has the cursor; the hashes stay dim outside it
+            let mut body: Vec<Span<'static>> = vec![Span::raw(chunk)];
+            if line + 1 == rows_of_the_heading {
+                body.extend(tail.iter().cloned());
+            }
             rows.push(if selected {
-                row_helpers::banded_text_after(Line::from(prefix), &chunk, width)
+                let mut row = Line::from(prefix);
+                let room = width.saturating_sub(row.width());
+                row.spans
+                    .extend(row_helpers::banded(Line::from(body), room).spans);
+                row
             } else {
-                let mut spans = prefix;
-                spans.push(Span::raw(chunk));
-                Line::from(spans)
+                let mut row = Line::from(prefix);
+                row.spans.extend(body);
+                row
             });
         }
         if app.roomy {

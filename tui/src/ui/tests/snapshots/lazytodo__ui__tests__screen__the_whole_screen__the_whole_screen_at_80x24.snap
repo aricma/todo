@@ -15,7 +15,7 @@ expression: "masked(&app, &screen(&app).join(\"\\n\"))"
 │                            ││                                                │
 ╰────────────────────────────╯│                                                │
 ╭ ● [2] index ───────────────╮│                                                │
-│# inbox                     ││                                                │
+│# inbox  2/2  A1            ││                                                │
 │  ## later                  ││                                                │
 │                            ││                                                │
 │                            ││                                                │

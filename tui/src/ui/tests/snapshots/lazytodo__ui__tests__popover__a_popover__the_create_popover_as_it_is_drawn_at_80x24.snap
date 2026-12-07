@@ -15,7 +15,7 @@ expression: "crate::ui::tests::support::masked(&app, &screen(&app).join(\"\\n\")
 │                   │ TODOs.md                             │                   │
 ╰───────────────────│ Tasks.md                             │                   │
 ╭ [2] index ────────│ src/                                 │                   │
-│# inbox            │ tmp/                                 │                   │
+│# inbox  0/1       │ tmp/                                 │                   │
 │                   ╰─────────── esc cancel · enter create ╯                   │
 │                            ││                                                │
 │                            ││                                                │

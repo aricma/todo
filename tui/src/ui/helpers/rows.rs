@@ -89,14 +89,6 @@ pub fn notes(task: &Task, width: usize) -> Vec<Line<'static>> {
         .collect()
 }
 
-pub fn banded_text_after(prefix: Line<'static>, text: &str, width: usize) -> Line<'static> {
-    let room = width.saturating_sub(prefix.width());
-    let mut row = prefix;
-    row.spans
-        .extend(banded(Line::from(text.to_owned()), room).spans);
-    row
-}
-
 // The row a new todo is waiting in, while its field is open.
 //
 // The line in the file is an empty checkbox — `- [ ]` and nothing else — which on its

@@ -29,23 +29,77 @@ behave! {
             let (_tmp, app) = single(
                 "# a heading long enough to need a second row in a narrow panel, easily and then\nsome more words on top of that\n\n- [ ] a\n",
             );
-            let lines = screen_at(&app, 40, 20);
+            let lines = screen_at(&app, 100, 24);
             let first = lines
                 .iter()
                 .position(|line| line.contains("# a "))
                 .unwrap_or_else(|| panic!("{}", lines.join("\n")));
             let shown = crate::ui::tests::support::unwrapped(&lines[first..first + 3]);
             assert!(
-                shown.contains("a heading long enough"),
+                shown.contains("a heading long enough to need"),
                 "the text continues on the rows below: {shown}"
             );
+            // the row below starts the text at the column the text starts at, padding already
+            // spent on the hashes: the first word of it lines up under "a"
             let column = |line: &str, needle: &str| line[..line.find(needle).unwrap()].chars().count();
-            assert_eq!(
-                column(&lines[first], "a "),
-                column(&lines[first + 1], "long"),
-                "{:?}",
-                &lines[first..first + 2]
-            );
+            let start = column(&lines[first], "a ");
+            let below = &lines[first + 1];
+            let word = below
+                .char_indices()
+                .find(|(_, character)| character.is_alphanumeric())
+                .map_or_else(
+                    || panic!("a word below: {below:?}"),
+                    |(at, _)| below[..at].chars().count(),
+                );
+            assert_eq!(word, start, "{:?}", &lines[first..first + 2]);
+        }
+
+        "a chapter row says what is done and which ranks are under it" {
+            let (_tmp, app) = app(&[(
+                "TODOs.md",
+                "# inbox\n\n- [ ] (A) one\n- [x] (A) two\n- [ ] (C) three\n- [ ] no rank\n\n## later\n\n- [ ] (B) four\n",
+            )]);
+            let lines = screen(&app);
+            let row_of = |needle: &str, tally: &str| {
+                lines
+                    .iter()
+                    .position(|line| line.contains(needle) && line.contains(tally))
+                    .unwrap_or_else(|| panic!("{needle} {tally}: {}", lines.join("\n")))
+            };
+            let buffer = terminal(&app, WIDTH, HEIGHT).backend().buffer().clone();
+            let column = |line: &str, needle: &str| {
+                u16::try_from(line[..line.find(needle).unwrap()].chars().count()).unwrap()
+            };
+
+            // the chapter the cursor is on: the rank's colour goes behind the letter
+            let inbox = row_of("# inbox", "A2");
+            let text = &lines[inbox];
+            must_contain(text, "1/4");
+            must_contain(text, "C1");
+            let y = u16::try_from(inbox).unwrap();
+            expect!(buffer[(column(text, "A2"), y)].bg)
+                .to_equal(crate::ui::helpers::consts::PRIO_A)?;
+
+            // a chapter the cursor is not on: the letter wears the colour
+            let later = row_of("## later", "B1");
+            let text = &lines[later];
+            must_contain(text, "0/1");
+            let y = u16::try_from(later).unwrap();
+            expect!(buffer[(column(text, "B1"), y)].fg)
+                .to_equal(crate::ui::helpers::consts::PRIO_B)?;
+        }
+
+        "a chapter with nothing under it is the heading alone" {
+            let (_tmp, app) = app(&[("TODOs.md", "# empty\n\n## next\n\n- [ ] (D) one\n")]);
+            // the index panel is the left column: its body is what sits between the first two
+            // borders, and the empty chapter's is the heading and nothing else
+            let body = |line: &str| line.split('│').nth(1).unwrap_or("").trim_end().to_owned();
+            let row = screen(&app)
+                .iter()
+                .map(|line| body(line))
+                .find(|left| left.starts_with("# empty") || left.starts_with("  ##"))
+                .expect("the chapter rows");
+            expect!(row).to_equal("# empty".to_owned())?;
         }
 
         "the outline is there even with one heading" {

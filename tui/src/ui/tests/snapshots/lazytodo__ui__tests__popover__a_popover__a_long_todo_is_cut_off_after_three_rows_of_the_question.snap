@@ -15,7 +15,7 @@ expression: "crate::ui::tests::support::masked(&app, &screen(&app).join(\"\\n\")
 │                   │ eight nine ten eleven twelve         │                   │
 ╰───────────────────│ thirteen fourteen fifteen sixteen…   │                   │
 ╭ [2] index ────────╰─────────────── esc cancel · Y delete ╯                   │
-│# inbox                     ││                                                │
+│# inbox  0/1                ││                                                │
 │                            ││                                                │
 │                            ││                                                │
 │                            ││                                                │
