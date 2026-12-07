@@ -298,28 +298,44 @@ row and the field open and says why.
 
 ### Adding a todo file
 
-`n` in the files panel asks for a folder:
+`n` in the files panel asks for the todo file to make:
 
 ```
 ╭ new todos file ──────────────────────────╮
-│ ./web/src/TODOs.md                       │
-│   web/src/inner                          │  ← offers, marked with ↑/↓
+│ web/src/                                 │
+│ web/src/TODOs.md                         │  ← offers, marked with ↑/↓
+│ web/src/Tasks.md                         │
+│ web/src/inner/                           │
 ╰────────────── esc cancel · enter create ─╯
 ```
 
-The field shows the whole path it will write: `./`, what is typed, and `/TODOs.md` in
-grey, because those two cannot be typed. It starts in the folder of the selected file,
-so typing continues inside it. The folders one level down that match what has been
-typed are offered, and `↑`/`↓` marks one to take.
+The field is the path that will be written, and everything drawn in it is text you can move
+through and edit: the folder of the selected file is prefilled, with the caret after the
+slash. Nothing is drawn that cannot be typed.
 
-`enter` is blocked while the path is no good, and the field says why: the file is
-already there, or the path leaves the tree the tool was opened on. The file is made
-with a `# <folder> todos` heading and opened.
+The two names a todo file goes by are always offered, so a name already typed can be swapped
+for the other one; the folders in reach that hold no todo file yet come after them, narrowed by
+what is typed. An offer is never the text the field already holds. `↑`/`↓` marks one and
+`enter` writes it into the field, so a chosen name can be edited again before it is made;
+`enter` with nothing marked makes the file.
+
+A name that does not end in `.md` cannot be made, and the field says so under itself: this
+app makes todo files and nothing else. So does a path that leaves the tree, or a file that is
+already there. The file is made with a `# <folder> todos` heading and opened.
 
 ### Editing
 
-`e` on a todo puts the cursor into its own row, text and all, and the same field rules
-apply: `enter` saves, `esc` leaves the line as it was.
+`e` on a todo opens the same field `n` does, over the screen, holding the todo's own text:
+
+```
+╭ edit todo ───────────────────────────╮
+│ pay rent #home                       │
+╰───────────── esc cancel · enter save ╯
+```
+
+The priority, the tags and the people are part of the text, so nothing is out of reach. The
+row under it keeps showing the line as the file has it until `enter` saves; `esc` leaves the
+line exactly as it was.
 
 ### Deleting
 
