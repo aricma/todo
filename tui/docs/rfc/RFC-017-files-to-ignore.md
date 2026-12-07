@@ -16,68 +16,78 @@ named `TODO*`. And the biggest folders in a checkout are the ones nobody wrote: 
 are not your code, their todos are not the ones being looked for, and reading them is the
 single largest waste the walk could commit.
 
-The repository already carries the answer to "what is not your code": `.gitignore`, plus
-`.git/info/exclude` and a global excludes file. It is written down, maintained, and obeyed
-by the editor, the build and the CI. Asking git for the file list is therefore both the
-**correct** list and the **cheap** one — it is less work than walking and filtering.
+The repository already carries the answer to "what is not your code": `.gitignore`. It is
+written down, maintained, and obeyed by the editor, the build and the CI, so it is the
+**correct** answer. Reading it is also the cheap one: the walk asks the rules before it reads
+a file, so a folder nobody wrote is never opened.
 
 ## Behaviour
 
-1. Inside a git work tree, with `git` runnable, the file list **MUST** be
-   `git ls-files -z --cached --others --exclude-standard -- .`: what is tracked, plus what is
-   new and not ignored. An ignored path **MUST NOT** be listed, read or descended into.
-2. The repository's own ignore files **MUST** decide what is ignored — `.gitignore`, nested
-   ones, `.git/info/exclude`, a global `core.excludesFile`. The tool **MUST NOT** keep its
-   own list of folder names for this: a list here would be one entry behind, and it would
-   disagree with the team's answer.
-3. Without a work tree — a plain folder, a tarball, a scratch directory — the walk **MUST**
-   fall back to a short list of folders nobody means (`.git`, `node_modules`, `target`,
-   `tmp`, and every dot-entry) and to the limits of RFC-006. It **MUST NOT** fail, and
-   **MUST NOT** ask the person to install git.
-4. One list, every reader: the files panel, the search, the collections and `--check`
+1. The `.gitignore` files a tree holds **MUST** decide what it leaves out. They are read by
+   this tool, at or below the folder a session was opened on, and **MUST NOT** be read above
+   it: a repository that ignores this very folder would otherwise hide every file a person
+   asked to see.
+2. A line of a `.gitignore` **MUST** be matched the way git spells it: `#` and a blank line
+   say nothing, `!` brings a name back, a trailing `/` speaks about folders only, a pattern
+   with no `/` matches a name at any depth, a leading `/` anchors it to its folder, and `*`,
+   `?`, `[a-z]` and `**` are the wildcards. A deeper file's rule wins over a shallower one.
+3. An ignored folder **MUST NOT** be entered, so nothing inside it is read even when its own
+   `.gitignore` would bring something back — a file whose parent is excluded cannot be
+   re-included.
+4. A tree with no `.gitignore` at all **MUST** fall back to a short list of folders nobody
+   means (`.git`, `node_modules`, `target`, `tmp`, `build`-like names if a rule says so) and
+   to the limits of RFC-006. Nothing **MUST** fail, and nothing **MUST** ask the person to
+   install anything: this is a file format, not a program to call.
+5. One list, every reader: the files panel, the search, the collections and `--check`
    **MUST** all see the same ignored-or-not answer.
-5. An explicit file argument **MUST** always be shown, ignored or not: the person named it.
-6. Reading every candidate text file is why the cost limits exist: a file over a megabyte,
+6. An explicit file argument **MUST** always be shown, ignored or not: the person named it.
+7. Reading every candidate text file is why the cost limits exist: a file over a megabyte,
    and a walk over twenty thousand reads, **MUST** stop and say so (RFC-006).
-7. The walk **MUST** read by level ([RFC-034](RFC-034-walking-the-tree.md)); a file the walk
+8. The walk **MUST** read by level ([RFC-034](RFC-034-walking-the-tree.md)); a file the walk
    reads **MUST** be text — bytes that are not UTF-8, or that hold a NUL byte, are skipped in
    a walk and an error when named on the command line.
 
 ## Why not the alternative
 
-**A hardcoded ignore list of our own** — `node_modules`, `dist`, `build`, `out`, `vendor`,
+**A hardcoded ignore list alone** — `node_modules`, `dist`, `build`, `out`, `vendor`,
 `.venv` — is a list that is always one entry behind, disagrees with the team's own answer,
-and cannot express `*.generated.rs` or a nested `.gitignore`.
+and cannot express `*.generated.rs` or a nested `.gitignore`. It is what rule 4 keeps for a
+tree that wrote nothing down, and nothing more.
 
-**Re-implementing `.gitignore` matching in Rust** is a real format — negation,
-directory-only rules, precedence between three files. Git already does it, correctly.
+**Asking git for the list** (`ls-files --others --exclude-standard`) is what this tool did
+first. It is correct and complete, and it costs a subprocess, a machine with git on it, and a
+rule it cannot express: git reads the ignore files of the whole work tree, so a folder the
+repository ignores cannot be opened on purpose. The format is small enough to read here, and
+reading it removes the dependency as well as the surprise.
 
 **Reading everything and filtering afterwards** makes the walk pay for exactly the folders
 this RFC exists to skip; the filter cannot give back the time spent in `node_modules`.
 
-**Only tracked files (`--cached`).** A todo written ten minutes ago in a new file would be
-invisible until it was committed — the moment a person is most likely to be looking for it.
-`--others --exclude-standard` is the half that fixes this.
-
 **Requiring a repository.** A tarball, a scratch folder and a `--check` inside CI's build
-directory must still work; rule 3 is the price of that, and it is a short list.
+directory must still work; rule 4 is the price of that, and it is a short list. A tree with
+`.gitignore` files and no repository at all is now read the same way as one with them.
 
 ## Consequences
 
-- Discovery depends on `git` on `PATH` for the fast path and on it being runnable: two
-  invocations per scan — at open and on a reload — never per keystroke.
+- Discovery needs nothing but the filesystem: the rules are read as the walk meets them, so
+  a machine without git behaves exactly like one with it, and a tree that is not a repository
+  is still read through its own `.gitignore`.
+- The rules cost one `read_to_string` per folder that has a `.gitignore`, which is the same
+  order as the `read_dir` the walk already does there.
 - A repository with no `.gitignore` gets its build folders read until the byte or read limit
   stops the walk, and the panel says so. The tool cannot guess what the team did not write.
 - An ignored file that is un-ignored tomorrow appears on the next scan, which is the next
   open or the next outside change. There is no watcher.
-- A test that proves the ignored case needs a temporary `git init` and must skip quietly
-  where git is missing; the fallback path is covered by every other test, which runs in a
-  scratch directory with no repository at all.
+- The matcher is ours, so it is ours to keep right: the spellings git accepts are pinned by
+  tests in `discover::ignore`, and a rule it does not handle is a bug here, not a missing
+  dependency.
 
 ## Open questions
 
 - Should the scan remember its file list between runs, or is re-reading on every open the
   right trade for never showing a stale tree? Today: re-read, deliberately.
+- `.git/info/exclude` and a global `core.excludesFile` are not read, because they are not
+  `.gitignore` files in the tree. Is a per-machine ignore list worth a rule of its own?
 - What should the byte limit be for a file whose *language* makes one line enormous — a
   minified bundle is one line and a megabyte? The line cap catches it after reading; the
   byte cap stops before.
