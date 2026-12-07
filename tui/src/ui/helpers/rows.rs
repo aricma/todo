@@ -48,7 +48,45 @@ pub fn banded(line: Line<'static>, width: usize) -> Line<'static> {
 }
 
 pub fn todo_rows(task: &Task, selected: bool, width: usize) -> Vec<Line<'static>> {
-    line_rows(&task.lead(), &task.body, selected, task.done, width)
+    let mut rows = line_rows(&task.lead(), &task.body, selected, task.done, width);
+    rows.extend(notes(task, width));
+    rows
+}
+
+/// The rows a todo carries of its own: what OPS would refuse about it, said under it rather
+/// than in a footer, because it is true of this row and of no other. A standing fact, so it
+/// is drawn with the row and needs no event, no highlight and no clearing.
+pub fn notes(task: &Task, width: usize) -> Vec<Line<'static>> {
+    let problems = aricma_todo_lib::ops::problems(task);
+    if problems.is_empty() {
+        return Vec::new();
+    }
+    let lead = task.lead();
+    let indent = UnicodeWidthStr::width(lead.as_str()).min(width);
+    let mark = crate::ui::helpers::consts::message_prefix(crate::state::message::Kind::Warn);
+    let style = crate::ui::helpers::consts::message_style(crate::state::message::Kind::Warn);
+    let room = width
+        .saturating_sub(indent)
+        .saturating_sub(mark.len())
+        .max(crate::ui::helpers::consts::NARROWEST_WRAP_COLUMNS);
+    // one message per thing to fix: two problems are two rows, not one row that names one
+    problems
+        .iter()
+        .flat_map(|note| {
+            wrap::lines(note, room)
+                .into_iter()
+                .enumerate()
+                .map(|(index, chunk)| {
+                    let pad = if index == 0 {
+                        format!("{}{}", " ".repeat(indent), mark)
+                    } else {
+                        " ".repeat(indent + mark.len())
+                    };
+                    Line::from(Span::styled(format!("{pad}{chunk}"), style))
+                })
+                .collect::<Vec<_>>()
+        })
+        .collect()
 }
 
 pub fn banded_text_after(prefix: Line<'static>, text: &str, width: usize) -> Line<'static> {
@@ -102,7 +140,7 @@ pub fn line_width(lead: &str, width: usize) -> usize {
 }
 
 pub fn row_count(task: &Task, body: &str, width: usize) -> usize {
-    line_row_count(&task.lead(), body, width)
+    line_row_count(&task.lead(), body, width) + notes(task, width).len()
 }
 
 pub fn line_row_count(lead: &str, body: &str, width: usize) -> usize {

@@ -691,6 +691,16 @@ impl App {
                 let task = self.current_task()?;
                 let line = self.doc.lines().get(task.line)?.clone();
                 let origin = self.current().path.clone();
+                // said before the document is built: OPS will not take a title past its bound,
+                // and "not copied" is the thing a person needs to read
+                let problems = aricma_todo_lib::ops::problems(&task);
+                if !problems.is_empty() {
+                    self.notify(&Event::CopyFailed(format!(
+                        "not copied: {}",
+                        problems.join("; ")
+                    )));
+                    return None;
+                }
                 match aricma_todo_lib::ops::one(&task, &origin) {
                     Ok(json) => (json, line),
                     Err(error) => {

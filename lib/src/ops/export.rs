@@ -83,10 +83,10 @@ fn ops(task: &Task, id: Option<String>) -> Option<OpsTask> {
     if task.title.trim().is_empty() {
         return None;
     }
-    let title = title(task);
-    if title.len() > ops_lib::v0::limits::MAX_TITLE_BYTES {
+    if !super::problems(task).is_empty() {
         return None;
     }
+    let title = title(task);
     let mut ops = OpsTask::new(title, status(task));
     ops.id = id;
     let metadata = metadata(task);
@@ -101,11 +101,10 @@ fn skip(task: &Task, where_: &str) -> String {
     if task.title.trim().is_empty() {
         return format!("{where_}: no title");
     }
-    format!(
-        "{where_}: title is {} bytes, the OPS limit is {}",
-        title(task).len(),
-        ops_lib::v0::limits::MAX_TITLE_BYTES
-    )
+    match super::problems(task).first() {
+        Some(problem) => format!("{where_}: {problem}"),
+        None => format!("{where_}: OPS would not take it"),
+    }
 }
 
 /// The body without the positional priority token: that is metadata.

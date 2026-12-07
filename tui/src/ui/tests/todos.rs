@@ -111,6 +111,41 @@ behave! {
             must_contain(&texts(&app), "[ ] (A) pay rent #home @sam");
         }
 
+        "a row OPS would refuse carries the reason under itself" {
+            let long = "a".repeat(1025);
+            let (_tmp, app) = app(&[("TODOs.md", &format!("# inbox\n\n- [ ] {long}\n"))]);
+            let task = app.tasks().remove(0);
+            let rows = crate::ui::helpers::rows::todo_rows(&task, false, 60);
+            // the todo, its wrapped body, and then the reason — under the row, not in a footer
+            expect!(rows.len()).to_be_at_least(2)?;
+            let last: String = rows
+                .last()
+                .expect("rows")
+                .spans
+                .iter()
+                .map(|span| span.content.as_ref())
+                .collect();
+            must_contain(&last, "! title is 1025 bytes, the OPS limit is 1024");
+        }
+
+        "the reason a row is refused is drawn on the screen under that row" {
+            let long = "a".repeat(1025);
+            let (_tmp, app) = app(&[("TODOs.md", &format!("# inbox\n\n- [ ] {long}\n"))]);
+            let lines = screen_at(&app, 100, 60);
+            let text = lines.join("\n");
+            must_contain(&text, "title is 1025 bytes, the OPS limit is 1024");
+        }
+
+        "a yank that OPS would refuse says so in the header instead of copying" {
+            let long = "a".repeat(1025);
+            let (_tmp, mut app) = app(&[("TODOs.md", &format!("# inbox\n\n- [ ] {long}\n"))]);
+            app.pane = crate::state::action::Pane::FileView;
+            press(&mut app, ratatui::crossterm::event::KeyCode::Char('y'));
+            // the header takes at most half the row, so a wide screen to read all of it
+            let header = &screen_at(&app, 140, 24)[0];
+            must_contain(header, "not copied: title is 1025 bytes, the OPS limit is 1024");
+        }
+
         "a long todo wraps and prose beside it does not" {
             let long = "a todo that is far too long to fit in the panel once the \
                         checkbox and the indent have taken their columns";
