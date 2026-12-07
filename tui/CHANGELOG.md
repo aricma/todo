@@ -52,8 +52,26 @@ that comes first.
 
 ## Changed
 
-The help page introduces the program in the words the landing page at lazytodo.aricma.app
-uses: one tui to browse, edit, and prioritize your todos, and what it reads from your folders.
+The popover that asks before a delete or a tidy is now the same width as the field popovers, and
+never taller than three rows: a long path is shortened from the front, a long todo is cut at the
+back, and both end in an ellipsis. A box half the screen wide for a two line question is more
+box than question.
+
+Editing a todo opens the same popover a new todo is typed into, instead of putting the cursor
+inside the todo's row. A long todo wraps inside it rather than pushing the panel around, and
+both fields answer `esc` and `enter` the same way.
+
+The new-file popover is the path that will be made: the folder is prefilled as text you can
+edit, `TODOs.md` and `Tasks.md` are offered under it, and nothing grey is drawn in it. A name
+that does not end in `.md` says so under the field and makes nothing, because this app makes
+todo files and nothing else.
+
+A field's caret is a bar rather than the block a terminal draws by default, which hides the
+letter it sits on. Every field asks for one, and the terminal gets its own shape back when the
+field closes.
+
+The help page introduces the program in the words the landing page at lazytodo.aricma.app uses,
+so the two cannot drift.
 
 A markdown todo's box is drawn `[ ]` while it is open and `[✔]` once it is done. The file
 still gets `[x]`: only the screen draws the tick.
@@ -135,6 +153,10 @@ The scrollbar is drawn on the panel's border now, not in the last column of its 
 selected row's band reaches the text edge.
 
 ## Fixed
+
+A space typed at the end of a field is drawn, and one typed on the last column of a row is drawn
+on the row under it with the caret after it. A field that ends at the edge now gets that row, so
+the caret no longer stays on the last letter and looks stuck.
 
 Line numbers in a collection could sit out of line: the column was as wide as the last
 file's numbers instead of the widest, so a deep file listed above a shallow one pushed its
