@@ -154,6 +154,11 @@ selected row's band reaches the text edge.
 
 ## Fixed
 
+The `.gitignore` files are read by the tool itself, and `git` is no longer run: a session
+obeys the rules at or below the folder it was opened on and none above it. That takes git off
+the list of things to install, and it means a folder the repository above it ignores opens
+like any other.
+
 A space typed at the end of a field is drawn, and one typed on the last column of a row is drawn
 on the row under it with the caret after it. A field that ends at the edge now gets that row, so
 the caret no longer stays on the last letter and looks stuck.
