@@ -29,6 +29,11 @@ file**: no files panel, so the index has the column to itself and the file is on
 right. A code file has no headings and no way to make one, so it has no index either —
 the sidebar is the files panel alone, whole and tall.
 
+**The index** lists the document's headings, and each one carries its own numbers: what is
+done against how many todos sit under it, then a letter and a count for each rank in that
+chapter, in the colour that rank means — `# inbox  1/4  A2 C1`. A rank with no todos under
+the heading is not listed, and a chapter with nothing under it is the heading alone.
+
 **A collection** (`#home`, `@sam`) has no headings of its own, so while one is open the
 index steps aside and the files panel has the column. Stepping back onto a file row
 brings the index back.
