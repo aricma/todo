@@ -375,6 +375,13 @@ the todo where it lives, and the file name and the folder are read off that one 
 A copy is confirmed in the header, in green, at the right-hand end:
 `copied - [ ] pay rent #home`. It never takes more than half the row.
 
+OPS caps a title at 1024 bytes, so a todo past that cannot be taken out. The row says so
+itself, under itself, for as long as the file is open: `! title is 1200 bytes, the OPS limit is
+1024`. It is a fact about the line, not a warning about something that happened, so the cursor
+has nothing to do with it, and `shift+f` leaves it alone: nothing here knows which words are
+the title and which the description. `y` on such a todo answers in the header instead of
+putting a document on the clipboard: `not copied: title is 1200 bytes, the OPS limit is 1024`.
+
 ### Pasting
 
 A paste in a field is text, at the cursor. A paste in a todo panel or the file view is
