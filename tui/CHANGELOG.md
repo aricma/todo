@@ -12,6 +12,11 @@ release.
 
 ## Added
 
+The index rows carry their chapter's numbers: `# inbox  1/4  A2 C1` is what is done against
+how many todos sit under that heading, then the ranks under it with a count each, in the colours
+a rank wears. A rank nobody used is not listed, and a chapter with nothing under it is the heading
+alone.
+
 A todo whose title is past the 1024 bytes OPS allows says so on a row under itself, for as long
 as the file is open, and `y` on it answers in the header instead of putting a document on the
 clipboard. The bound is the standard's own, read from `ops-lib`, so the row and the copy cannot
