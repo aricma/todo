@@ -5,8 +5,8 @@
 
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
+use super::ignore::{Files, GitIgnore, Rules};
 use super::{is_candidate, order, Entry};
 use crate::doc::{Doc, Source};
 use crate::error::Error;
@@ -97,15 +97,22 @@ pub fn scan_scope_with(
         scan.entries.push(entry);
         return Ok(scan);
     }
-    // git already knows the tree, and it knows what the team decided to leave out:
-    // asking it is what keeps `node_modules`, `dist` and a vendored copy from being
-    // read, counted and shown as todos (RFC-017). Without git the walk still runs,
-    // with the folders every project agrees on.
+    // the tree's own `.gitignore` files decide what is left out, which is what keeps
+    // `node_modules`, `dist` and a vendored copy from being read, counted and shown as
+    // todos (RFC-017). They are read here, as the walk meets them, and never from a folder
+    // above the one a session was opened on.
+    let mut rules = Rules::default();
+    rules.read(path, path);
     let mut deeper = Vec::new();
-    match included(path) {
-        Some(files) => walk_listed(path, files, scope, &mut scan, &mut deeper, found),
-        None => walk(path, scope, &mut scan, &mut deeper, &mut 0, found),
-    }
+    walk(
+        path,
+        scope,
+        &mut scan,
+        &mut deeper,
+        &mut 0,
+        &mut rules,
+        found,
+    );
     // what a file viewer shows: folders first, then files, without regard to case
     scan.entries
         .sort_by(|left, right| order::compare(&left.path, &right.path));
@@ -125,117 +132,13 @@ pub fn scan_scope_with(
     Ok(scan)
 }
 
-/// The files git does not ignore, as absolute paths, or `None` when this is not a
-/// git work tree, git is not installed, or git cannot read it.
-///
-/// `--cached --others --exclude-standard` is what "the tree" means: what is tracked,
-/// plus what is new and not ignored. Ignored paths never appear, so an ignored folder
-/// is never descended into.
-fn included(root: &Path) -> Option<Vec<PathBuf>> {
-    let inside = Command::new("git")
-        .arg("-C")
-        .arg(root)
-        .args(["rev-parse", "--is-inside-work-tree"])
-        .output()
-        .ok()?;
-    if !inside.status.success() || inside.stdout != b"true\n" {
-        return None;
-    }
-    let listed = Command::new("git")
-        .arg("-C")
-        .arg(root)
-        .args([
-            "ls-files",
-            "-z",
-            "--cached",
-            "--others",
-            "--exclude-standard",
-            "--",
-            ".",
-        ])
-        .output()
-        .ok()?;
-    if !listed.status.success() {
-        return None;
-    }
-    let files = String::from_utf8_lossy(&listed.stdout)
-        .split('\0')
-        .filter(|name| !name.is_empty())
-        .map(|name| root.join(name))
-        .collect();
-    Some(files)
-}
-
-/// The order a list of files is read in: by level, so a limit that stops the walk stops
-/// in the deep end.
-fn by_level(root: &Path, mut files: Vec<PathBuf>) -> Vec<PathBuf> {
-    // stable, so a level keeps the order it arrived in — for git, path order
-    files.sort_by_key(|path| path.strip_prefix(root).unwrap_or(path).components().count());
-    files
-}
-
-/// Walk the list git gave us, keeping the same limits the directory walk keeps.
-fn walk_listed(
-    root: &Path,
-    files: Vec<PathBuf>,
-    scope: Scope,
-    scan: &mut Scan,
-    deeper: &mut Vec<PathBuf>,
-    found: &mut dyn FnMut(&Entry),
-) {
-    let mut seen = 0;
-    for path in &by_level(root, files) {
-        if seen >= limits::MAX_READ {
-            scan.warnings.push(format!(
-                "[warn] {} files is the limit; the walk stopped there",
-                limits::MAX_READ
-            ));
-            return;
-        }
-        let relative = path.strip_prefix(root).unwrap_or(path);
-        if relative.components().count() > limits::MAX_DEPTH {
-            deeper.push(path.clone());
-            continue;
-        }
-        if scan.entries.len() >= limits::MAX_FILES {
-            scan.warnings.push(format!(
-                "[warn] {} files is the limit; {}",
-                limits::MAX_FILES,
-                relative.display()
-            ));
-            return;
-        }
-        // the markdown switch: a tree of every `.md` asks for more of them, and a
-        // code file is read either way
-        let name = relative
-            .file_name()
-            .map(|name| name.to_string_lossy().to_lowercase())
-            .unwrap_or_default();
-        if Source::of(path) == Source::Document && !scope.wants(&name) {
-            continue;
-        }
-        seen += 1;
-        // the folders a git repository always holds and never lists
-        if relative.components().any(|part| {
-            SKIPPED.contains(&part.as_os_str().to_string_lossy().to_lowercase().as_str())
-        }) {
-            continue;
-        }
-        if let Ok((entry, worth_showing)) = entry(path, false) {
-            if worth_showing {
-                found(&entry);
-                scan.entries.push(entry);
-            }
-        }
-    }
-}
-
 fn walk(
     root: &Path,
     scope: Scope,
     scan: &mut Scan,
     deeper: &mut Vec<PathBuf>,
     seen: &mut usize,
+    rules: &mut Rules,
     found: &mut dyn FnMut(&Entry),
 ) {
     // Breadth first: every file of a level is read before any folder of it is entered, so
@@ -246,12 +149,9 @@ fn walk(
     while !level.is_empty() {
         let mut below: Vec<(PathBuf, usize)> = Vec::new();
         for (directory, depth) in level {
-            let Ok(read) = fs::read_dir(&directory) else {
-                continue;
-            };
-            let mut items: Vec<fs::DirEntry> = read.flatten().collect();
-            items.sort_by_key(fs::DirEntry::file_name);
-            for item in items {
+            let files = Files::read(root, &directory, rules).git_ignore();
+            let kept = files.found().to_vec();
+            for item in &kept {
                 if scan.entries.len() >= limits::MAX_FILES {
                     scan.warnings.push(format!(
                         "[warn] {} files is the limit; {} was not searched",
@@ -260,13 +160,18 @@ fn walk(
                     ));
                     return;
                 }
-                let path = item.path();
-                let name = item.file_name().to_string_lossy().to_lowercase();
+                let path = item.path.clone();
+                let name = path
+                    .file_name()
+                    .map(|name| name.to_string_lossy().to_lowercase())
+                    .unwrap_or_default();
                 if name.starts_with('.') || SKIPPED.contains(&name.as_str()) {
                     continue;
                 }
-                if path.is_dir() {
+                if item.folder {
                     if depth < limits::MAX_DEPTH {
+                        // a folder speaks for what is inside it, and only now is it known
+                        rules.read(root, &path);
                         below.push((path, depth + 1));
                     } else {
                         deeper.push(path);
@@ -349,7 +254,7 @@ fn entry(path: &Path, strict: bool) -> Result<(Entry, bool), Error> {
 #[cfg(test)]
 mod tests {
     use std::fs;
-    use std::path::{Path, PathBuf};
+    use std::path::Path;
 
     use super::scan;
     use crate::limits;
@@ -436,23 +341,6 @@ mod tests {
             ],
             "level by level, not branch by branch"
         );
-    }
-
-    /// git hands over one flat list in path order, which walks a branch to its bottom
-    /// before its neighbour: read by level instead, so the limit's cut falls on the
-    /// deepest files — and a level keeps git's own order inside it.
-    #[test]
-    fn the_list_git_gave_us_is_read_by_level() {
-        let root = Path::new("/r");
-        let listed: Vec<PathBuf> = ["a/deep/TODOs.md", "b/TODOs.md", "c/x/y/TODOs.md"]
-            .iter()
-            .map(|path| root.join(path))
-            .collect();
-        let ordered: Vec<String> = super::by_level(root, listed)
-            .iter()
-            .map(|path| shown(root, path))
-            .collect();
-        assert_eq!(ordered, ["b/TODOs.md", "a/deep/TODOs.md", "c/x/y/TODOs.md"]);
     }
 
     /// The limit falls on the deep files, not on the shallow ones: the walk reads a
@@ -658,37 +546,27 @@ mod tests {
         assert!(scan(root).unwrap().entries.is_empty());
     }
 
+    /// The folder a session opens on is the root: the rules that decide are the ones at or
+    /// below it, and a `.gitignore` above it is never read.
     #[test]
-    fn what_git_ignores_is_not_read_at_all() {
+    fn a_folder_ignored_by_its_parent_is_its_own_root() {
         let tmp = tempfile::tempdir().unwrap();
-        let root = tmp.path();
-        if std::process::Command::new("git")
-            .arg("--version")
-            .output()
-            .is_err()
-        {
-            return;
-        }
-        write(root, ".gitignore", "build/\n");
-        write(root, "src/a.rs", "// TODO: kept\n");
-        write(root, "build/b.rs", "// TODO: ignored by git\n");
-        write(root, "dist/c.rs", "// TODO: not ignored, listed\n");
-        let init = std::process::Command::new("git")
-            .arg("-C")
-            .arg(root)
-            .args(["init", "-q"])
-            .output()
-            .unwrap();
-        assert!(init.status.success());
-        write(root, "dist/.keep", "");
-        let names: Vec<String> = scan(root)
+        let outer = tmp.path().join("outer");
+        let inner = outer.join("inner");
+        write(&outer, ".gitignore", "inner/\n");
+        write(&inner, ".gitignore", "skip/\n");
+        write(&inner, "TODOs.md", "- [ ] kept\n");
+        write(&inner, "TASKS.md", "- [ ] also kept\n");
+        write(&inner, "skip/b.md", "- [ ] ignored inside the session\n");
+
+        let names: Vec<String> = scan(&inner)
             .unwrap()
             .entries
             .into_iter()
             .map(|entry| {
                 entry
                     .path
-                    .strip_prefix(root)
+                    .strip_prefix(&inner)
                     .unwrap()
                     .to_string_lossy()
                     .into_owned()
@@ -696,9 +574,37 @@ mod tests {
             .collect();
         assert_eq!(
             names,
-            ["dist/c.rs".to_owned(), "src/a.rs".to_owned()],
+            ["TASKS.md".to_owned(), "TODOs.md".to_owned()],
             "{names:?}"
         );
+    }
+
+    /// A folder the rules leave out is not entered, so nothing inside it is read even when
+    /// its own `.gitignore` would bring something back: git calls that "cannot re-include a
+    /// file whose parent is excluded", and a walk that never enters the folder gets it for
+    /// free.
+    #[test]
+    fn an_ignored_folder_is_not_entered_at_all() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        write(root, ".gitignore", "build/\n");
+        write(root, "build/.gitignore", "!TODOs.md\n");
+        write(root, "build/TODOs.md", "- [ ] hidden with its folder\n");
+        write(root, "src/TODOs.md", "- [ ] kept\n");
+        assert_eq!(names(root), ["src/TODOs.md"]);
+    }
+
+    /// The rules a tree writes are the rules that are obeyed, with no `git` on the machine
+    /// and no repository to ask.
+    #[test]
+    fn what_the_ignore_file_names_is_not_read_at_all() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        write(root, ".gitignore", "build/\n");
+        write(root, "src/a.rs", "// TODO: kept\n");
+        write(root, "build/b.rs", "// TODO: left out by the rule\n");
+        write(root, "dist/c.rs", "// TODO: not ignored, listed\n");
+        assert_eq!(names(root), ["dist/c.rs", "src/a.rs"]);
     }
 
     #[test]

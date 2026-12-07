@@ -1,4 +1,5 @@
 pub mod entry;
+pub mod ignore;
 pub mod is_candidate;
 pub mod order;
 pub mod scan;
