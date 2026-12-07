@@ -12,6 +12,11 @@ release.
 
 ## Added
 
+A todo whose title is past the 1024 bytes OPS allows says so on a row under itself, for as long
+as the file is open, and `y` on it answers in the header instead of putting a document on the
+clipboard. The bound is the standard's own, read from `ops-lib`, so the row and the copy cannot
+disagree about it.
+
 The files panel has tabs now: `overview`, `todos`, `MD`, `code`, `#` and `@`, stepped with
 `[` and `]` — which name the tab they land on, `[ overview` or `] md` — and drawn on the
 panel's border as `* overview │ ✔ todos │ MD │ </> code │ # tags │ @ assignments` where the
