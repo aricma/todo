@@ -138,11 +138,16 @@ impl App {
                 return None;
             }
             KeyCode::Enter => {
-                if create.refusal.is_some() {
+                if create.selected.is_some() {
+                    // a chosen name is written into the field, and the field stays open
+                    create.choose();
+                } else if create.typed().is_empty() || create.refusal.is_some() {
+                    // the warning is drawn in the field's own footer; enter makes nothing
                     return None;
+                } else {
+                    self.mode = Mode::Normal;
+                    return self.create(&create);
                 }
-                self.mode = Mode::Normal;
-                return self.create(&create);
             }
             KeyCode::Up => create.mark(-1),
             KeyCode::Down => create.mark(1),
@@ -150,18 +155,23 @@ impl App {
             KeyCode::Right => create.prompt_mut().right(),
             KeyCode::Home => create.prompt_mut().home(),
             KeyCode::End => create.prompt_mut().end(),
-            KeyCode::Backspace => create.prompt_mut().backspace(),
-            KeyCode::Delete => create.prompt_mut().delete(),
+            KeyCode::Backspace => {
+                create.prompt_mut().backspace();
+                create.refresh();
+            }
+            KeyCode::Delete => {
+                create.prompt_mut().delete();
+                create.refresh();
+            }
             KeyCode::Char(character) => create.accept(character),
             _ => {}
         }
-        create.refresh();
         self.mode = Mode::Creating(create);
         None
     }
 
     fn create(&mut self, create: &Create) -> Option<Action> {
-        match self.create_file(&create.folder()) {
+        match self.create_file(&create.target()) {
             Ok(()) => None,
             Err(error) => {
                 self.notify(&Event::CreateFailed(error.to_string()));

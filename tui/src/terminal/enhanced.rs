@@ -1,6 +1,7 @@
 use std::io::Write;
 use std::sync::atomic::{AtomicBool, Ordering};
 
+use ratatui::crossterm::cursor::SetCursorStyle;
 use ratatui::crossterm::event::{
     DisableBracketedPaste, EnableBracketedPaste, KeyboardEnhancementFlags,
     PopKeyboardEnhancementFlags, PushKeyboardEnhancementFlags,
@@ -32,6 +33,7 @@ pub fn push() {
 
 pub fn pop() {
     let mut out = std::io::stdout();
+    let _ = ratatui::crossterm::execute!(out, SetCursorStyle::DefaultUserShape);
     let _ = out.write_all(RELEASE.as_bytes());
     if !PUSHED.swap(false, Ordering::SeqCst) {
         let _ = out.flush();

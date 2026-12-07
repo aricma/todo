@@ -1,6 +1,16 @@
 use unicode_width::UnicodeWidthStr;
 
+/// A field's text, wrapped, with the spaces kept: a space is a character the person typed,
+/// and trimming it would hide the caret stepping over it.
+pub fn untouched(text: &str, width: usize) -> Vec<String> {
+    wrap(text, width, false)
+}
+
 pub fn lines(text: &str, width: usize) -> Vec<String> {
+    wrap(text, width, true)
+}
+
+fn wrap(text: &str, width: usize, trim: bool) -> Vec<String> {
     if width == 0 {
         return vec![String::new()];
     }
@@ -24,11 +34,30 @@ pub fn lines(text: &str, width: usize) -> Vec<String> {
             }
             current = candidate;
         } else {
-            chunks.push(current.trim_end().to_owned());
+            chunks.push(
+                if trim {
+                    current.trim_end()
+                } else {
+                    current.as_str()
+                }
+                .to_owned(),
+            );
             word.clone_into(&mut current);
         }
     }
-    chunks.push(current.trim_end().to_owned());
+    let last = if trim {
+        current.trim_end()
+    } else {
+        current.as_str()
+    }
+    .to_owned();
+    let flush = !trim && UnicodeWidthStr::width(last.as_str()) >= width;
+    chunks.push(last);
+    // a field whose text ends exactly at the edge gets the row the caret steps onto, so a
+    // space typed when the row is full is drawn on the next one instead of under the caret
+    if flush {
+        chunks.push(String::new());
+    }
     chunks
 }
 

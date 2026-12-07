@@ -7,8 +7,10 @@ use crate::ui;
 use crate::ui::{MIN_HEIGHT, MIN_WIDTH};
 
 pub fn pump(terminal: &mut ratatui::DefaultTerminal, app: &mut App) -> Result<(), Error> {
+    use ratatui::crossterm::cursor::SetCursorStyle;
     use ratatui::crossterm::event::{self, Event, KeyEventKind};
 
+    let mut bar = false;
     while !app.quit {
         let size = terminal.size()?;
         if size.width < MIN_WIDTH || size.height < MIN_HEIGHT {
@@ -19,6 +21,17 @@ pub fn pump(terminal: &mut ratatui::DefaultTerminal, app: &mut App) -> Result<()
         }
         app.take_reports();
         terminal.draw(|frame| ui::draw(frame, app))?;
+        // a bar, not the block a terminal defaults to: a block hides the letter the caret
+        // sits on, and a search is read one letter at a time
+        if app.in_a_field() != bar {
+            bar = app.in_a_field();
+            let shape = if bar {
+                SetCursorStyle::SteadyBar
+            } else {
+                SetCursorStyle::DefaultUserShape
+            };
+            let _ = ratatui::crossterm::execute!(std::io::stdout(), shape);
+        }
         if let Some(error) = app.failed.take() {
             return Err(error);
         }

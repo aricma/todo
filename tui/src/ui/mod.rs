@@ -3,7 +3,7 @@ mod draw;
 mod helpers;
 mod panels;
 
-pub use components::cursor::cursor_in;
+pub(crate) use components::field;
 pub use draw::draw;
 pub use helpers::consts::{MIN_HEIGHT, MIN_WIDTH};
 #[cfg(test)]

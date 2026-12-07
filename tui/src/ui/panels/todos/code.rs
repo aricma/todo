@@ -7,7 +7,7 @@ use ratatui::text::Line;
 use crate::state::App;
 use crate::ui::helpers::fold;
 use crate::ui::helpers::lines::{number, prose};
-use crate::ui::helpers::rows::{body_width, cursor_at, offset_for};
+use crate::ui::helpers::rows::offset_for;
 
 use super::{heights, task_rows, Rendered};
 
@@ -28,7 +28,7 @@ pub(super) fn rows(
     let offset = offset_for(&heights, selected, height);
 
     let mut rows = Vec::new();
-    let mut cursor = None;
+    let cursor = None;
     for index in offset.0..lines.len() {
         if rows.len() >= height {
             break;
@@ -37,14 +37,8 @@ pub(super) fn rows(
         let mut numbered = true;
         match tasks.get(&index) {
             Some(task) => {
-                let editing = app.editing().filter(|_| Some(index) == selected);
-                if let Some(prompt) = editing {
-                    let before: String = prompt.text().chars().take(prompt.cursor()).collect();
-                    let lead = width.saturating_sub(body_width(task, width));
-                    cursor = Some(cursor_at(inner, rows.len(), &before, width, lead + gutter));
-                }
                 let here = selected == Some(index);
-                let made = task_rows(app, task, here, editing, width);
+                let made = task_rows(app, task, here, width);
                 let skip = if index == offset.0 { offset.1 } else { 0 };
                 let room = (height - rows.len()).saturating_sub(usize::from(app.roomy));
                 rows.extend(made.into_iter().skip(skip).take(room));

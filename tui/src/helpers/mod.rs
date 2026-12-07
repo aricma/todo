@@ -12,4 +12,4 @@ pub use shift::shift;
 pub use shorten::shorten;
 pub use shown_path::shown_path;
 pub use split_path::split_path;
-pub use truncate::truncate;
+pub use truncate::{cut, truncate};

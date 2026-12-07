@@ -92,25 +92,23 @@ behave! {
             assert_eq!(cell("(A)"), PRIO_A);
         }
 
-        "editing happens on the todo row not in the status line" {
+        "editing opens a field on the todo's own text, and the row keeps the line" {
             let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] (A) pay rent #home @sam\n")]);
             app.pane = crate::state::action::Pane::FileView;
-            app.press(ratatui::crossterm::event::KeyCode::Char('e'));
-            for character in "now".chars() {
-                app.press(ratatui::crossterm::event::KeyCode::Char(character));
+            press(&mut app, ratatui::crossterm::event::KeyCode::Char('e'));
+
+            let text = texts(&app);
+            must_contain(&text, crate::text::EDIT_TODO);
+            must_contain(&text, "(A) pay rent #home @sam");
+            must_contain(&text, "esc cancel · enter save");
+
+            for character in " now".chars() {
+                press(&mut app, ratatui::crossterm::event::KeyCode::Char(character));
             }
-            let lines = screen(&app);
-            let row = row(&app, "[ ] (A) pay rent #home @samnow").expect("the row must_contain what is typed");
-            assert!(
-                lines[row].contains("[ ] (A)"),
-                "the checkbox stays: {}",
-                lines[row]
-            );
-            assert!(
-                !lines.join("\n").contains("edit:"),
-                "nothing is typed into the status line:\n{}",
-                lines.join("\n")
-            );
+            must_contain(&texts(&app), "(A) pay rent #home @sam now");
+
+            // the document under the field is still the file's line
+            must_contain(&texts(&app), "[ ] (A) pay rent #home @sam");
         }
 
         "a long todo wraps and prose beside it does not" {

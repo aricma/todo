@@ -10,7 +10,6 @@ use aricma_todo_lib::store::{self, Loaded};
 
 use super::action::{Action, Pane};
 use super::catalogue::{Event, Place, Target};
-use super::create::FILE_NAME;
 use super::load::{self, Loader};
 use super::message::{Message, Messages, Panel, PanelKey};
 use super::prompt::Mode;
@@ -442,13 +441,6 @@ impl App {
         }
     }
 
-    pub fn editing(&self) -> Option<&crate::state::prompt::Prompt> {
-        match &self.mode {
-            crate::state::prompt::Mode::Editing(prompt) => Some(prompt),
-            _ => None,
-        }
-    }
-
     pub fn focus_target(&self, forward: bool) -> Option<Pane> {
         if self.pane == Pane::FileView {
             return None;
@@ -530,12 +522,12 @@ impl App {
         }
     }
 
-    pub fn create_file(&mut self, folder: &Path) -> Result<(), Error> {
-        let file = folder.join(FILE_NAME);
-        if let Err(error) = disk::create(&file, &text::new_file(&Self::title_for(folder))) {
+    pub fn create_file(&mut self, file: &Path) -> Result<(), Error> {
+        let title = Self::title_for_the_file(file);
+        if let Err(error) = disk::create(file, &text::new_file(&title)) {
             return Err(match error {
                 Error::Io(io) if io.kind() == std::io::ErrorKind::AlreadyExists => {
-                    Error::Ops(text::already_there(&self.display(&file)))
+                    Error::Ops(text::already_there(&self.display(file)))
                 }
                 other => other,
             });
@@ -543,7 +535,19 @@ impl App {
         let scan = discover::scan_scope(&self.root, self.scope())?;
         self.files = scan.entries;
         self.warnings = scan.warnings;
-        self.keep_the_file_listed(&file)
+        self.keep_the_file_listed(file)
+    }
+
+    // a todo file is titled with the folder it is made in, and any other name is its own
+    fn title_for_the_file(file: &Path) -> String {
+        let named_for_todos = file
+            .file_name()
+            .is_some_and(|name| super::create::TODO_NAMES.iter().any(|one| name == *one));
+        if named_for_todos {
+            return file.parent().map_or_else(String::new, Self::title_for);
+        }
+        file.file_stem()
+            .map_or_else(String::new, |stem| stem.to_string_lossy().into_owned())
     }
 
     pub(crate) fn title_for(folder: &Path) -> String {
@@ -813,8 +817,21 @@ impl App {
         self.mode != Mode::Normal
     }
 
+    // a field is the only thing that draws a caret, and a block cursor hides the letter it
+    // sits on, so the terminal draws a bar while one has the keyboard
+    pub const fn in_a_field(&self) -> bool {
+        matches!(
+            self.mode,
+            Mode::Adding(_)
+                | Mode::AddingHeading(_)
+                | Mode::Editing(_)
+                | Mode::Creating(_)
+                | Mode::Searching
+        )
+    }
+
     pub const fn floating(&self) -> bool {
-        !matches!(&self.mode, Mode::Normal | Mode::Editing(_))
+        !matches!(&self.mode, Mode::Normal)
     }
 
     pub fn todo_panel(&self) -> Panel {

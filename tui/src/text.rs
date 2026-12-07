@@ -3,7 +3,7 @@ pub const APP: &str = "✅ lazytodo";
 pub const VERSION: &str = concat!("v", env!("CARGO_PKG_VERSION"));
 
 pub const ABOUT: &str = concat!(
-    "One tui to browse, edit, and prioritize your todos. It reads TODOs.md, TASKS.md,\n",
+    "One tui to browse, edit, and prioritize your todos. It reads TODOs.md, Tasks.md,\n",
     "*.md and the TODO: comments already in your folders, and lets you work them from a\n",
     "terminal in the shape of lazygit. Your files are the source of truth: no database,\n",
     "no account, no state.",
@@ -41,6 +41,7 @@ pub fn matches(count: usize) -> String {
     }
 }
 pub const NEW_TODO: &str = "new todo";
+pub const EDIT_TODO: &str = "edit todo";
 pub const NEW_HEADING: &str = "new heading";
 pub const CONFLICT: &str = "changed on disk";
 pub const KEEP_MINE: &str = "Y keep mine";
@@ -59,6 +60,7 @@ pub const TIDY_LOSE: &str = "The whole file is rewritten in place, though, and t
 pub const TIDY_ASK: &str = "Confirm to proceed.";
 
 pub const CANCEL_ADD: &str = " esc cancel · enter add ";
+pub const CANCEL_EDIT: &str = " esc cancel · enter save ";
 pub const CANCEL_CREATE: &str = " esc cancel · enter create ";
 pub const CANCEL_DELETE_TODO: &str = " esc cancel · Y delete ";
 pub const CANCEL_DELETE_FILE: &str = " esc cancel · Y delete ";
@@ -137,6 +139,8 @@ pub fn nothing_to_swap(way: &str) -> String {
 }
 
 // A new file never overwrites one.
+pub const NOT_A_TODO_FILE: &str = "a todo file ends in .md";
+
 pub fn already_there(name: &str) -> String {
     format!("{name} is already there — nothing is overwritten")
 }

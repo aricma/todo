@@ -1,6 +1,6 @@
 wait: TODOs.md
 key: n
 wait: new todos file
-text: extra/work
+text: extra/work/TODOs.md
 key: enter
-wait: work/
+wait: extra/work/TODOs.md

@@ -13,6 +13,36 @@ use crate::testing::{app, must_contain, press, press_with, save_text, screen, si
 // file a whole scan would have opened (RFC-015, RFC-032).
 behave! {
     "the session" {
+        "every field asks for the caret, and no panel does" {
+            let (_tmp, mut app) = app(&[("TODOs.md", "# inbox\n\n- [ ] a\n")]);
+            assert!(!app.in_a_field(), "a panel has nothing to type into");
+
+            app.pane = Pane::FileView;
+            press(&mut app, KeyCode::Char('n'));
+            assert!(app.in_a_field(), "the new-todo field");
+            press(&mut app, KeyCode::Esc);
+
+            press(&mut app, KeyCode::Char('e'));
+            assert!(app.in_a_field(), "the edit field");
+            press(&mut app, KeyCode::Esc);
+
+            press(&mut app, KeyCode::Char('f'));
+            assert!(app.in_a_field(), "the search field");
+            press(&mut app, KeyCode::Esc);
+
+            app.pane = Pane::Outline;
+            press(&mut app, KeyCode::Char('n'));
+            assert!(app.in_a_field(), "the new-heading field");
+            press(&mut app, KeyCode::Esc);
+
+            app.pane = Pane::Files;
+            press(&mut app, KeyCode::Char('n'));
+            assert!(app.in_a_field(), "the new-file field");
+            press(&mut app, KeyCode::Esc);
+
+            assert!(!app.in_a_field(), "and the caret is gone with the field");
+        }
+
         "`j` and `k` walk the rows and stop at the ends of the pane" {
             let (_tmp, mut app) = app(&[(
                 "TODOs.md",
@@ -471,7 +501,7 @@ behave! {
                 Mode::Creating(crate::state::create::Create::new(&app.root, "")),
                 "the field starts empty at the root"
             );
-            for character in "deep/er".chars() {
+            for character in "deep/er/TODOs.md".chars() {
                 press(&mut app, KeyCode::Char(character));
             }
             let Mode::Creating(create) = &app.mode else {
@@ -492,7 +522,7 @@ behave! {
             let (tmp, mut app) = app(&[("TODOs.md", "- [ ] root\n")]);
             app.pane = Pane::Files;
             press(&mut app, KeyCode::Char('n'));
-            for character in ".".chars() {
+            for character in "TODOs.md".chars() {
                 press(&mut app, KeyCode::Char(character));
             }
             let Mode::Creating(create) = &app.mode else {
@@ -516,7 +546,7 @@ behave! {
             let (tmp, mut app) = app(&[("b/TODOs.md", "- [ ] b\n")]);
             app.pane = Pane::Files;
             press(&mut app, KeyCode::Char('n'));
-            for character in "a".chars() {
+            for character in "a/TODOs.md".chars() {
                 press(&mut app, KeyCode::Char(character));
             }
             press(&mut app, KeyCode::Enter);

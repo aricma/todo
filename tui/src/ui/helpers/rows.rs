@@ -1,9 +1,7 @@
 use aricma_todo_lib::model::{Segment, Task};
-use ratatui::layout::Rect;
 use ratatui::text::{Line, Span};
 use unicode_width::UnicodeWidthStr;
 
-use crate::helpers::as_u16;
 use crate::ui::helpers::consts::{self, SCROLL_MARGIN_DEN, SCROLL_MARGIN_NUM};
 use crate::ui::helpers::spans;
 use crate::ui::helpers::wrap;
@@ -49,14 +47,8 @@ pub fn banded(line: Line<'static>, width: usize) -> Line<'static> {
     ratatui::text::Line::from(spans)
 }
 
-pub fn todo_rows(
-    task: &Task,
-    prompt: Option<&crate::state::prompt::Prompt>,
-    selected: bool,
-    width: usize,
-) -> Vec<Line<'static>> {
-    let body = prompt.map_or(task.body.as_str(), |prompt| prompt.text());
-    line_rows(&task.lead(), body, selected, task.done, width)
+pub fn todo_rows(task: &Task, selected: bool, width: usize) -> Vec<Line<'static>> {
+    line_rows(&task.lead(), &task.body, selected, task.done, width)
 }
 
 pub fn banded_text_after(prefix: Line<'static>, text: &str, width: usize) -> Line<'static> {
@@ -105,10 +97,6 @@ pub fn line_rows(
         .collect()
 }
 
-pub fn body_width(task: &Task, width: usize) -> usize {
-    line_width(&task.lead(), width)
-}
-
 pub fn line_width(lead: &str, width: usize) -> usize {
     width.saturating_sub(UnicodeWidthStr::width(lead))
 }
@@ -151,26 +139,6 @@ pub fn pad_with_band(line: Line<'static>, width: usize) -> Line<'static> {
         ));
     }
     line
-}
-
-pub fn cursor_at(
-    inner: Rect,
-    first_row: usize,
-    before_the_cursor: &str,
-    width: usize,
-    lead_width: usize,
-) -> (u16, u16) {
-    let chunks = wrap::lines(before_the_cursor, width.saturating_sub(lead_width));
-    let rows_down = chunks.len().saturating_sub(1);
-    let column = UnicodeWidthStr::width(chunks.last().map_or("", String::as_str));
-    let x = inner.x.saturating_add(as_u16(lead_width + column));
-    let y = inner
-        .y
-        .saturating_add(u16::try_from(first_row + rows_down).unwrap_or(u16::MAX));
-    (
-        x.min(inner.right().saturating_sub(1)),
-        y.min(inner.bottom().saturating_sub(1)),
-    )
 }
 
 #[cfg(test)]

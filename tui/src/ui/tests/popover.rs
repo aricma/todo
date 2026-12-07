@@ -74,48 +74,196 @@ behave! {
             must_not_contain(&text, "milk 0 ");
         }
 
-        "the new file field shows the whole path and only the middle is typed" {
+        "the new file field draws what will be made, and nothing else" {
             let (_tmp, mut app) = app(&[("web/TODOs.md", "- [ ] a\n")]);
             app.pane = crate::state::action::Pane::Files;
             press(&mut app, ratatui::crossterm::event::KeyCode::Char('n'));
-            for character in "src".chars() {
+            let text = texts(&app);
+            // the folder is prefilled as text, and the file name is not drawn for the person
+            must_contain(&text, "web/");
+
+            for character in "notes.md".chars() {
                 press(
                     &mut app,
                     ratatui::crossterm::event::KeyCode::Char(character),
                 );
             }
             let text = texts(&app);
-            must_contain(&text, "./web/src/TODOs.md");
+            must_contain(&text, "web/notes.md");
 
-            let lines = screen(&app);
-            let at = lines
-                .iter()
-                .position(|line| line.contains("./web/src/TODOs.md"))
-                .unwrap();
-            let column = |needle: &str| {
-                u16::try_from(lines[at][..lines[at].find(needle).unwrap()].chars().count()).unwrap()
-            };
-            let buffer = terminal(&app, WIDTH, HEIGHT).backend().buffer().clone();
-            let row = u16::try_from(at).unwrap();
-            assert!(buffer[(column("./"), row)].modifier.contains(Modifier::DIM));
-            assert!(!buffer[(column("web"), row)]
-                .modifier
-                .contains(Modifier::DIM));
-            assert!(buffer[(column("TODOs.md"), row)]
-                .modifier
-                .contains(Modifier::DIM));
-
+            // what was typed is what the field holds, so home goes to the front of it
             press(&mut app, ratatui::crossterm::event::KeyCode::Home);
-            press(&mut app, ratatui::crossterm::event::KeyCode::Char('x'));
-            let text = texts(&app);
-            must_contain(&text, "./xweb/src/TODOs.md");
+            press(
+                &mut app,
+                ratatui::crossterm::event::KeyCode::Char('x'),
+            );
+            must_contain(&texts(&app), "xweb/notes.md");
+        }
 
-            press(&mut app, ratatui::crossterm::event::KeyCode::End);
-            for _ in 0..8 {
-                press(&mut app, ratatui::crossterm::event::KeyCode::Backspace);
+        "the new file field offers the two names and then the folders" {
+            let tmp = tempfile::tempdir().unwrap();
+            for folder in ["src", "tmp"] {
+                std::fs::create_dir_all(tmp.path().join(folder)).unwrap();
+            }
+            std::fs::write(tmp.path().join("TODOs.md"), "- [ ] a\n").unwrap();
+            let mut app = crate::state::App::loaded(tmp.path()).unwrap();
+            app.pane = crate::state::action::Pane::Files;
+            press(&mut app, ratatui::crossterm::event::KeyCode::Char('n'));
+            let text = texts(&app);
+            must_contain(&text, "TODOs.md");
+            must_contain(&text, "Tasks.md");
+            must_contain(&text, "src/");
+            must_contain(&text, "tmp/");
+
+            // a suggestion is chosen into the field, and the caret ends on it
+            press(&mut app, ratatui::crossterm::event::KeyCode::Down);
+            press(&mut app, ratatui::crossterm::event::KeyCode::Enter);
+            let crate::state::prompt::Mode::Creating(create) = &app.mode else {
+                panic!("the field is still open");
+            };
+            assert_eq!(create.typed(), "TODOs.md", "the chosen name is the text");
+        }
+
+        "a name that is not markdown is refused in the field's own footer" {
+            let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] a\n")]);
+            app.pane = crate::state::action::Pane::Files;
+            press(&mut app, ratatui::crossterm::event::KeyCode::Char('n'));
+            for character in "notes".chars() {
+                press(
+                    &mut app,
+                    ratatui::crossterm::event::KeyCode::Char(character),
+                );
             }
             let text = texts(&app);
-            must_contain(&text, "./TODOs.md");
+            must_contain(&text, crate::text::NOT_A_TODO_FILE);
+            // enter has nothing to make, and the field stays open
+            press(&mut app, ratatui::crossterm::event::KeyCode::Enter);
+            assert!(matches!(app.mode, crate::state::prompt::Mode::Creating(_)));
+        }
+
+        "the create popover as it is drawn at 80x24" {
+            let tmp = tempfile::tempdir().unwrap();
+            for folder in ["src", "tmp"] {
+                std::fs::create_dir_all(tmp.path().join(folder)).unwrap();
+            }
+            std::fs::write(tmp.path().join("TODOs.md"), "# inbox\n\n- [ ] a\n").unwrap();
+            let mut app = crate::state::App::loaded(tmp.path()).unwrap();
+            app.pane = crate::state::action::Pane::Files;
+            press(&mut app, ratatui::crossterm::event::KeyCode::Char("n".chars().next().unwrap()));
+            press(&mut app, ratatui::crossterm::event::KeyCode::Down);
+            insta::assert_snapshot!(crate::ui::tests::support::masked(
+                &app,
+                &screen(&app).join("\n")
+            ));
+        }
+
+        "the create popover as it is drawn at 120x40" {
+            let tmp = tempfile::tempdir().unwrap();
+            for folder in ["src", "tmp"] {
+                std::fs::create_dir_all(tmp.path().join(folder)).unwrap();
+            }
+            std::fs::write(tmp.path().join("TODOs.md"), "# inbox\n\n- [ ] a\n").unwrap();
+            let mut app = crate::state::App::loaded(tmp.path()).unwrap();
+            app.pane = crate::state::action::Pane::Files;
+            press(&mut app, ratatui::crossterm::event::KeyCode::Char("n".chars().next().unwrap()));
+            for character in "sr".chars() {
+                press(&mut app, ratatui::crossterm::event::KeyCode::Char(character));
+            }
+            insta::assert_snapshot!(crate::ui::tests::support::masked(
+                &app,
+                &screen_at(&app, 120, 40).join("\n")
+            ));
+        }
+
+        "the search popover as it is drawn at 80x24" {
+            let (_tmp, mut app) = app(&[("TODOs.md", "# inbox\n\n- [ ] pay rent #home\n")]);
+            press(&mut app, ratatui::crossterm::event::KeyCode::Char("f".chars().next().unwrap()));
+            for character in "pay".chars() {
+                press(&mut app, ratatui::crossterm::event::KeyCode::Char(character));
+            }
+            insta::assert_snapshot!(crate::ui::tests::support::masked(
+                &app,
+                &screen(&app).join("\n")
+            ));
+        }
+
+        "the edit field as it is drawn at 120x40" {
+            let (_tmp, mut app) = app(&[("TODOs.md", "# inbox\n\n- [ ] (A) pay rent #home @sam\n")]);
+            app.pane = crate::state::action::Pane::FileView;
+            press(&mut app, ratatui::crossterm::event::KeyCode::Char("e".chars().next().unwrap()));
+            insta::assert_snapshot!(crate::ui::tests::support::masked(
+                &app,
+                &screen_at(&app, 120, 40).join("\n")
+            ));
+        }
+
+        "a long todo wraps inside the edit field, not in the panel" {
+            let long = "- [ ] a todo that is far too long to fit on one row of the field, because \
+                       the field is never wider than a sentence\n";
+            let (_tmp, mut app) = app(&[("TODOs.md", &format!("# inbox\n\n{long}"))]);
+            app.pane = crate::state::action::Pane::FileView;
+            press(&mut app, ratatui::crossterm::event::KeyCode::Char("e".chars().next().unwrap()));
+            // the document row is still one line of the file, and the field is the one that wraps
+            insta::assert_snapshot!(crate::ui::tests::support::masked(
+                &app,
+                &screen(&app).join("\n")
+            ));
+        }
+
+        "a long todo is cut off after three rows of the question" {
+            let long = "- [ ] one two three four five six seven eight nine ten eleven twelve \
+                       thirteen fourteen fifteen sixteen seventeen eighteen\n";
+            let (_tmp, mut app) = app(&[("TODOs.md", &format!("# inbox\n\n{long}"))]);
+            app.pane = crate::state::action::Pane::FileView;
+            press(&mut app, ratatui::crossterm::event::KeyCode::Char("d".chars().next().unwrap()));
+            insta::assert_snapshot!(crate::ui::tests::support::masked(
+                &app,
+                &screen(&app).join("\n")
+            ));
+        }
+
+        "a long path keeps its end in the delete file question" {
+            let deep = "- [ ] a\n";
+            let (_tmp, mut app) = app(&[(
+                "src/inner/deeper/a-folder-with-a-long-name/TODOs.md",
+                deep,
+            )]);
+            app.pane = crate::state::action::Pane::Files;
+            press(&mut app, ratatui::crossterm::event::KeyCode::Char("d".chars().next().unwrap()));
+            insta::assert_snapshot!(crate::ui::tests::support::masked(
+                &app,
+                &screen(&app).join("\n")
+            ));
+        }
+
+        "the delete todo question is as wide as the fields, on a wide screen" {
+            let (_tmp, mut app) = app(&[("TODOs.md", "# inbox\n\n- [ ] pay rent #home\n")]);
+            app.pane = crate::state::action::Pane::FileView;
+            press(&mut app, ratatui::crossterm::event::KeyCode::Char("d".chars().next().unwrap()));
+            insta::assert_snapshot!(crate::ui::tests::support::masked(
+                &app,
+                &screen_at(&app, 200, 50).join("\n")
+            ));
+        }
+
+        "the delete file question is as wide as the fields, on a wide screen" {
+            let (_tmp, mut app) = app(&[("TODOs.md", "# inbox\n\n- [ ] pay rent\n")]);
+            app.pane = crate::state::action::Pane::Files;
+            press(&mut app, ratatui::crossterm::event::KeyCode::Char("d".chars().next().unwrap()));
+            insta::assert_snapshot!(crate::ui::tests::support::masked(
+                &app,
+                &screen_at(&app, 200, 50).join("\n")
+            ));
+        }
+
+        "the edit field as it is drawn at 80x24" {
+            let (_tmp, mut app) = app(&[("TODOs.md", "# inbox\n\n- [ ] pay rent #home\n")]);
+            app.pane = crate::state::action::Pane::FileView;
+            press(&mut app, ratatui::crossterm::event::KeyCode::Char("e".chars().next().unwrap()));
+            insta::assert_snapshot!(crate::ui::tests::support::masked(
+                &app,
+                &screen(&app).join("\n")
+            ));
         }
 
         "the conflict question is a modal with two ways out" {

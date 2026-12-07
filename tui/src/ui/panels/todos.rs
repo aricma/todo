@@ -95,18 +95,12 @@ fn reading() -> Vec<Line<'static>> {
     ))]
 }
 
-pub(super) fn task_rows(
-    app: &App,
-    task: &Task,
-    here: bool,
-    editing: Option<&crate::state::prompt::Prompt>,
-    width: usize,
-) -> Vec<Line<'static>> {
+pub(super) fn task_rows(app: &App, task: &Task, here: bool, width: usize) -> Vec<Line<'static>> {
     let waiting = app.add.is_some_and(|(line, _)| line == task.line);
     if waiting {
         rows::waiting_rows(task, here, width)
     } else {
-        rows::todo_rows(task, editing, here, width)
+        rows::todo_rows(task, here, width)
     }
 }
 

@@ -4,7 +4,7 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::{Clear, Paragraph, Wrap};
 use ratatui::Frame;
 
-use crate::ui::cursor_in;
+use crate::ui::field;
 use crate::ui::helpers::consts::{message_prefix, message_style};
 use crate::ui::helpers::consts::{
     ADD_MAX_WIDTH, FRAME_PADDING, KEYS_COLUMN_GAP, KEYS_MAX_WIDTH, KEYS_PAD_COLS, KEYS_PAD_ROWS,
@@ -15,10 +15,9 @@ use crate::ui::helpers::consts::{
 
 const RULE: &str = "─";
 const RULE_ROWS: u16 = 1;
-use crate::helpers::as_u16;
+use crate::helpers::{as_u16, cut, shorten};
 use crate::state::action::Pane;
 use crate::state::confirm::Confirm;
-use crate::state::create::FILE_NAME;
 use crate::state::message;
 use crate::state::prompt::{Mode, Prompt};
 use crate::state::App;
@@ -68,14 +67,14 @@ pub fn draw(frame: &mut Frame, app: &App) {
     let inner = block.inner(area);
     frame.render_widget(Paragraph::new(rows(app, inner)).block(block), area);
 
-    let before: String = app
-        .search
-        .query
-        .text()
-        .chars()
-        .take(app.search.query.cursor())
-        .collect();
-    cursor_in(frame, inner, &before, FRAME_PADDING);
+    let (x, y) = field::caret(
+        inner,
+        0,
+        &app.search.query,
+        inner.width as usize,
+        QUERY_LEAD,
+    );
+    frame.set_cursor_position((x, y));
 }
 
 fn backdrop(frame: &mut Frame, app: &App) {
@@ -93,9 +92,7 @@ fn draw_conflict(frame: &mut Frame, app: &App) {
         return;
     }
     let screen = frame.area();
-    let width = (screen.width / POPOVER_HALF_DENOMINATOR)
-        .clamp(POPOVER_MIN_WIDTH, ADD_MAX_WIDTH)
-        .min(screen.width);
+    let width = asking_width(screen);
     let path = app.shown_file();
     let rows = wrap::lines(&format!("{path} changed on disk"), inner_width(width));
     let height = POPOVER_BORDER_ROWS + as_u16(rows.len().max(1)) + RULE_ROWS;
@@ -120,13 +117,26 @@ fn inner_width(width: u16) -> usize {
     usize::from(width.saturating_sub(2 * FRAME_PADDING + 2))
 }
 
+// how many rows a question may take before the rest is an ellipsis
+const ROWS: usize = 3;
+
+// one width for a popover that asks something: half the screen, never wider than a sentence
+fn asking_width(screen: Rect) -> u16 {
+    (screen.width / POPOVER_HALF_DENOMINATOR)
+        .clamp(POPOVER_MIN_WIDTH, ADD_MAX_WIDTH)
+        .min(screen.width)
+}
+
 fn draw_confirm(frame: &mut Frame, app: &App) {
     let Mode::Confirming(confirm) = &app.mode else {
         return;
     };
+    let screen = frame.area();
+    let width = asking_width(screen);
+    let room = usize::from(width.saturating_sub(2 * FRAME_PADDING + 2)).max(NARROWEST_WRAP_COLUMNS);
     let what: Vec<String> = match confirm {
         Confirm::Todo => vec![app.current_task().map(|task| task.body).unwrap_or_default()],
-        Confirm::File => vec![app.shown_file()],
+        Confirm::File => vec![shorten(&app.shown_file(), room)],
         Confirm::Tidy => vec![
             text::TIDY_WHAT.to_owned(),
             text::TIDY_LOSE.to_owned(),
@@ -146,22 +156,22 @@ fn draw_confirm(frame: &mut Frame, app: &App) {
         Confirm::File => text::CANCEL_DELETE_FILE,
         Confirm::Tidy => text::CANCEL_TIDY_FILE,
     };
-    let screen = frame.area();
-    let width = (screen.width / POPOVER_HALF_DENOMINATOR)
-        .max(POPOVER_MIN_WIDTH)
-        .min(screen.width);
-    let room = usize::from(width.saturating_sub(2 * FRAME_PADDING + 2)).max(NARROWEST_WRAP_COLUMNS);
     let mut rows: Vec<Line<'static>> = Vec::new();
     for paragraph in &what {
         if paragraph.is_empty() {
             rows.push(Line::default());
             continue;
         }
-        rows.extend(
-            wrap::lines(paragraph, room)
-                .into_iter()
-                .map(|chunk| spans::line(&chunk)),
-        );
+        // a question is read at a glance: three rows, and the rest is an ellipsis. What is
+        // truncated is where the answer lives, so a path keeps its end and a todo its start
+        let mut written = wrap::lines(paragraph, room);
+        if written.len() > ROWS {
+            written.truncate(ROWS);
+            if let Some(last) = written.last_mut() {
+                *last = cut(last, room);
+            }
+        }
+        rows.extend(written.into_iter().map(|chunk| spans::line(&chunk)));
     }
     let height = as_u16(rows.len()).saturating_add(POPOVER_BORDER_ROWS);
     let area = Rect {
@@ -312,9 +322,7 @@ pub fn draw_create(frame: &mut Frame, app: &App) {
         return;
     };
     let screen = frame.area();
-    let width = (screen.width / POPOVER_HALF_DENOMINATOR)
-        .max(POPOVER_MIN_WIDTH)
-        .min(screen.width);
+    let width = asking_width(screen);
     let extra = as_u16(create.suggestions.len()) + u16::from(create.refusal.is_some());
     let height = POPOVER_BORDER_ROWS + TEXT_ROW_HEIGHT + extra;
     let area = Rect {
@@ -327,32 +335,14 @@ pub fn draw_create(frame: &mut Frame, app: &App) {
     let block = floating(text::NEW_FILE).title_bottom(bottom_right(text::CANCEL_CREATE));
     let inner = block.inner(area);
 
-    let typed = create.prompt.text();
-    let suffix = if typed.is_empty() || typed.ends_with('/') {
-        FILE_NAME
-    } else {
-        ""
-    };
-    let mut first = vec![
-        Span::styled("./", Style::default().add_modifier(Modifier::DIM)),
-        Span::raw(typed.to_owned()),
-    ];
-    if suffix.is_empty() {
-        first.push(Span::raw("/"));
-        first.push(Span::styled(
-            FILE_NAME,
-            Style::default().add_modifier(Modifier::DIM),
-        ));
-    } else {
-        first.push(Span::styled(
-            suffix,
-            Style::default().add_modifier(Modifier::DIM),
-        ));
-    }
-    let mut rows = vec![Line::from(first)];
+    // the field is the text that will be made, and nothing else is drawn in it
+    let mut rows: Vec<Line<'static>> = field::rows(create.prompt.text(), inner.width as usize)
+        .into_iter()
+        .map(|chunk| Line::from(Span::raw(chunk)))
+        .collect();
     for (index, suggestion) in create.suggestions.iter().enumerate() {
         let mut line = Line::from(Span::styled(
-            format!("  {suggestion}"),
+            suggestion.clone(),
             Style::default().add_modifier(Modifier::DIM),
         ));
         if create.selected == Some(index) {
@@ -366,21 +356,24 @@ pub fn draw_create(frame: &mut Frame, app: &App) {
             message_style(message::Kind::Warn),
         )));
     }
+    let wanted = u16::try_from(rows.len()).unwrap_or(u16::MAX);
+    let area = Rect {
+        height: (POPOVER_BORDER_ROWS + wanted).min(screen.height),
+        ..area
+    };
+    frame.render_widget(Clear, area);
+    let inner = block.inner(area);
     frame.render_widget(Paragraph::new(rows).block(block), area);
 
-    let before: String = create
-        .prompt
-        .text()
-        .chars()
-        .take(create.prompt.cursor())
-        .collect();
-    cursor_in(frame, inner, &before, FRAME_PADDING);
+    let (x, y) = field::caret(inner, 0, &create.prompt, inner.width as usize, 0);
+    frame.set_cursor_position((x, y));
 }
 
 pub fn draw_add(frame: &mut Frame, app: &App) {
-    let (prompt, title) = match &app.mode {
-        Mode::Adding(prompt) => (prompt, text::NEW_TODO),
-        Mode::AddingHeading(prompt) => (prompt, text::NEW_HEADING),
+    let (prompt, title, keys) = match &app.mode {
+        Mode::Adding(prompt) => (prompt, text::NEW_TODO, text::CANCEL_ADD),
+        Mode::AddingHeading(prompt) => (prompt, text::NEW_HEADING, text::CANCEL_ADD),
+        Mode::Editing(prompt) => (prompt, text::EDIT_TODO, text::CANCEL_EDIT),
         _ => return,
     };
     let screen = frame.area();
@@ -396,12 +389,12 @@ pub fn draw_add(frame: &mut Frame, app: &App) {
         width,
         height: 1,
     };
-    let block = floating(title).title_bottom(bottom_right(text::CANCEL_ADD));
+    let block = floating(title).title_bottom(bottom_right(keys));
     let inner = block.inner(Rect {
         height: u16::MAX,
         ..area
     });
-    let rows_wanted = wrap::lines(prompt.text(), inner.width as usize).len();
+    let rows_wanted = field::rows(prompt.text(), inner.width as usize).len();
     let height = POPOVER_BORDER_ROWS + as_u16(rows_wanted.max(1)) + u16::from(panel.is_some());
     let area = Rect {
         height: height.min(screen.height),
@@ -409,7 +402,7 @@ pub fn draw_add(frame: &mut Frame, app: &App) {
     };
     frame.render_widget(Clear, area);
     let inner = block.inner(area);
-    let rows: Vec<Line<'static>> = wrap::lines(prompt.text(), inner.width as usize)
+    let rows: Vec<Line<'static>> = field::rows(prompt.text(), inner.width as usize)
         .into_iter()
         .map(|chunk| spans::line(&chunk))
         .collect();
@@ -422,8 +415,7 @@ pub fn draw_add(frame: &mut Frame, app: &App) {
     }
     frame.render_widget(Paragraph::new(rows).block(block), area);
 
-    let before: String = prompt.text().chars().take(prompt.cursor()).collect();
-    let (x, y) = crate::ui::helpers::rows::cursor_at(inner, 0, &before, inner.width as usize, 0);
+    let (x, y) = field::caret(inner, 0, prompt, inner.width as usize, 0);
     frame.set_cursor_position((x, y));
 }
 
@@ -458,6 +450,9 @@ fn rows(app: &App, inner: Rect) -> Vec<Line<'static>> {
     }
     rows
 }
+
+// the search draws its query after a "> "; the create field draws nothing in front of its text
+const QUERY_LEAD: u16 = 2; // "> "
 
 fn query_line(query: &Prompt) -> Line<'static> {
     let mut spans = vec![Span::raw("> ")];
