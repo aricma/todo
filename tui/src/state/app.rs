@@ -36,7 +36,7 @@ pub struct App {
     pub pane: Pane,
     pub task_idx: usize,
     pub outline_idx: usize,
-    view_cursor: BTreeMap<PathBuf, usize>,
+    view_cursor: BTreeMap<PathBuf, (usize, String)>,
     pub doc: Doc,
     pub baseline: Loaded,
     pub root: PathBuf,
@@ -363,7 +363,6 @@ impl App {
 
     fn reload_row(&mut self) {
         if let Some(collection) = self.selected_row().and_then(Row::collection).cloned() {
-            self.collection = None;
             if let Err(error) = self.load_collection(&collection) {
                 self.notify(&Event::CollectionNotReady(error.to_string()));
             }
@@ -666,17 +665,45 @@ impl App {
     }
 
     pub(crate) fn load_collection(&mut self, collection: &Collection) -> Result<(), Error> {
-        let items = collections::gather(&self.files, collection)?;
+        // gathering the collection that is already open keeps the cursor where it was: a
+        // check or a rank changes a line of a todo, and the collection holds the same todos
+        // afterwards, so nothing about the change moves the list under the cursor
+        let kept = (self.collection.as_ref() == Some(collection))
+            .then(|| {
+                self.items
+                    .get(self.task_idx)
+                    .map(|item| (item.path.clone(), item.line, item.body.clone()))
+            })
+            .flatten();
+        let was = self.task_idx;
+        self.items = collections::gather(&self.files, collection)?;
         self.collection = Some(collection.clone());
-        self.items = items;
-        self.task_idx = 0;
-        if let Some(first) = self.items.first() {
-            if let Some(index) = self.files.iter().position(|file| file.path == first.path) {
-                self.file_idx = index;
-                self.open_current()?;
-            }
-        }
+        self.task_idx = match kept {
+            Some((path, line, body)) => self
+                .item_after(&path, line, &body)
+                .unwrap_or_else(|| was.min(self.items.len().saturating_sub(1))),
+            None => 0,
+        };
+        self.follow_item()?;
+        self.sync_outline();
         Ok(())
+    }
+
+    // Where a collection's cursor goes back to: the same todo while the collection still
+    // holds it, found among the items of its own file.
+    fn item_after(&self, path: &Path, line: usize, body: &str) -> Option<usize> {
+        let in_file: Vec<usize> = self
+            .items
+            .iter()
+            .enumerate()
+            .filter(|(_, item)| item.path == path)
+            .map(|(at, _)| at)
+            .collect();
+        let todos: Vec<(usize, &str)> = in_file
+            .iter()
+            .map(|at| (self.items[*at].line, self.items[*at].body.as_str()))
+            .collect();
+        place_of(&todos, line, body).map(|at| in_file[at])
     }
 
     pub fn items(&self) -> &[Item] {
@@ -737,25 +764,23 @@ impl App {
             return;
         };
         let path = self.baseline.path.clone();
-        self.view_cursor.insert(path, task.line);
+        self.view_cursor
+            .insert(path, (task.line, task.body.clone()));
     }
 
-    // The row to put the cursor on in a document that was just read: the todo it was
-    // left on, or the first one after it when that line is gone — a file another hand
-    // changed is still the file this cursor belongs to. `None` for a file never left
-    // and for a collection, whose cursor is a place in the list of items.
+    // The row to put the cursor on in a document that was just read. `None` for a file
+    // never left, and for a collection, whose cursor is a place in its list of items.
     fn remembered_row(&self) -> Option<usize> {
         if self.collection.is_some() {
             return None;
         }
-        let line = *self.view_cursor.get(&self.baseline.path)?;
+        let (line, body) = self.view_cursor.get(&self.baseline.path)?;
         let tasks = self.tasks();
-        Some(
-            tasks
-                .iter()
-                .position(|task| task.line >= line)
-                .unwrap_or_else(|| tasks.len().saturating_sub(1)),
-        )
+        let todos: Vec<(usize, &str)> = tasks
+            .iter()
+            .map(|task| (task.line, task.body.as_str()))
+            .collect();
+        place_of(&todos, *line, body).or_else(|| tasks.len().checked_sub(1))
     }
 
     // The open file's entry — how much it holds and which tags and people it mentions —
@@ -1198,4 +1223,24 @@ impl App {
         };
         self.task_idx = self.task_idx.min(count.saturating_sub(1));
     }
+}
+
+// Where a cursor goes back to after a read. The line is what was stored, and the words
+// are checked because anything written or cut above a todo moves its line: the todo that
+// carries those words nearest the stored line is the same todo. When the words are gone
+// too, the first todo at or after the line is where it was.
+fn place_of(todos: &[(usize, &str)], line: usize, body: &str) -> Option<usize> {
+    let exact = todos
+        .iter()
+        .position(|todo| todo.0 == line && todo.1 == body);
+    exact
+        .or_else(|| {
+            todos
+                .iter()
+                .enumerate()
+                .filter(|(_, todo)| todo.1 == body)
+                .min_by_key(|(_, todo)| todo.0.abs_diff(line))
+                .map(|(at, _)| at)
+        })
+        .or_else(|| todos.iter().position(|todo| todo.0 >= line))
 }

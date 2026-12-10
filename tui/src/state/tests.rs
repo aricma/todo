@@ -1183,6 +1183,58 @@ behave! {
             );
         }
 
+        "a rank in a collection keeps the cursor where it was" {
+            let (_tmp, mut app) = app(&[(
+                "TODOs.md",
+                "- [ ] one #home\n- [ ] two #home\n- [ ] three #home\n",
+            )]);
+            crate::testing::overview(&mut app);
+            app.row_idx = app.files.len();
+            press(&mut app, KeyCode::Right);
+            assert_eq!(app.pane, Pane::CollectionView);
+            press(&mut app, KeyCode::Down);
+            press(&mut app, KeyCode::Down);
+            let was = app.current_task().expect("a todo");
+            must_contain(&was.body, "three #home");
+
+            let action = press(&mut app, KeyCode::Char('A'));
+            let text = save_text(action);
+            let loaded = aricma_todo_lib::store::save(&app.baseline, &text).unwrap();
+            app.saved(loaded);
+
+            assert_eq!(
+                app.current_task().map(|task| task.line),
+                Some(was.line),
+                "the collection's cursor stayed on the todo it was on"
+            );
+        }
+
+        "a collection gathered again keeps the cursor on the todo it was on" {
+            let (tmp, mut app) = app(&[("TODOs.md", "- [ ] one #home\n- [ ] two #home\n")]);
+            let collection = aricma_todo_lib::model::Collection {
+                kind: aricma_todo_lib::model::Kind::Tag,
+                name: "home".to_owned(),
+                count: 2,
+                done: 0,
+            };
+            app.load_collection(&collection).expect("a collection");
+            app.pane = Pane::CollectionView;
+            press(&mut app, KeyCode::Down);
+            assert_eq!(app.items()[app.task_idx].body, "two #home");
+
+            // someone else writes a todo above the one the cursor is on
+            std::fs::write(
+                tmp.path().join("TODOs.md"),
+                "- [ ] zero #home\n- [ ] one #home\n- [ ] two #home\n",
+            )
+            .unwrap();
+            app.load_collection(&collection).expect("a collection");
+
+            let item = &app.items()[app.task_idx];
+            assert_eq!(item.body, "two #home", "the same todo, found by its words");
+            assert_eq!(item.line, 2, "at the line it has now");
+        }
+
         "checking happens in the view and nowhere else" {
             let (_tmp, mut app) = app(&[("TODOs.md", "# one\n\n- [ ] a\n\n## two\n\n- [ ] b\n")]);
             let source = app.doc.render();
@@ -1666,6 +1718,25 @@ behave! {
                 left_on,
                 "the first file comes back on the todo it was left on"
             );
+        }
+
+        "a read finds the todo again when a line was written above it" {
+            let (tmp, mut app) = app(&[("TODOs.md", "- [ ] one\n- [ ] two\n")]);
+            app.pane = Pane::FileView;
+            press(&mut app, KeyCode::Down);
+            assert_eq!(app.current_task().unwrap().body, "two");
+
+            std::fs::write(
+                tmp.path().join("TODOs.md"),
+                "- [ ] zero\n- [ ] one\n- [ ] two\n",
+            )
+            .unwrap();
+            press(&mut app, KeyCode::Char('r'));
+            app.wait();
+
+            let task = app.current_task().expect("a todo under the cursor");
+            assert_eq!(task.body, "two", "the todo it was on");
+            assert_eq!(task.line, 2, "at the line it has now");
         }
     }
 }

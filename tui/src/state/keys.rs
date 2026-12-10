@@ -595,7 +595,7 @@ impl App {
         None
     }
 
-    fn follow_item(&mut self) -> Result<(), Error> {
+    pub(crate) fn follow_item(&mut self) -> Result<(), Error> {
         if self.collection.is_none() {
             return Ok(());
         }
