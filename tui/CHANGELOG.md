@@ -66,6 +66,9 @@ that comes first.
 
 ## Changed
 
+A code file in the files panel counts the todos it holds instead of the done ones against
+them: a comment todo has no done state, so `0/3` was a number that could never change.
+
 The screen reads your files when you ask it to, not on a timer, so an idle session does
 nothing and a key is answered at once. `r` reads what you are looking at and `R` reads the
 whole folder from any panel, both while the screen keeps drawing, both ending in what they
