@@ -41,7 +41,12 @@ todos as a **todos panel** (RFC-001).
    opens the file with the cursor on the todo, which is where those two keys live. A body
    edited from the panel would move the todo out of this collection without ever showing the
    file — a `#tag` typed away is a different collection — and a line deleted from here takes a
-   row out of a file the reader cannot see.
+   row out of a file the reader cannot see. **A check or a rank MUST NOT move the cursor**: both
+   change a line of the todo the cursor is on, and the order rule 5 gives a collection is the
+   file's, so gathering the same collection again must put the cursor back on the todo it was on.
+   The todo is found by the line it had and then by the words it carried, because anything
+   written or cut above it moves its line; when both are gone, by the first todo at or after that
+   line, and the same place in the list when its file holds none of them.
 8. A file's counts and names **MUST** be taken from the document that is in hand: the one
    just written, or the one just read when the cursor landed on it — never from the scan
    that read the file earlier. `Doc::stats` and `Doc::collections` are the two calls the

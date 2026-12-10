@@ -50,8 +50,12 @@ So this is a decision about speed: which of the two a todo tool spends on being 
    ([RFC-057](RFC-057-what-takes-a-write-back.md)) is not a refresh and MUST NOT be treated as
    one: it reads to refuse, not to show.
 6. **A read MUST keep the cursor where it was.** The open file stays open, the todo under the
-   cursor stays under it while the new text still has that row, and a walk MUST NOT reorder the
-   rows already listed ([RFC-034](RFC-034-walking-the-tree.md)). A field takes the keyboard away
+   cursor stays under it, and a walk MUST NOT reorder the rows already listed
+   ([RFC-034](RFC-034-walking-the-tree.md)). The todo is found again by the line it was on and
+   then by the words it carried, because a line moves when anything above it is written, and the
+   words do not: a read is the moment a file may have changed under a person's cursor, and it is
+   the moment the same todo has to be found again
+   ([RFC-005](RFC-005-collections.md) rule 7 says the same for a collection). A field takes the keyboard away
    from the panels ([RFC-009](RFC-009-keys.md) rule 8), so a read can never land in the middle of
    a half-typed todo: `R` inside a field is the letter `R`.
 7. **A file that a read finds gone MUST be said out loud, and MUST stop whatever was being
