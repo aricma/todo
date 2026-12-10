@@ -2,7 +2,7 @@ wait: [0] sigil.rs
 # the code file is on the code tab: two brackets from todos
 key: ]
 key: ]
-wait: sigil.rs  0/3  #2  @2
+wait: sigil.rs  3  #2  @2
 key: right
 # the parenthesis names a person and a tag, so both are named in the row
 wait: FIXME(@alice): (A) #102 the retry

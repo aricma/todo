@@ -5,6 +5,7 @@ use ratatui::text::{Line, Span};
 use crate::helpers::as_u16;
 use ratatui::widgets::{Block, BorderType, Padding};
 
+use aricma_todo_lib::doc::Source;
 use aricma_todo_lib::model::Stats;
 
 use crate::state::message::Panel;
@@ -113,16 +114,19 @@ fn boxed(title: &str, focused: bool, mark: bool, padding: Padding) -> Block<'sta
 }
 
 pub fn counts(app: &App, focused: bool) -> Line<'static> {
-    let stats = if app.open_collection().is_some() {
-        app.collection_stats()
-    } else {
-        app.open_entry()
-            .map_or_else(Stats::default, |entry| entry.stats)
+    // a collection gathers from documents and code files both, so it is counted as a
+    // document counts: the done ones are real there
+    let (source, stats) = match app.open_collection() {
+        Some(_) => (Source::Document, app.collection_stats()),
+        None => app.open_entry().map_or_else(
+            || (Source::Document, Stats::default()),
+            |entry| (entry.source, entry.stats),
+        ),
     };
     let base = border_style(focused);
     let mut spans = vec![
         Span::styled(" ", base),
-        Span::styled(format!("{}/{}", stats.done, stats.all), base),
+        Span::styled(crate::ui::helpers::counts::counted(source, stats), base),
     ];
     if stats.tags > 0 {
         spans.push(spans::name(format!("  #{}", stats.tags), TAG, false));

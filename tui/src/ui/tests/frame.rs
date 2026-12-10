@@ -29,6 +29,21 @@ behave! {
             );
         }
 
+        "a code file's own border counts its todos, not its done ones" {
+            let (_tmp, app) = crate::testing::single_named(
+                "retry.rs",
+                "// TODO: a\n// FIXME: b\nfn nothing() {}\n",
+            );
+            let lines = screen(&app);
+            let border = lines
+                .iter()
+                .rev()
+                .find(|line| line.contains('╰'))
+                .expect("the frame's bottom border");
+            must_contain(border, " 2 ");
+            must_not_contain(border, "0/2");
+        }
+
         "a panel says what it read in its own footer" {
             let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] a\n")]);
             app.pane = crate::state::action::Pane::Outline;

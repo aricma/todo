@@ -21,6 +21,26 @@ behave! {
             assert!(row(&app, "one").is_some(), "the file's own text is shown");
         }
 
+        "a code file says how many todos it holds and a document says how many are done" {
+            let (_tmp, mut app) = app(&[
+                ("TODOs.md", "- [x] one\n- [ ] two\n- [ ] three\n"),
+                ("retry.rs", "// TODO: a\n// FIXME: b\n"),
+            ]);
+            overview(&mut app);
+            assert_eq!(
+                files_panel(&app),
+                vec!["retry.rs  2", "TODOs.md  1/3"],
+                "the overview lists both kinds, each counted as its source allows (RFC-016)"
+            );
+
+            // the code tab lists the same file with the same count: the rule is the file's,
+            // not the tab's
+            for _ in 0..3 {
+                press(&mut app, ratatui::crossterm::event::KeyCode::Char(']'));
+            }
+            assert_eq!(files_panel(&app), vec!["retry.rs  2"]);
+        }
+
         "one row per file with its folders in front of it" {
             let (_tmp, app) = app(&[
                 ("a/TODOs.md", "- [ ] a\n"),
@@ -611,8 +631,8 @@ behave! {
                 );
             }
             assert!(
-                shown.contains("0/1"),
-                "the numbers are on the row:\n{shown}"
+                shown.contains("words.rs  1"),
+                "the count is on the row:\n{shown}"
             );
         }
 
@@ -631,7 +651,7 @@ behave! {
                 .find(|row| row.contains(".rs"))
                 .unwrap_or_else(|| panic!("{rows:#?}"));
             assert!(row.starts_with('…'), "the front was cut: {row:?}");
-            assert!(row.contains("0/1"), "one row, numbers and all: {row:?}");
+            assert!(row.ends_with("  1"), "one row, count and all: {row:?}");
         }
 
         "a long path and a long name wrap the folders first" {

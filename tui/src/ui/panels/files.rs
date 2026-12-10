@@ -374,7 +374,10 @@ fn tail_spans(file: &aricma_todo_lib::discover::Entry, selected: bool) -> Vec<Sp
     let numbers = if file.too_long {
         "  too long".to_owned()
     } else {
-        format!("  {}/{}", file.stats.done, file.stats.all)
+        format!(
+            "  {}",
+            crate::ui::helpers::counts::counted(file.source, file.stats)
+        )
     };
     let mut spans = vec![Span::styled(
         numbers,
