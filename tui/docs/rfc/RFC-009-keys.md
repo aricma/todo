@@ -1,7 +1,7 @@
 # RFC-009: Keys, focus and crossing
 
 - **Date:** 2026-10-02
-- **Related:** [RFC-001](RFC-001-panels-and-their-names.md), [RFC-003](RFC-003-editing-in-place.md)
+- **Related:** [RFC-001](RFC-001-panels-and-their-names.md), [RFC-003](RFC-003-editing-in-place.md), [RFC-061](RFC-061-when-the-screen-reads-the-disk.md)
 
 ## Context
 
@@ -21,7 +21,9 @@ none, and the bar offers the spelling that always arrives.
 ## Behaviour
 
 1. One key **MUST** mean one idea, and `n` is the model: a new todo where todos are
-   edited, a new file where files are chosen, a new heading in the index.
+   edited, a new file where files are chosen, a new heading in the index. A scope is
+   not a second idea: `r` asks the same question of whatever the cursor is on, and the
+   answer differs because the cursor does.
 2. Navigation **MUST** be the same in every panel — `tab` / `shift+tab`, `→` / `←`,
    `0`–`3`, `g`/`G`, `home`/`end`, `f`, `?`, `q`, `ctrl+c` anywhere — because none of
    it is about the thing under the cursor. Which key each panel gets, and why, is
@@ -72,6 +74,8 @@ none, and the bar offers the spelling that always arrives.
 | files panel | `n` | new file | new where files are chosen |
 | files panel | `d` | delete file | the panel's own destructive verb, behind `Y` |
 | files panel | `[ / ]` | previous / next tab | one idea, another view of the same places: it comes **after** the panel's own verbs, because it is about the list and not about the row under the cursor. The bar names where each one lands — `[ overview`, `] md` — the way the arrows name the panel they reach, because a tab is not a thing a person can be told about in one word ([RFC-059](RFC-059-what-the-files-panel-lists.md)) |
+| files panel, index, file view | `r` | read it again | the panel's own read: the open file, or the kind of file the tab shows. A lower-case letter beside the other verbs, because it is about the thing in front of the cursor ([RFC-061](RFC-061-when-the-screen-reads-the-disk.md)) |
+| anywhere | `R` | read all again | the folder's read: the walk, from any panel including a collection's, because the tree is the session's and not the cursor's. A capital because it is not about the row, and because it is the heavier of the two ([RFC-061](RFC-061-when-the-screen-reads-the-disk.md)) |
 | index panel | `n` | new heading | new where headings are |
 | todos panel, file view | `x` / `space` | toggle | the checkbox, and the key that cannot arrive wrong |
 | todos panel, file view | `K` / `J`, `ctrl+↑/↓` | move the todo | the letters sit beside the arrows, so a terminal that eats the modifier still moves |

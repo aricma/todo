@@ -48,10 +48,15 @@ has to be told, row by row, which kind of thing it is standing on.
    the words do not, and the view being shown between `‹` and `›` when even the marks would
    collide with the panel's title. A strip that overlaps the title is worse than a strip that
    says only where you are and that there are others.
-7. **The walk MUST widen at most once, and MUST NOT narrow.** `todos` is the narrow walk the scan
-   already does; a step onto any other tab asks for every markdown file, once, and from then on
-   the tabs are filters over one list. Stepping through six tabs **MUST NOT** walk the tree six
-   times.
+   A tab **MUST** be a word in a row and not a box of its own: the divider between two of them
+   is the border's stroke stopped at half height (`╷`, U+2577), never a full `│` that would
+   frame each one. The strip **MUST** end with a stretch of that same stroke before the
+   panel's corner, so its last word is not glued to the frame; three cells, spent only when
+   the panel has them.
+7. **A tab MUST be a filter over one list, and a step between tabs MUST NOT read the tree.**
+   The walk that fills the list is the session's, not the tab's: it runs once at startup and
+   again only when a person asks for it ([RFC-061](RFC-061-when-the-screen-reads-the-disk.md)
+   rules 4 and 8). Stepping through six tabs walks the tree zero times.
 8. **The footer MUST be the panel's, not the tab's**: reading, the walk's limit warnings and the
    panel's message show on every tab. They are about the panel that is reading the tree, not about
    the view of it that happens to be drawn.
@@ -73,9 +78,11 @@ wide and often 20 rows tall — to say what one line of border space can say for
 how a screen grows a second vocabulary, and an alias that names no tab is a key a person has to
 remember instead of read.
 
-**One wide walk at startup**, with the tabs as pure filters from the first frame. Honest, and it
-makes the collections complete immediately — but it reads every markdown file in the tree before
-anyone asks for one, which is the cost [RFC-006](RFC-006-discovery-and-limits.md) exists to bound.
+**Reading the tree again whenever a tab is entered**, so each view is as fresh as the last time it
+was looked at. It is what this screen used to do, and it stalls the one gesture that must never
+stall: `[` and `]` are how a person flips through what exists, and a walk behind them makes the
+panel answer a second late. A tab is a view of a list, and the list is read when it is asked for
+([RFC-061](RFC-061-when-the-screen-reads-the-disk.md)).
 
 **Tabs as rows** — a row per view at the top of the list, as `v` once cycled what the panel listed.
 A view is not a place: the cursor would land on it, and every key after that would have to say

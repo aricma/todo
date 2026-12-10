@@ -29,6 +29,14 @@ file**: no files panel, so the index has the column to itself and the file is on
 right. A code file has no headings and no way to make one, so it has no index either —
 the sidebar is the files panel alone, whole and tall.
 
+**A view with nothing in it says so**, once the folder has been read: `no code files in web`,
+`no tags in web`. A blank panel is a question — is it empty, or still coming? — and the
+answer costs one line.
+
+**The tabs** end with a stretch of the border before the panel's corner, so the last word
+of the strip is not glued to the frame:
+`* overview ╷ ✔ todos ╷ MD ╷ </> code ╷ # tags ╷ @ assignments ──`.
+
 **The index** lists the document's headings, and each one carries its own numbers: what is
 done against how many todos sit under it, then a letter and a count for each rank in that
 chapter, in the colour that rank means — `# inbox  1/4  A2 C1`. A rank with no todos under
@@ -92,9 +100,9 @@ lands (`[ overview`, `] md`). `overview` has every file and every collection, `t
 files named for todos, `MD` the rest of the markdown, `code` the files with a `TODO:`
 comment, and `#` / `@` one row per tag and per assignment. A session opens on `todos`, and a
 tab stays where it was left when a file is opened and closed. The border says as much as it
-can: `* overview │ ✔ todos │ MD │ </> code │ # tags │ @ assignments` where there is room,
-the words alone below that, and the marks alone `*`, `✔`, `MD`, `</>`, `#`, `@` on a
-narrow terminal, so the marks are learned beside the words that explain them. An explicit file
+can: `* overview ╷ ✔ todos ╷ MD ╷ </> code ╷ # tags ╷ @ assignments ──` where there is
+room, the words alone below that, and the marks alone `*`, `✔`, `MD`, `</>`, `#`, `@` on
+a narrow terminal, so the marks are learned beside the words that explain them. An explicit file
 argument is always shown.
 
 A folder with no todo file in it does not fail: a `TODOs.md` is made with a `# <folder>
@@ -166,6 +174,8 @@ you are in first. `?`, `esc` and `q` close it.
 | `A`–`D` | set the priority; the letter a todo already has clears it |
 | `enter` | a collection's row: open the file the todo lives in, with the cursor on it |
 | `[ / ]` | the files panel's previous / next tab: overview, todos, MD, code, tags, assignments |
+| `r` | read it again: the file you are looking at, or the kind of file the tab shows — `read code files` on the code tab, and nothing on a tab that shows every kind or none |
+| `R` | read all again: walk the folder and read everything, from any panel; this is the read that finds files made or deleted outside the session |
 | `y` | copy: a file's path, a heading's text, a collection's word, or the todo as an OPS document |
 | `t` | a blank row between rows, or none |
 | `f` | open the search popover |
@@ -493,9 +503,47 @@ meantime, the save is refused and becomes a question:
 Nothing else dismisses it: every other question can be cancelled safely, but cancelling
 this one would have to pick a side.
 
-A file changed while nothing is being typed is not a conflict — it is simply re-read,
-and the screen says `reloaded from disk`. Switching to a file reads it fresh, and a write
-by anyone else arrives within a second.
+**The screen is as old as the last time it read.** Nothing is read on a timer: no file is
+touched while you are not asking, so a session that sits open all afternoon costs nothing. A
+file read again is one press away:
+
+- `r` in the document or the index reads that file again;
+- `r` in the files panel reads the kind of file the tab shows: `TODOs.md` and `Tasks.md` on
+  the todos tab, the other markdown on the MD tab, the code files on the code tab, and
+  everything when the tab is the overview, the tags or the assignments;
+- `R`, from anywhere, walks the folder and reads everything. It is the only read that finds
+  a file somebody made or deleted outside this session.
+
+Both take the same road: the line says what is being read while it runs —
+`[info] reading files`, `[info] reading code files` — the screen keeps drawing, the arrows
+keep moving, and the counts fill in as entries land. The next key takes the line away. A second
+press while one is running is dropped, so holding the key down does nothing more.
+
+The count has two numbers when they differ: `read 40 files, 3 listed` is a walk that opened
+forty files and found three worth showing. A code file is opened to look for a todo comment in
+it, and most of them have none, so this is the ordinary case on the code tab.
+
+**Where it is said follows whose read it is.** `R` and the session's first read walk the tree,
+which is the session's, so both say so in the header beside the path, and end with
+`read 240 files, 42 listed` there. `r` reads what one panel shows, so it says so in that panel's footer.
+The session's first read ends in green, because it is the session saying it is ready; a read
+you asked for is a grey note, because it is routine work.
+
+Switching to a file, or to a row, reads it fresh anyway. A second `R` while the folder is
+being walked is dropped rather than queued, so holding the key down does nothing more.
+
+**A file that is not there any more** is said out loud, whether you asked for it with `R`,
+acted on it, or tried to write to it:
+
+```
+╭ gone ────────────────────────────────╮
+│ web/TODOs.md is not there any more,  │
+│ so nothing was done                  │
+╰───────────────────────── any key ────╯
+```
+
+Any key accepts it. The cursor lands on the row above the one that is gone, and that file
+becomes the document — the row below, when the missing one was the first.
 
 ## Messages
 
