@@ -16,6 +16,7 @@ pub fn modal_keys(app: &App) -> Option<Vec<String>> {
         Mode::Creating(_) => words(&[text::ESC_CANCEL, text::ENTER_CREATE]),
         Mode::Help => words(&[text::ESC_CLOSE, text::Q_QUIT]),
         Mode::Conflicted => words(&[text::KEEP_MINE, text::TAKE_THEIRS]),
+        Mode::Gone { .. } => words(&[text::ACKNOWLEDGE]),
         Mode::Searching => {
             let mut keys = words(&[text::ESC_CANCEL]);
             if app.search.current().is_some() {
@@ -49,6 +50,8 @@ impl Where {
     // the open file is named for todos, so its order is a list this tool may sort:
     // a README's order is prose (RFC-045)
     pub const NAMED: Self = Self(1 << 8);
+    // the panel shows files of one kind, so `r` has one kind to read
+    pub const KIND: Self = Self(1 << 9);
 
     pub const fn or(self, other: Self) -> Self {
         Self(self.0 | other.0)
@@ -134,6 +137,7 @@ pub const BINDINGS: &[Binding] = &[
     Binding::new("q", "quit", Where::ANY, Bar::Nav),
     Binding::new("ctrl+c", "quit anywhere", Where::ANY, Bar::No),
     Binding::new("t", "line height", Where::ANY, Bar::No),
+    Binding::new("R", "read all again", Where::ANY, Bar::Nav),
     Binding::new("esc", "dismiss it", Where::ANY, Bar::No),
     Binding::new("opt+↑/↓", "prev / next", Where::OUTLINE, Bar::No),
     // ---- the file panel
@@ -163,13 +167,10 @@ pub const BINDINGS: &[Binding] = &[
     Binding::new("ctrl+↑/↓", "move", Where::TODO, Bar::No)
         .on_something()
         .but_not(Where::COMMENT),
-    Binding::new("d", "delete", Where::TODO, Bar::Verb).on_something(),
+    Binding::new("A-D", "prio", Where::TODO.or(Where::COLLECTION), Bar::Verb).on_something(),
     Binding::new("n", "add", Where::TODO, Bar::Verb).but_not(Where::COMMENT),
     Binding::new("e", "edit", Where::TODO, Bar::Verb).on_something(),
-    Binding::new("A-D", "prio", Where::TODO.or(Where::COLLECTION), Bar::Verb).on_something(),
-    // the one action that reorders a file: only a file named for todos, whose order is
-    // a list, and never a README's prose or a code file's code (RFC-045)
-    Binding::new("F", "tidy", Where::TODO, Bar::Verb).only_in(Where::NAMED),
+    Binding::new("d", "delete", Where::TODO, Bar::Verb).on_something(),
     Binding::new(
         "y",
         "copy",
@@ -179,6 +180,16 @@ pub const BINDINGS: &[Binding] = &[
             .or(Where::COLLECTION),
         Bar::Verb,
     ),
+    Binding::new(
+        "r",
+        "read file",
+        Where::FILES.or(Where::OUTLINE).or(Where::TODO),
+        Bar::Verb,
+    )
+    .only_in(Where::KIND),
+    // the one action that reorders a file: only a file named for todos, whose order is
+    // a list, and never a README's prose or a code file's code (RFC-045)
+    Binding::new("F", "tidy", Where::TODO, Bar::Verb).only_in(Where::NAMED),
     Binding::new("esc", "cancel", Where::TYPING, Bar::No),
     Binding::new("enter", "submit", Where::TYPING, Bar::No),
     Binding::new("ctrl+u", "empty the search", Where::TYPING, Bar::No),
@@ -214,6 +225,13 @@ fn here(app: &App) -> Where {
     if app.tidiable() {
         here = here.or(Where::NAMED);
     }
+    if match app.pane {
+        Pane::Files => app.tab.files(),
+        Pane::Outline | Pane::FileView => true,
+        Pane::CollectionView => false,
+    } {
+        here = here.or(Where::KIND);
+    }
     here
 }
 
@@ -232,13 +250,12 @@ fn something(app: &App) -> bool {
 //
 // The sidebar keys name their destination — `tab index`, not `tab section` —
 // because which panel `tab` reaches is the thing a person cannot guess.
-pub fn general_keys(app: &App) -> String {
+pub fn general_keys(app: &App) -> Vec<String> {
     BINDINGS
         .iter()
         .filter(|binding| binding.bar == Bar::Nav && binding.works(here(app), something(app)))
         .filter_map(|binding| nav(app, binding))
-        .collect::<Vec<_>>()
-        .join(" · ")
+        .collect()
 }
 
 fn nav(app: &App, binding: &Binding) -> Option<String> {
@@ -271,6 +288,11 @@ fn what_it_does_here(app: &App, binding: &Binding) -> &'static str {
     match binding.keys {
         "[" => app.tab.back().title(),
         "]" => app.tab.next().title(),
+        "r" if app.pane == Pane::Files => match app.tab {
+            crate::state::Tab::Todos => "read todo files",
+            crate::state::Tab::Markdown => "read md files",
+            _ => "read code files",
+        },
         _ => binding.does,
     }
 }
@@ -348,16 +370,16 @@ mod tests {
             "the navigation names where it goes" {
                     let (_tmp, mut app) =
                         crate::testing::app(&[("TODOs.md", "# one\n\n- [ ] a\n\n## two\n\n- [ ] b\n")]);
-                    let line = super::super::general_keys(&app);
+                    let line = super::super::general_keys(&app).join(" · ");
                     must_contain(&line, "tab index");
                     must_contain(&line, "→ TODOs.md");
 
                     app.pane = Pane::Outline;
-                    let line = super::super::general_keys(&app);
+                    let line = super::super::general_keys(&app).join(" · ");
                     must_contain(&line, "tab files");
 
                     app.pane = Pane::FileView;
-                    let line = super::super::general_keys(&app);
+                    let line = super::super::general_keys(&app).join(" · ");
                     must_contain(&line, "← files");
                     must_not_contain(&line, "→ ");
                     assert!(
@@ -372,7 +394,7 @@ mod tests {
                         ("b/TASKS.md", "- [ ] b\n"),
                     ]);
                     app.pane = Pane::Files;
-                    let line = super::super::general_keys(&app);
+                    let line = super::super::general_keys(&app).join(" · ");
                     must_contain(&line, "→ …");
                     must_contain(&line, "TODOs.md");
                     must_not_contain(&line, "a/deeply/nested");
@@ -381,12 +403,12 @@ mod tests {
             "the sideways arrows name the panel they reach" {
                     let (_tmp, mut app) =
                         crate::testing::app(&[("a/TODOs.md", "- [ ] a\n"), ("b/TASKS.md", "- [ ] b\n")]);
-                    let line = super::super::general_keys(&app);
+                    let line = super::super::general_keys(&app).join(" · ");
                     must_contain(&line, "→ a/TODOs.md");
 
                     app.pane = Pane::Outline;
                     let _ = app.enter_view();
-                    let line = super::super::general_keys(&app);
+                    let line = super::super::general_keys(&app).join(" · ");
                     must_contain(&line, "← index");
             }
 
@@ -410,7 +432,11 @@ mod tests {
                     let _ = app.press(ratatui::crossterm::event::KeyCode::Char('d'));
                     let _ = app.press(ratatui::crossterm::event::KeyCode::Char('Y'));
                     let hints = super::super::section_keys(&app);
-                    assert_eq!(hints, ["↑/↓ nav", "n add", "F tidy", "y copy"], "{hints:?}");
+                    assert_eq!(
+                        hints,
+                        ["↑/↓ nav", "n add", "y copy", "r read file", "F tidy"],
+                        "{hints:?}"
+                    );
 
                     app.pane = Pane::CollectionView;
                     assert!(super::super::section_keys(&app)

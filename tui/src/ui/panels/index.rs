@@ -8,16 +8,15 @@ use crate::helpers::{as_u16, truncate};
 use crate::state::message::Panel;
 use crate::state::App;
 use crate::text;
-use crate::ui::components::frame::{footer, panel};
+use crate::ui::components::frame::framed;
 use crate::ui::helpers::consts::NARROWEST_WRAP_COLUMNS;
 use crate::ui::helpers::{rows as row_helpers, spans, wrap};
 
 pub fn draw(frame: &mut Frame, app: &App, area: Rect, focused: bool) {
     let title = text::titled(2, text::INDEX);
-    let width = panel(&title, focused)
-        .title_bottom(footer(app, focused, Panel::Index))
-        .inner(area)
-        .width as usize;
+    let (block, list, messages) = framed(app, focused, &title, area, Panel::Index);
+    let width = list.width as usize;
+    frame.render_widget(block, area);
     let mut rows: Vec<Line<'static>> = Vec::new();
     let mut heights = Vec::new();
     // a chapter row carries its own numbers, the way a file row carries the file's: what is
@@ -91,23 +90,27 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect, focused: bool) {
         heights.push(rows.len() - before);
     }
 
-    let inner = panel(&title, focused)
-        .title_bottom(footer(app, focused, Panel::Index))
-        .inner(area);
-    let height = inner.height as usize;
+    let height = list.height as usize;
     let (line, skip) = row_helpers::offset_for(&heights, Some(app.outline_idx), height);
     let scroll: usize = heights.iter().take(line).sum::<usize>() + skip;
-    frame.render_widget(
-        Paragraph::new(rows)
-            .scroll((as_u16(scroll), 0))
-            .block(panel(&title, focused).title_bottom(footer(app, focused, Panel::Index))),
-        area,
-    );
+    frame.render_widget(Paragraph::new(rows).scroll((as_u16(scroll), 0)), list);
+    let foot = as_u16(messages.len());
+    if !messages.is_empty() {
+        let at = Rect {
+            y: list.bottom(),
+            height: foot,
+            ..list
+        };
+        frame.render_widget(Paragraph::new(messages), at);
+    }
     crate::ui::components::scroll::bar(
         frame,
         area,
-        inner,
-        inner.height as usize,
+        Rect {
+            height: list.height + foot,
+            ..list
+        },
+        height,
         focused,
         heights.iter().sum(),
         scroll,

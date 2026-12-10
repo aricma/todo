@@ -1,4 +1,4 @@
-wait: [1] files
+wait: [0] sigil.rs
 # the code file is on the code tab: two brackets from todos
 key: ]
 key: ]

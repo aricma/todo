@@ -6,6 +6,7 @@ use ratatui::widgets::{Paragraph, Widget, Wrap};
 use ratatui::Frame;
 
 use crate::helpers::{as_u16, shorten, split_path, truncate};
+use crate::state::message::Panel;
 use crate::state::App;
 use crate::state::Tab;
 use crate::text;
@@ -27,25 +28,27 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect, focused: bool) {
     let inner = block.inner(area);
     frame.render_widget(block, area);
 
-    let (list, footer) =
-        if app.warnings.is_empty() && app.panel_message().is_none() && !app.reading() {
-            (inner, None)
-        } else {
-            let notes = Paragraph::new(notes(app)).wrap(Wrap { trim: true });
-            // never eat the list to say something about it
-            let height =
-                footer_height(&notes, inner).min(inner.height.saturating_sub(MIN_LIST_ROWS));
-            let list = Rect {
-                height: inner.height.saturating_sub(height),
-                ..inner
-            };
-            let footer = Rect {
-                y: inner.y + list.height,
-                height,
-                ..inner
-            };
-            (list, Some((notes, footer)))
+    let quiet = app.warnings.is_empty()
+        && app.panel_message().is_none()
+        && !app.reading_here(Panel::Files)
+        && !app.rows.is_empty();
+    let (list, footer) = if quiet {
+        (inner, None)
+    } else {
+        let notes = Paragraph::new(notes(app)).wrap(Wrap { trim: true });
+        // never eat the list to say something about it
+        let height = footer_height(&notes, inner).min(inner.height.saturating_sub(MIN_LIST_ROWS));
+        let list = Rect {
+            height: inner.height.saturating_sub(height),
+            ..inner
         };
+        let footer = Rect {
+            y: inner.y + list.height,
+            height,
+            ..inner
+        };
+        (list, Some((notes, footer)))
+    };
 
     let (rows, heights) = rows(app, inner.width as usize, list.height as usize);
     let (first, _) = offset_for(&heights, Some(app.row_idx), list.height as usize);
@@ -76,6 +79,12 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect, focused: bool) {
 // on a narrow one. When not even the marks fit beside the panel's own title, the view being
 // shown is drawn between two guides — a list with no tabs is a list a person cannot see is
 // filtered.
+// Three cells, like the separators inside the strip: one space and two of the border.
+const CLOSING_RULE: usize = 3;
+
+// U+2577, the border's own stroke stopped halfway: a full `│` frames each word as a box.
+const SEPARATOR: &str = " ╷ ";
+
 fn tab_strip(app: &App, title: &str, width: u16, focused: bool) -> Option<Line<'static>> {
     let occupied = 2 + 1 + if focused { 3 } else { 1 } + UnicodeWidthStr::width(title) + 2;
     let room = usize::from(width).saturating_sub(occupied);
@@ -118,9 +127,12 @@ fn tab_strip(app: &App, title: &str, width: u16, focused: bool) -> Option<Line<'
         alone
     };
     let solo = drawn.len() == 1;
-    if width_of(&drawn) + if solo { 5 } else { 0 } > room {
+    let wants = width_of(&drawn) + if solo { 5 } else { 0 };
+    if wants > room {
         return None;
     }
+    // decoration: spent when the border has the cells, because the tabs come first.
+    let closing = wants + CLOSING_RULE <= room;
 
     let mut spans = vec![Span::styled(" ", border_style(focused))];
     if solo {
@@ -128,7 +140,7 @@ fn tab_strip(app: &App, title: &str, width: u16, focused: bool) -> Option<Line<'
     }
     for (at, (tab, name)) in drawn.iter().enumerate() {
         if at > 0 {
-            spans.push(Span::styled(" │ ", border_style(focused)));
+            spans.push(Span::styled(SEPARATOR, border_style(focused)));
         }
         let style = if *tab == app.tab {
             Style::default().add_modifier(Modifier::BOLD)
@@ -140,7 +152,13 @@ fn tab_strip(app: &App, title: &str, width: u16, focused: bool) -> Option<Line<'
     if solo {
         spans.push(Span::styled(" ›", border_style(focused)));
     }
-    spans.push(Span::styled(" ", border_style(focused)));
+    let tail = if closing {
+        let rule = "─".repeat(CLOSING_RULE.saturating_sub(1));
+        format!(" {rule}")
+    } else {
+        " ".to_owned()
+    };
+    spans.push(Span::styled(tail, border_style(focused)));
     Some(Line::from(spans).alignment(ratatui::layout::Alignment::Right))
 }
 
@@ -392,8 +410,14 @@ fn footer_height(footer: &Paragraph, inner: Rect) -> u16 {
 
 fn notes(app: &App) -> Vec<Line<'static>> {
     let mut rows = Vec::new();
-    if app.reading() {
-        rows.push(Line::from(Span::styled(text::READING_FILES, info_style())));
+    if app.reading_here(Panel::Files) {
+        rows.push(Line::from(Span::styled(app.reading_words(), info_style())));
+    } else if app.rows.is_empty() {
+        // read, and this view holds none of it: a blank panel cannot say which it is.
+        rows.push(Line::from(Span::styled(
+            text::nothing_here(app.tab.nothing(), &app.display(&app.root)),
+            Style::default().add_modifier(Modifier::DIM),
+        )));
     }
     if let Some(message) = app.panel_message() {
         rows.push(Line::from(Span::styled(

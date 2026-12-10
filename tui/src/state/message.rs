@@ -24,6 +24,7 @@ pub enum Panel {
     Create,
     Confirm,
     Conflict,
+    Gone,
 }
 
 impl Panel {
@@ -40,6 +41,7 @@ impl Panel {
             Self::Create => "create",
             Self::Confirm => "confirm",
             Self::Conflict => "conflict",
+            Self::Gone => "gone",
         }
     }
 }

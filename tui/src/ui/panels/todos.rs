@@ -35,14 +35,14 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect) {
         },
     );
     if !app.has_a_file() {
-        let (block, inner, _messages) = frame::framed(app, focused, &title, area, app.todo_panel());
+        let (block, list, messages) = frame::framed(app, focused, &title, area, app.todo_panel());
         frame.render_widget(block, area);
         let footer = Rect {
-            y: inner.bottom().saturating_sub(1),
-            height: inner.height.min(1),
-            ..inner
+            y: list.bottom(),
+            height: crate::helpers::as_u16(messages.len()).min(area.height),
+            ..list
         };
-        frame.render_widget(Paragraph::new(reading()), footer);
+        frame.render_widget(Paragraph::new(messages), footer);
         return;
     }
     let (block, inner, messages) = frame::framed(app, focused, &title, area, app.todo_panel());
@@ -86,13 +86,6 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect) {
     if let Some((x, y)) = rendered.cursor {
         frame.set_cursor_position((x, y));
     }
-}
-
-fn reading() -> Vec<Line<'static>> {
-    vec![Line::from(ratatui::text::Span::styled(
-        text::READING,
-        crate::ui::helpers::consts::info_style(),
-    ))]
 }
 
 pub(super) fn task_rows(app: &App, task: &Task, here: bool, width: usize) -> Vec<Line<'static>> {

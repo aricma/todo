@@ -75,5 +75,33 @@ behave! {
             assert_eq!(app.mode, crate::state::prompt::Mode::Normal);
             assert_eq!(fs::read_to_string(&path).unwrap(), "- [x] a\n");
         }
+        "a write into a file that is gone says so instead of reporting an io error" {
+            let tmp = tempfile::tempdir().unwrap();
+            for (name, text) in [("a/TODOs.md", "- [ ] a\n"), ("b/TODOs.md", "- [ ] b\n")] {
+                let path = tmp.path().join(name);
+                fs::create_dir_all(path.parent().unwrap()).unwrap();
+                fs::write(path, text).unwrap();
+            }
+            let mut app = App::loaded(tmp.path()).unwrap();
+            app.pane = crate::state::Pane::Files;
+            app.press(KeyCode::Down); // the second file, whose write will find it gone
+            app.pane = crate::state::Pane::FileView;
+            app.press(KeyCode::Char('x'));
+            fs::remove_file(tmp.path().join("b/TODOs.md")).unwrap();
+
+            let action = app.save_action();
+            perform(&mut app, action);
+
+            assert!(
+                matches!(app.mode, crate::state::prompt::Mode::Gone { .. }),
+                "the same statement a read makes: {:?}",
+                app.mode
+            );
+            assert!(
+                app.doc.render().contains("- [ ] a"),
+                "the survivor is the document: {}",
+                app.doc.render()
+            );
+        }
     }
 }

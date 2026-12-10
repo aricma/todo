@@ -1,4 +1,4 @@
-wait: [1] files
+wait: [0] a.rs
 # the code files are on the code tab: two brackets from todos
 key: ]
 key: ]

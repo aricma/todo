@@ -59,9 +59,19 @@ fn header_line(frame: &mut Frame, app: &App, area: Rect) {
     // a success says what worked, in the one place that is not part of any panel:
     // nothing on screen has to move over for it, and the next key takes it away.
     // It never takes more than half the row, so the tree stays readable
-    let app_message = app
-        .app_message()
-        .map(|message| (message.kind, truncate(&message.text, width / 2)));
+    // the walk of the tree belongs to the session, so what it is doing and what it did are
+    // said here, beside the path, and not in whichever panel had the cursor
+    let app_message = match app.app_message() {
+        Some(message) => Some((message.kind, truncate(&message.text, width / 2))),
+        None if app.reading_the_tree() => {
+            let line = app.reading_words();
+            Some((
+                crate::state::message::Kind::Info,
+                truncate(&line, width / 2),
+            ))
+        }
+        None => None,
+    };
     let taken = app_message.as_ref().map_or(0, |(_, text)| {
         UnicodeWidthStr::width(text.as_str()) + MARGIN + 1
     });

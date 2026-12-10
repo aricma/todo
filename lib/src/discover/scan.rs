@@ -22,21 +22,48 @@ const SKIPPED: [&str; 4] = ["node_modules", "target", "tmp", ".git"];
 /// wants; a team that does not has todos in files called anything, and asking for
 /// all of them is a deliberate act, because a large tree has a lot of markdown.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Scope {
-    /// Only the files named for todos.
-    Named,
-    /// Every `*.md` in the tree.
-    EveryMarkdown,
-}
+pub struct Wanted(u8);
 
-impl Scope {
-    /// Whether a file of this name is worth reading.
-    fn wants(self, name: &str) -> bool {
-        match self {
-            Self::Named => is_candidate(name),
-            Self::EveryMarkdown => name.to_lowercase().ends_with(".md"),
+impl Wanted {
+    /// Markdown named for todos: `TODO*`, `TASK*`, a `README`.
+    pub const TODO: Self = Self(1);
+    /// Markdown that is not named for todos.
+    pub const MARKDOWN: Self = Self(2);
+    /// Everything that is not markdown, read for its todo comments.
+    pub const CODE: Self = Self(4);
+    /// Every file a walk may open.
+    pub const ALL: Self = Self(7);
+
+    #[must_use]
+    pub const fn or(self, other: Self) -> Self {
+        Self(self.0 | other.0)
+    }
+
+    pub const fn has(self, other: Self) -> bool {
+        self.0 & other.0 != 0
+    }
+
+    /// Whether a walk that wants everything asked for this. Only that walk may replace
+    /// a list: a walk that read one kind knows nothing about the others.
+    pub const fn everything(self) -> bool {
+        self.0 == Self::ALL.0
+    }
+
+    /// Whether this walk reads the file at `path`, by what kind of file it is.
+    fn wants(self, path: &Path) -> bool {
+        match Source::of(path) {
+            Source::Comment => self.has(Self::CODE),
+            Source::Document if is_candidate(&name_of(path)) => self.has(Self::TODO),
+            Source::Document => self.has(Self::MARKDOWN),
         }
     }
+}
+
+/// A file's own name, which is what the convention is read from.
+fn name_of(path: &Path) -> String {
+    path.file_name()
+        .map(|name| name.to_string_lossy().into_owned())
+        .unwrap_or_default()
 }
 
 /// What a scan found, and what it left alone.
@@ -46,6 +73,8 @@ pub struct Scan {
     pub entries: Vec<Entry>,
     /// One line per thing the limits stopped, for the status line and `--check`.
     pub warnings: Vec<String>,
+    /// Files the walk opened, whether or not they were worth showing.
+    pub read: usize,
 }
 
 /// The files to show, from a directory or an explicit file.
@@ -54,7 +83,7 @@ pub struct Scan {
 /// file is shown whatever it holds. A non-UTF-8 file is an error as an argument
 /// and skipped in a walk.
 pub fn scan(path: &Path) -> Result<Scan, Error> {
-    scan_scope(path, Scope::Named)
+    scan_scope(path, Wanted::TODO.or(Wanted::CODE))
 }
 
 /// An entry for a file that is not read: named so a caller can still point at it.
@@ -68,9 +97,9 @@ fn blank(path: &Path, source: Source) -> Entry {
     }
 }
 
-/// The same, over the files `scope` names.
-pub fn scan_scope(path: &Path, scope: Scope) -> Result<Scan, Error> {
-    scan_scope_with(path, scope, &mut |_| {})
+/// The same, over the files `wanted` names.
+pub fn scan_scope(path: &Path, wanted: Wanted) -> Result<Scan, Error> {
+    scan_scope_with(path, wanted, &mut |_| {})
 }
 
 /// The same, and each entry is handed to `found` as it is read.
@@ -81,7 +110,7 @@ pub fn scan_scope(path: &Path, scope: Scope) -> Result<Scan, Error> {
 /// result — a reader that shows them as they come sorts them itself.
 pub fn scan_scope_with(
     path: &Path,
-    scope: Scope,
+    wanted: Wanted,
     found: &mut dyn FnMut(&Entry),
 ) -> Result<Scan, Error> {
     if !path.exists() {
@@ -106,7 +135,7 @@ pub fn scan_scope_with(
     let mut deeper = Vec::new();
     walk(
         path,
-        scope,
+        wanted,
         &mut scan,
         &mut deeper,
         &mut 0,
@@ -134,7 +163,7 @@ pub fn scan_scope_with(
 
 fn walk(
     root: &Path,
-    scope: Scope,
+    wanted: Wanted,
     scan: &mut Scan,
     deeper: &mut Vec<PathBuf>,
     seen: &mut usize,
@@ -176,7 +205,7 @@ fn walk(
                     } else {
                         deeper.push(path);
                     }
-                } else if scope.wants(&name) || Source::of(&path) == Source::Comment {
+                } else if wanted.wants(&path) {
                     if *seen >= limits::MAX_READ {
                         scan.warnings.push(format!(
                             "[warn] {} files is the limit; the walk stopped there",
@@ -196,6 +225,7 @@ fn walk(
         }
         level = below;
     }
+    scan.read = *seen;
 }
 
 /// The entry, and whether the file is worth listing: it must hold a task, a line
@@ -294,7 +324,7 @@ mod tests {
         write(root, "code.rs", "// TODO: (A) c\n");
         write(root, "README.md", "just prose\n");
         let mut heard: Vec<String> = Vec::new();
-        let scan = super::scan_scope_with(root, super::Scope::EveryMarkdown, &mut |entry| {
+        let scan = super::scan_scope_with(root, super::Wanted::ALL, &mut |entry| {
             heard.push(shown(root, &entry.path));
         })
         .unwrap();
@@ -327,9 +357,13 @@ mod tests {
             write(root, relative, "- [ ] a\n");
         }
         let mut heard: Vec<String> = Vec::new();
-        super::scan_scope_with(root, super::Scope::Named, &mut |entry| {
-            heard.push(shown(root, &entry.path));
-        })
+        super::scan_scope_with(
+            root,
+            super::Wanted::TODO.or(super::Wanted::CODE),
+            &mut |entry| {
+                heard.push(shown(root, &entry.path));
+            },
+        )
         .unwrap();
         assert_eq!(
             heard,
@@ -621,7 +655,7 @@ mod tests {
 mod scope_tests {
     use std::fs;
 
-    use super::{scan, scan_scope, Scope};
+    use super::{scan, scan_scope, Wanted};
 
     #[test]
     fn every_markdown_file_is_a_candidate_when_the_scope_says_so() {
@@ -631,7 +665,7 @@ mod scope_tests {
         fs::write(tmp.path().join("notes.txt"), "- [ ] c\n").unwrap();
 
         let named = scan(tmp.path()).unwrap();
-        let all = scan_scope(tmp.path(), Scope::EveryMarkdown).unwrap();
+        let all = scan_scope(tmp.path(), Wanted::ALL).unwrap();
         let seen = |found: &super::Scan| -> Vec<String> {
             found
                 .entries

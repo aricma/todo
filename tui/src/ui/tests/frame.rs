@@ -29,6 +29,25 @@ behave! {
             );
         }
 
+        "a panel says what it read in its own footer" {
+            let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] a\n")]);
+            app.pane = crate::state::action::Pane::Outline;
+            press(&mut app, ratatui::crossterm::event::KeyCode::Char('r'));
+            app.wait();
+
+            let rows = crate::ui::components::frame::message_footer(
+                &app,
+                crate::state::message::Panel::Index,
+                60,
+            );
+            let said: String = rows
+                .iter()
+                .flat_map(|line| line.spans.iter())
+                .map(|span| span.content.as_ref())
+                .collect();
+            must_contain(&said, "read 1 file");
+        }
+
         "the numbers on a border brighten with it" {
             let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] a\n")]);
             app.pane = crate::state::action::Pane::FileView;

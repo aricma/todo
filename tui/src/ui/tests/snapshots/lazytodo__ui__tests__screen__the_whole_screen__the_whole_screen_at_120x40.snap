@@ -3,7 +3,7 @@ source: tui/src/ui/tests/screen.rs
 expression: "masked(&app, &screen_at(&app, 120, 40).join(\"\\n\"))"
 ---
  ✅  lazytodo · …/<tree>
-╭ ● [1] files ───── * │ ✔ │ MD │ </> │ # │ @ ╮╭ [0] TODOs.md ──────────────────────────────────────────────────────────╮
+╭ ● [1] files ─── * ╷ ✔ ╷ MD ╷ </> ╷ # ╷ @ ──╮╭ [0] TODOs.md ──────────────────────────────────────────────────────────╮
 │TODOs.md  1/4  #1  @1                       ││1 # inbox                                                               │
 │                                            ││2                                                                       │
 │                                            ││3 - [ ] (B) @dave fix you #worst-bug-of-the-century                     │
@@ -40,5 +40,5 @@ expression: "masked(&app, &screen_at(&app, 120, 40).join(\"\\n\"))"
 │                                            ││                                                                        │
 │                                            ││                                                                        │
 ╰────────────────────────────────────────────╯╰─────────────────────────────────────────────────────────── 1/4  #1  @1 ╯
- tab index · shift+tab index · → TODOs.md · f search · ? help · q quit
- ↑/↓ nav · n new file · d delete file · [ overview · ] MD · y copy                                               <version>
+ tab index · shift+tab index · → TODOs.md · f search · ? help · q quit · R read all again
+ ↑/↓ nav · n new file · d delete file · [ overview · ] MD · y copy · r read todo files                           <version>

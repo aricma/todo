@@ -17,7 +17,13 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect) {
     let corner = format!("{} ", text::VERSION);
     let corner_width = UnicodeWidthStr::width(corner.as_str());
     let room = usize::from(area.width).saturating_sub(corner_width + 1);
-    let rows = vec![general(app), what_you_can_do(app, room)];
+    let rows = vec![
+        fitted(hints::general_keys(app), usize::from(area.width)),
+        fitted(
+            hints::modal_keys(app).unwrap_or_else(|| hints::section_keys(app)),
+            room,
+        ),
+    ];
     frame.render_widget(Paragraph::new(rows), area);
     frame.render_widget(
         Paragraph::new(Line::from(corner).style(dim())).alignment(Alignment::Right),
@@ -33,27 +39,16 @@ const fn last_row(area: Rect) -> Rect {
     }
 }
 
-// The keys every panel shares. Where you are is not said here: the active panel
-// carries a dot, and the numbers belong to the file they count. Never a message
-// either — what went wrong is drawn under the thing it went wrong on.
-fn general(app: &App) -> Line<'static> {
-    Line::from(format!(" {}", hints::general_keys(app))).style(dim())
-}
-
-// What the keyboard can do right now: the modal's own keys while one is open,
-// otherwise the active panel's. On its own row so the line above never clips it.
-//
-// The row stops at the corner: a key that does not fit is left off whole, because
-// half of `y copy` is not a key a reader can use.
-fn what_you_can_do(app: &App, room: usize) -> Line<'static> {
-    let keys = hints::modal_keys(app).unwrap_or_else(|| hints::section_keys(app));
+// A key that does not fit is left off whole, where it sits: half of `y copy` is not a key
+// a reader can use, and a long path in `→ …` should cost that one hint, not the row.
+fn fitted(keys: Vec<String>, room: usize) -> Line<'static> {
     let mut spans = vec![Span::raw(" ")];
     let mut used = 1;
     for key in keys {
         let gap = usize::from(used > 1) * 3;
         let width = UnicodeWidthStr::width(key.as_str());
         if used + gap + width > room {
-            break;
+            continue;
         }
         if gap > 0 {
             spans.push(Span::raw(" · "));

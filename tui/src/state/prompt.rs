@@ -7,6 +7,7 @@ pub enum Mode {
     AddingHeading(Prompt),
     Creating(crate::state::create::Create),
     Confirming(crate::state::confirm::Confirm),
+    Gone { path: std::path::PathBuf },
     Searching,
     Help,
 }

@@ -51,6 +51,17 @@ impl Tab {
         }
     }
 
+    pub const fn nothing(self) -> &'static str {
+        match self {
+            Self::Overview => "no files",
+            Self::Todos => "no todo files",
+            Self::Markdown => "no markdown files",
+            Self::Code => "no code files",
+            Self::Tags => "no tags",
+            Self::Assignments => "no assignments",
+        }
+    }
+
     pub fn marked(self) -> String {
         if self.symbol().eq_ignore_ascii_case(self.title()) {
             self.title().to_owned()

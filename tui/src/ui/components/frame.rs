@@ -7,7 +7,7 @@ use ratatui::widgets::{Block, BorderType, Padding};
 
 use aricma_todo_lib::model::Stats;
 
-use crate::state::message::{Panel, PanelKey};
+use crate::state::message::Panel;
 use crate::state::App;
 use crate::ui::helpers::consts::{ASSIGNEE, FRAME_PADDING, TAG, TITLE_COLOUR};
 use crate::ui::helpers::spans;
@@ -19,7 +19,13 @@ pub fn framed(
     area: Rect,
     of: Panel,
 ) -> (Block<'static>, Rect, Vec<Line<'static>>) {
-    let block = panel(title, focused).title_bottom(counts(app, focused));
+    // the counts are the document's, so only the panels that show one carry them
+    let block = match of {
+        Panel::FileView | Panel::Collection => {
+            panel(title, focused).title_bottom(counts(app, focused))
+        }
+        _ => panel(title, focused),
+    };
     let inner = block.inner(area);
     let messages = message_footer(app, of, inner.width as usize);
     let list = Rect {
@@ -33,14 +39,15 @@ pub fn framed(
 // panel's width, oldest first (RFC-051 rule 3). They take their rows from the list, never
 // from the frame, so nothing under them moves when one arrives.
 pub fn message_footer(app: &App, of: Panel, width: usize) -> Vec<Line<'static>> {
-    let key = match of {
-        Panel::Index | Panel::FileView | Panel::Collection => match app.open_file() {
-            Some(file) => PanelKey::showing(of, &file),
-            None => PanelKey::of(of),
-        },
-        other => PanelKey::of(other),
-    };
+    let key = app.panel_key(of);
     let mut rows = Vec::new();
+    // what is being read right now, in the panel that asked for it
+    if app.reading_here(of) {
+        rows.push(Line::from(Span::styled(
+            app.reading_words(),
+            crate::ui::helpers::consts::info_style(),
+        )));
+    }
     for message in app.messages.panel(&key) {
         let mark = crate::ui::helpers::consts::message_prefix(message.kind);
         let style = crate::ui::helpers::consts::message_style(message.kind);
@@ -129,11 +136,4 @@ pub fn counts(app: &App, focused: bool) -> Line<'static> {
     }
     spans.push(Span::styled(" ", base));
     Line::from(spans).alignment(Alignment::Right)
-}
-
-pub fn footer(app: &App, focused: bool, of: Panel) -> Line<'static> {
-    match of {
-        Panel::FileView | Panel::Collection => counts(app, focused),
-        _ => Line::default(),
-    }
 }

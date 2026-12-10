@@ -21,6 +21,10 @@ use crate::helpers::{shift, shown_path};
 use crate::text;
 use ratatui::crossterm::event::KeyEvent;
 
+fn is_gone(error: &Error) -> bool {
+    matches!(error, Error::Io(io) if io.kind() == std::io::ErrorKind::NotFound)
+}
+
 #[allow(clippy::struct_excessive_bools)]
 pub struct App {
     pub files: Vec<FileEntry>,
@@ -39,8 +43,6 @@ pub struct App {
     pub single: bool,
     // Which view of the places the panel must_contain; `[` and `]` step it (RFC-059).
     pub tab: Tab,
-    // Whether the walk has widened past the files named for todos; it never narrows.
-    pub wide: bool,
     pub warnings: Vec<String>,
     pub search: Search,
     pub last_sidebar: Pane,
@@ -56,6 +58,15 @@ pub struct App {
     pub failed: Option<Error>,
     loader: Option<load::Loader>,
     pub(crate) reading: bool,
+    walked: Vec<PathBuf>,
+    // whether the read in flight was asked for: the first walk's end is the session's
+    // success, and every later one is a note about what was asked for
+    asked: bool,
+    // the kind of file the read in flight opens, for the line that says what is happening
+    reading_what: Option<discover::Wanted>,
+    // the panel that asked for it, where the loading line and the count are said. `None`
+    // is the walk of the whole tree, which belongs to the session and is said at the top
+    pub(crate) reading_in: Option<PanelKey>,
     // Whether the document is still the walk's choice: a todo document that arrives
     // later takes it (RFC-015), and one key press ends that.
     pub(crate) auto: bool,
@@ -71,7 +82,7 @@ impl App {
             )));
         };
         let single = kind.is_file();
-        let loader = Loader::start(&path, discover::Scope::Named);
+        let loader = Loader::start(&path, load::Job::Start);
         Ok(Self {
             doc: Doc::parse_at(&path, ""),
             files: Vec::new(),
@@ -88,7 +99,6 @@ impl App {
             root: path,
             single,
             tab: Tab::default(),
-            wide: false,
             last_sidebar: Pane::Files,
             pane: Pane::FileView,
             baseline: Loaded {
@@ -105,6 +115,10 @@ impl App {
             failed: None,
             loader: Some(loader),
             reading: true,
+            walked: Vec::new(),
+            asked: false,
+            reading_what: Some(discover::Wanted::ALL),
+            reading_in: None,
             auto: true,
         })
     }
@@ -113,6 +127,9 @@ impl App {
     pub fn loaded(path: &Path) -> Result<Self, Error> {
         let mut app = Self::open(path)?;
         app.wait();
+        // a test wants the session at rest: the first read saying how much it read is the
+        // session speaking, not the thing the test is about
+        app.clear_message();
         match app.failed.take() {
             Some(error) => Err(error),
             None => Ok(app),
@@ -144,6 +161,10 @@ impl App {
         self.reading
     }
 
+    pub fn reading_words(&self) -> String {
+        text::reading(self.reading_what)
+    }
+
     pub fn has_a_file(&self) -> bool {
         !self.baseline.path.as_os_str().is_empty()
     }
@@ -163,12 +184,33 @@ impl App {
 
     pub(crate) fn take_report(&mut self, arrived: load::Arrived) {
         match arrived {
+            load::Arrived::Opened(loaded) => {
+                self.reading = false;
+                self.loader = None;
+                self.show(*loaded);
+                self.refresh_open();
+                self.said_what_it_read(load::Counts { read: 1, listed: 1 });
+            }
             load::Arrived::Entry(entry) => {
                 let wanted = self.should_become_the_document(&entry);
-                let at = self.files.partition_point(|held| {
+                self.walked.push(entry.path.clone());
+                let at = match self.files.binary_search_by(|held| {
                     aricma_todo_lib::discover::order::compare(&held.path, &entry.path)
-                        != std::cmp::Ordering::Greater
-                });
+                }) {
+                    Ok(at) => {
+                        let open = self.has_a_file() && at == self.file_idx;
+                        self.files[at] = *entry;
+                        if open {
+                            // the walk read this file: the document is the text it found
+                            if let Err(error) = self.open_current() {
+                                self.notify(&Event::ReadFailed(error.to_string()));
+                            }
+                        }
+                        self.rebuild_rows();
+                        return;
+                    }
+                    Err(at) => at,
+                };
                 // a file that sorts before the open one moves it down: `file_idx` is a
                 // position, and the document on screen is an identity
                 if self.has_a_file() && at <= self.file_idx {
@@ -180,23 +222,39 @@ impl App {
                     self.open_document_at(at);
                 }
             }
-            load::Arrived::Done { warnings, widened } => {
+            load::Arrived::Done {
+                warnings,
+                counts,
+                everything,
+            } => {
                 self.warnings = warnings;
-                if widened {
-                    self.tab = Tab::Overview;
-                    self.wide = true;
-                    self.rebuild_rows();
-                }
                 self.reading = false;
                 self.loader = None;
-                if !self.has_a_file() && self.failed.is_none() {
-                    self.fail_with_no_files();
+                self.keep_what_the_walk_found(everything);
+                self.said_what_it_read(counts);
+            }
+            // a file that is not there is news about the document, not about the folder
+            load::Arrived::Lost(error) => {
+                self.reading = false;
+                self.loader = None;
+                let path = self.baseline.path.clone();
+                if is_gone(&error) && self.has_a_file() {
+                    self.file_is_gone(&path);
+                } else {
+                    self.notify(&Event::ReadFailed(error.to_string()));
                 }
             }
+            // a walk that fails is about the folder, so a session survives it; the first
+            // walk failing is the session never having started
             load::Arrived::Failed(error) => {
                 self.reading = false;
                 self.loader = None;
-                self.failed = Some(error);
+                self.asked = false;
+                if self.has_a_file() {
+                    self.notify(&Event::RescanFailed(error.to_string()));
+                } else {
+                    self.failed = Some(error);
+                }
             }
         }
     }
@@ -537,7 +595,7 @@ impl App {
                 other => other,
             });
         }
-        let scan = discover::scan_scope(&self.root, self.scope())?;
+        let scan = discover::scan_scope(&self.root, discover::Wanted::ALL)?;
         self.files = scan.entries;
         self.warnings = scan.warnings;
         self.keep_the_file_listed(file)
@@ -567,7 +625,7 @@ impl App {
             .files
             .get(self.file_idx)
             .map(|entry| entry.path.clone());
-        let scan = discover::scan(&self.root)?;
+        let scan = discover::scan_scope(&self.root, discover::Wanted::ALL)?;
         self.files = scan.entries;
         self.warnings = scan.warnings;
         if self.files.is_empty() {
@@ -725,25 +783,6 @@ impl App {
         Ok(())
     }
 
-    // Scan the root again, as an outside change would, and open `focus` when the scan
-    // still lists it.
-    //
-    // A file the scan no longer lists is not kept and not opened: the list is what the
-    // scan found, and a scope a person narrowed is a scope a person meant (RFC-006).
-    pub(crate) fn rescan(&mut self, focus: &Path) -> Result<(), Error> {
-        let scan = discover::scan_scope(&self.root, self.scope())?;
-        self.files = scan.entries;
-        self.warnings = scan.warnings;
-        if let Some(index) = self.files.iter().position(|entry| entry.path == focus) {
-            self.file_idx = index;
-            self.rebuild_rows();
-            return self.open_current();
-        }
-        self.file_idx = self.file_idx.min(self.files.len().saturating_sub(1));
-        self.rebuild_rows();
-        self.open_current()
-    }
-
     fn keep_the_file_listed(&mut self, path: &Path) -> Result<(), Error> {
         if !self.files.iter().any(|entry| entry.path == path) {
             self.files.push(FileEntry {
@@ -790,28 +829,12 @@ impl App {
         })
     }
 
-    pub const fn scope(&self) -> discover::Scope {
-        if self.wide {
-            discover::Scope::EveryMarkdown
-        } else {
-            discover::Scope::Named
-        }
-    }
-
     pub fn step_tab(&mut self, delta: isize) {
         self.tab = if delta < 0 {
             self.tab.back()
         } else {
             self.tab.next()
         };
-        if self.tab != Tab::Todos && !self.wide {
-            self.wide = true;
-            let focus = self.current().path.clone();
-            if let Err(error) = self.rescan(&focus) {
-                self.notify(&Event::RescanFailed(error.to_string()));
-            }
-            return;
-        }
         self.rebuild_rows();
         if let Err(error) = self.preview_row() {
             self.notify(&Event::OpenFailed(error.to_string()));
@@ -859,17 +882,47 @@ impl App {
             Mode::Searching => return PanelKey::of(Panel::Search),
             Mode::Help => return PanelKey::of(Panel::Help),
             Mode::Confirming(_) => return PanelKey::of(Panel::Confirm),
+            Mode::Gone { .. } => return PanelKey::of(Panel::Gone),
             Mode::Conflicted => return PanelKey::of(Panel::Conflict),
             Mode::Normal => {}
         }
         match self.pane {
             Pane::Files => PanelKey::of(Panel::Files),
-            Pane::Outline => PanelKey::of(Panel::Index),
+            Pane::Outline => match self.open_file() {
+                Some(file) => PanelKey::showing(Panel::Index, &file),
+                None => PanelKey::of(Panel::Index),
+            },
             Pane::FileView | Pane::CollectionView => match self.open_file() {
                 Some(file) => PanelKey::showing(self.todo_panel(), &file),
                 None => PanelKey::of(self.todo_panel()),
             },
         }
+    }
+
+    // The key a panel's messages and its reading line are filed under: the document panels
+    // are keyed by the file they show, because that is what a message about them is about.
+    pub fn panel_key(&self, of: Panel) -> PanelKey {
+        match of {
+            Panel::Index | Panel::FileView | Panel::Collection => match self.open_file() {
+                Some(file) => PanelKey::showing(of, &file),
+                None => PanelKey::of(of),
+            },
+            other => PanelKey::of(other),
+        }
+    }
+
+    // Whether the read in flight says so in this panel: a read of one file or one kind says
+    // so where it was asked for, and the walk of the tree says so in the header instead.
+    pub fn reading_here(&self, of: Panel) -> bool {
+        self.reading
+            && self
+                .reading_in
+                .as_ref()
+                .is_some_and(|key| key == &self.panel_key(of))
+    }
+
+    pub const fn reading_the_tree(&self) -> bool {
+        self.reading && self.reading_in.is_none()
     }
 
     // Say what happened, in the place the catalogue names for it (RFC-056). One call site
@@ -945,26 +998,120 @@ impl App {
         Ok(())
     }
 
+    fn keep_what_the_walk_found(&mut self, everything: bool) {
+        let walked = std::mem::take(&mut self.walked);
+        let open = self.has_a_file().then(|| self.baseline.path.clone());
+        // a walk of one kind says nothing about the files of the other two
+        if everything {
+            self.files.retain(|entry| walked.contains(&entry.path));
+        }
+        if let Some(open) = open {
+            if !self.files.iter().any(|entry| entry.path == open) {
+                self.file_is_gone(&open);
+                return;
+            }
+            if let Some(at) = self.files.iter().position(|entry| entry.path == open) {
+                self.file_idx = at;
+            }
+        }
+        // nothing named for todos: the overview shows what the walk did find (RFC-059).
+        let tab = self.tab;
+        let nothing_for_todos = !self
+            .files
+            .iter()
+            .any(|entry| tab.holds_file(entry) || entry.source == Source::Comment);
+        if tab == Tab::Todos && !self.files.is_empty() && nothing_for_todos {
+            self.tab = Tab::Overview;
+        }
+        if !self.has_a_file() && self.failed.is_none() {
+            self.fail_with_no_files();
+        }
+        self.rebuild_rows();
+    }
+
+    // `r`: read again what the panel is showing, and nothing else (RFC-061 rule 3).
+    pub(crate) fn read_again(&mut self) {
+        let job = match self.pane {
+            Pane::FileView | Pane::Outline if self.has_a_file() => {
+                load::Job::One(self.baseline.path.clone())
+            }
+            Pane::Files => match self.tab {
+                Tab::Overview | Tab::Tags | Tab::Assignments => return,
+                Tab::Todos => load::Job::Only(discover::Wanted::TODO),
+                Tab::Markdown => load::Job::Only(discover::Wanted::MARKDOWN),
+                Tab::Code => load::Job::Only(discover::Wanted::CODE),
+            },
+            _ => return,
+        };
+        self.start(job);
+    }
+
+    // `R`: the whole tree, from any panel (RFC-061 rule 4). It belongs to the session, so
+    // it is said at the top and not in whichever panel had the cursor.
+    pub(crate) fn walk_again(&mut self) {
+        self.start(load::Job::Everything);
+        self.reading_in = None;
+    }
+
+    // Every read is the same: one at a time, off the loop that draws, and the screen says
+    // `[info] reading files` while it runs (RFC-061 rules 7 and 8).
+    fn start(&mut self, job: load::Job) {
+        if self.reading {
+            return;
+        }
+        self.walked.clear();
+        self.reading = true;
+        self.asked = true;
+        self.reading_what = job.reads();
+        self.reading_in = Some(self.here_panel());
+        self.loader = Some(Loader::start(&self.root, job));
+    }
+
+    fn said_what_it_read(&mut self, counts: load::Counts) {
+        let event = match (std::mem::take(&mut self.asked), self.reading_in.is_none()) {
+            // nobody asked: the session's own first read
+            (false, _) => Event::Ready(counts),
+            (true, false) => Event::Read(counts),
+            (true, true) => Event::Walked(counts),
+        };
+        self.notify(&event);
+    }
+
+    // the row above the one that is gone, or the row below when it was the first.
+    pub(crate) fn file_is_gone(&mut self, path: &Path) {
+        let at = self.files.iter().position(|entry| entry.path == path);
+        if let Some(at) = at {
+            self.files.remove(at);
+        }
+        self.collection = None;
+        self.items.clear();
+        self.mode = Mode::Gone {
+            path: path.to_path_buf(),
+        };
+        self.rebuild_rows();
+        if self.files.is_empty() {
+            self.baseline = Loaded {
+                path: PathBuf::new(),
+                text: String::new(),
+            };
+            self.fail_with_no_files();
+            return;
+        }
+        let next = at
+            .unwrap_or(self.file_idx)
+            .saturating_sub(1)
+            .min(self.files.len() - 1);
+        self.file_idx = next;
+        let survivor = self.files[next].path.clone();
+        self.focus_file(&survivor);
+        if let Err(error) = self.open_current() {
+            self.notify(&Event::ReadFailed(error.to_string()));
+        }
+    }
+
     pub fn saved(&mut self, loaded: Loaded) {
         self.baseline = loaded;
         self.refresh_open();
-    }
-
-    // Re-read the open file when something else wrote it, so the screen is
-    // never showing a stale document. A write of our own updates the baseline,
-    // so it never looks like a change.
-    //
-    // Refused while a prompt is open: replacing the document under someone who
-    // is typing would lose what they typed, and the save would then be refused
-    // with the usual "changed on disk" message.
-    pub fn refresh_from_disk(&mut self) -> Result<(), Error> {
-        if self.mode != Mode::Normal {
-            return Ok(());
-        }
-        if store::load(&self.current().path)?.text == self.baseline.text {
-            return Ok(());
-        }
-        self.reload()
     }
 
     pub fn reload(&mut self) -> Result<(), Error> {

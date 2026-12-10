@@ -25,12 +25,51 @@ pub const TODOS: &str = "todos";
 // is the shape a warning already uses — a line from the program about itself.
 pub const READING: &str = "[info] reading";
 
-pub const READING_FILES: &str = "[info] reading files";
+// What is being read while it is being read: a walk of one kind says which, because a tab
+// that reads its own kind is a shorter read and the line is where that is visible.
+pub fn reading(kind: Option<aricma_todo_lib::discover::Wanted>) -> String {
+    use aricma_todo_lib::discover::Wanted;
+    let files = match kind {
+        None => return READING.to_owned(),
+        Some(Wanted::TODO) => "todo files",
+        Some(kind) if kind == Wanted::MARKDOWN => "md files",
+        Some(kind) if kind == Wanted::CODE => "code files",
+        Some(_) => "files",
+    };
+    format!("[info] reading {files}")
+}
+
+// a fact about the folder, not a warning and not a message.
+pub fn nothing_here(what: &str, where_it_is: &str) -> String {
+    format!("{what} in {where_it_is}")
+}
 
 pub const TIDY_NOTHING: &str = "nothing to tidy";
+
+// What a read did, said when it lands and taken away by the next key. The second number is
+// how many of them had anything to show: a walk opens code files to look for a todo comment
+// and keeps the ones that had one, so `read 40 files` alone would not explain the three rows.
+pub fn read(counts: crate::state::load::Counts) -> String {
+    let files = match counts.read {
+        1 => "read 1 file".to_owned(),
+        read => format!("read {read} files"),
+    };
+    if counts.listed == counts.read {
+        files
+    } else {
+        format!("{files}, {} listed", counts.listed)
+    }
+}
 pub fn tidied() -> String {
     "tidied".to_owned()
 }
+
+// a statement, not a question; any key is the acknowledgement (RFC-061 rule 7).
+pub const GONE: &str = "gone";
+pub fn gone_what(path: &str) -> String {
+    format!("{path} is not there any more, so nothing was done")
+}
+pub const ACKNOWLEDGE: &str = " any key ";
 
 pub const SEARCH: &str = "search";
 

@@ -33,13 +33,16 @@ pub enum Event {
     CollectionNotReady(String),
 
     NothingToTidy,
+    Read(crate::state::load::Counts),
+    Walked(crate::state::load::Counts),
+    Ready(crate::state::load::Counts),
+    RescanFailed(String),
 
     ReadFailed(String),
     WriteFailed(String),
     OpenFailed(String),
     CreateFailed(String),
     DeleteFailed(String),
-    RescanFailed(String),
     ReloadFailed(String),
     CopyFailed(String),
 }
@@ -62,13 +65,17 @@ impl Event {
             Self::FileTooLong { file, lines } => Message::warn(text::too_long(file, *lines)),
             Self::CollectionNotReady(error) => Message::warn(error.clone()),
             Self::NothingToTidy => Message::note(text::TIDY_NOTHING),
+            // the first read is the session saying it is ready; a walk you asked for, and a
+            // tab's read, are notes about what you asked for
+            Self::Ready(counts) => Message::success(text::read(*counts)),
+            Self::Walked(counts) | Self::Read(counts) => Message::note(text::read(*counts)),
             Self::ReadFailed(error)
             | Self::WriteFailed(error)
             | Self::OpenFailed(error)
             | Self::CreateFailed(error)
             | Self::DeleteFailed(error)
-            | Self::RescanFailed(error)
             | Self::ReloadFailed(error)
+            | Self::RescanFailed(error)
             | Self::CopyFailed(error) => Message::failed(error.clone()),
         }
     }
@@ -80,13 +87,15 @@ impl Event {
             | Self::Tidied
             | Self::TookTheirs
             | Self::KeptMine
+            | Self::Walked(_)
+            | Self::Ready(_)
             | Self::ReadFailed(_)
             | Self::WriteFailed(_)
             | Self::OpenFailed(_)
             | Self::CreateFailed(_)
             | Self::DeleteFailed(_)
-            | Self::RescanFailed(_)
             | Self::ReloadFailed(_)
+            | Self::RescanFailed(_)
             | Self::CopyFailed(_) => Place::App,
             _ => Place::Panel,
         }
@@ -141,6 +150,30 @@ mod tests {
                             Place::Panel,
                         ),
                         (Event::NothingToTidy, Kind::Note, Place::Panel),
+                        (
+                            Event::Read(crate::state::load::Counts {
+                                read: 40,
+                                listed: 3,
+                            }),
+                            Kind::Note,
+                            Place::Panel,
+                        ),
+                        (
+                            Event::Walked(crate::state::load::Counts {
+                                read: 40,
+                                listed: 3,
+                            }),
+                            Kind::Note,
+                            Place::App,
+                        ),
+                        (
+                            Event::Ready(crate::state::load::Counts {
+                                read: 40,
+                                listed: 3,
+                            }),
+                            Kind::Success,
+                            Place::App,
+                        ),
                         (Event::ReadFailed("x".to_owned()), Kind::Error, Place::App),
                         (Event::WriteFailed("x".to_owned()), Kind::Error, Place::App),
                     ];

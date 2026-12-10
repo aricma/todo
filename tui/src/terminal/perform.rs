@@ -15,10 +15,16 @@ pub fn perform(app: &mut App, action: Action) {
                 let _ = error;
                 app.conflict();
             }
+            Err(Error::Io(error)) if error.kind() == std::io::ErrorKind::NotFound => {
+                app.file_is_gone(&app.baseline.path.clone());
+            }
             Err(error) => app.notify(&Event::WriteFailed(error.to_string())),
         },
         Action::Overwrite { text } => match store::overwrite(&app.baseline, &text) {
             Ok(saved) => app.saved(saved),
+            Err(Error::Io(error)) if error.kind() == std::io::ErrorKind::NotFound => {
+                app.file_is_gone(&app.baseline.path.clone());
+            }
             Err(error) => app.notify(&Event::WriteFailed(error.to_string())),
         },
         Action::Copy { text } => copy(&text),

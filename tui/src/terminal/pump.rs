@@ -1,6 +1,6 @@
 use aricma_todo_lib::error::Error;
 
-use super::consts::{IDLE_WAIT, READING_WAIT};
+use super::consts::READING_WAIT;
 use super::perform::perform;
 use crate::state::App;
 use crate::ui;
@@ -35,19 +35,8 @@ pub fn pump(terminal: &mut ratatui::DefaultTerminal, app: &mut App) -> Result<()
         if let Some(error) = app.failed.take() {
             return Err(error);
         }
-        let wait = if app.reading() {
-            READING_WAIT
-        } else {
-            IDLE_WAIT
-        };
-        if !event::poll(wait)? {
-            if !app.reading() {
-                if let Err(error) = app.refresh_from_disk() {
-                    app.notify(&crate::state::catalogue::Event::ReadFailed(
-                        error.to_string(),
-                    ));
-                }
-            }
+        // nothing is on a timer: only a walk in flight asks to be woken (RFC-061 rule 1).
+        if app.reading() && !event::poll(READING_WAIT)? {
             continue;
         }
         let action = match event::read()? {

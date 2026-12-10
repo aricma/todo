@@ -6,6 +6,27 @@ use crate::testing::{HEIGHT, WIDTH};
 
 const FIRST_FRAME_BUDGET: Duration = Duration::from_millis(1);
 
+// One frame at sixty a second. The slowest single step gets a hundred: a loaded machine
+// has one bad millisecond, a walk costs far more than that.
+const TAB_STEP_BUDGET: Duration = Duration::from_millis(16);
+const WORST_TAB_STEP: Duration = Duration::from_millis(100);
+
+fn tab_steps(app: &mut App) -> Vec<Duration> {
+    let _ = crate::testing::terminal(app, WIDTH, HEIGHT);
+    let mut ran = Vec::new();
+    for _ in 0..(2 * crate::state::Tab::ALL.len()) {
+        let stepped = Instant::now();
+        app.press(ratatui::crossterm::event::KeyCode::Char(']'));
+        let _ = crate::testing::terminal(app, WIDTH, HEIGHT);
+        ran.push(stepped.elapsed());
+    }
+    ran
+}
+
+fn slowest(ran: &[Duration]) -> Duration {
+    ran.iter().copied().max().unwrap_or_default()
+}
+
 fn root() -> PathBuf {
     match std::env::var_os("LAZYTODO_PERF_ROOT") {
         Some(path) => PathBuf::from(path),
@@ -108,5 +129,66 @@ fn the_scan_on_its_own() {
         "scan alone: {} ({} files worth showing)",
         millis(scanned.elapsed()),
         scan.entries.len()
+    );
+}
+
+// A step reads nothing, so a step costs a redraw (RFC-061).
+#[test]
+fn a_tab_step_never_waits_for_a_file() {
+    let scratch = tempfile::tempdir().unwrap();
+    for n in 0..400 {
+        let folder = scratch.path().join(format!("f{n:03}"));
+        std::fs::create_dir_all(&folder).unwrap();
+        std::fs::write(folder.join("TODOs.md"), "# t\n\n- [ ] a\n").unwrap();
+    }
+    let mut app = App::loaded(scratch.path()).expect("a session on a folder");
+    assert_eq!(app.files.len(), 400);
+
+    let ran = tab_steps(&mut app);
+    println!(
+        "400 files: slowest tab step {}, median {}",
+        millis(slowest(&ran)),
+        millis(ran[ran.len() / 2])
+    );
+    assert!(
+        ran[ran.len() / 2] < TAB_STEP_BUDGET,
+        "a tab step waited: median {}, slowest {}",
+        millis(ran[ran.len() / 2]),
+        millis(slowest(&ran))
+    );
+    assert!(
+        slowest(&ran) < WORST_TAB_STEP,
+        "one tab step waited for a file: {}",
+        millis(slowest(&ran))
+    );
+}
+
+#[test]
+#[ignore = "needs a large checkout; `mask test perf` runs it"]
+fn a_tab_step_on_a_real_tree_never_waits() {
+    let root = root();
+    assert!(
+        root.is_dir(),
+        "{}: clone a large repo there first (`mask test perf` does)",
+        root.display()
+    );
+    let mut app = App::loaded(&root).expect("a session on a real tree");
+    let ran = tab_steps(&mut app);
+    println!(
+        "{} files: slowest tab step {}, median {}",
+        app.files.len(),
+        millis(slowest(&ran)),
+        millis(ran[ran.len() / 2])
+    );
+    assert!(
+        ran[ran.len() / 2] < TAB_STEP_BUDGET,
+        "a tab step waited: median {}, slowest {}",
+        millis(ran[ran.len() / 2]),
+        millis(slowest(&ran))
+    );
+    assert!(
+        slowest(&ran) < WORST_TAB_STEP,
+        "one tab step waited for a file: {}",
+        millis(slowest(&ran))
     );
 }

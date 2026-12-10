@@ -130,7 +130,6 @@ behave! {
                 Tab::Todos,
                 "it opens on the tab it was written for"
             );
-            assert!(!app.wide, "and nothing was widened to open it");
         }
 
         "a folder with its todos in an unnamed file opens that file" {
@@ -140,7 +139,6 @@ behave! {
                 tmp.path().canonicalize().unwrap().join("backlog.md")
             );
             assert_eq!(app.tab, Tab::Overview, "the tab that holds what was found");
-            assert!(app.wide, "the walk widened to find it");
             assert_eq!(app.tasks().len(), 1);
             assert!(!tmp.path().join("TODOs.md").exists());
         }
@@ -764,41 +762,155 @@ behave! {
             must_contain(&text, "! a todo needs a title");
         }
 
-        "an external write is picked up without leaving a note" {
+        "a session that has finished reading says how many files it read" {
             let tmp = tempfile::tempdir().unwrap();
-            let path = tmp.path().join("TODOs.md");
-            std::fs::write(&path, "- [ ] a\n").unwrap();
-            let mut app = crate::state::App::loaded(&path).unwrap();
+            std::fs::write(tmp.path().join("TODOs.md"), "- [ ] a\n").unwrap();
+            let mut app = crate::state::App::open(tmp.path()).unwrap();
+            app.wait();
 
-            std::fs::write(&path, "- [ ] a\n- [ ] written elsewhere\n").unwrap();
-            app.refresh_from_disk().unwrap();
-
-            assert_eq!(app.doc.render(), "- [ ] a\n- [ ] written elsewhere\n");
-            assert!(app.messages.is_empty());
+            let said = app.messages.app().map(|message| message.text.clone());
+            must_contain(&said.unwrap_or_default(), "read 1 file");
         }
 
-        "a refresh waits while something is being typed" {
+        "a read asked for in the index is said in the index" {
+            let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] a\n")]);
+            app.pane = Pane::Outline;
+
+            press(&mut app, KeyCode::Char('r'));
+
+            assert_eq!(
+                app.reading_in,
+                Some(app.panel_key(crate::state::message::Panel::Index)),
+                "the panel that asked says so while it runs"
+            );
+            app.wait();
+
+            let key = app.panel_key(crate::state::message::Panel::Index);
+            let said = app.messages.panel(&key).last().cloned();
+            must_contain(
+                &said.map(|message| message.text).unwrap_or_default(),
+                "read 1 file"
+            );
+            assert!(
+                app.messages
+                    .panel(&crate::state::message::PanelKey::of(
+                        crate::state::message::Panel::Files
+                    ))
+                    .is_empty(),
+                "and not in the files panel"
+            );
+        }
+
+        "`r` in the file view reads the file again and leaves no note" {
             let tmp = tempfile::tempdir().unwrap();
             let path = tmp.path().join("TODOs.md");
             std::fs::write(&path, "- [ ] a\n").unwrap();
             let mut app = crate::state::App::loaded(&path).unwrap();
             app.pane = Pane::FileView;
-            app.press(KeyCode::Char('n'));
+
+            std::fs::write(&path, "- [ ] a\n- [ ] written elsewhere\n").unwrap();
+            press(&mut app, KeyCode::Char('r'));
+            app.wait();
+
+            assert_eq!(app.doc.render(), "- [ ] a\n- [ ] written elsewhere\n");
+            must_contain(&app.message_text(), "read 1 file");
+        }
+
+        "`r` inside a field is the letter r" {
+            let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] a\n")]);
+            app.pane = Pane::FileView;
+            press(&mut app, KeyCode::Char('n'));
             type_text(&mut app, "half typed");
 
-            std::fs::write(&path, "- [ ] a\n- [ ] elsewhere\n").unwrap();
-            app.refresh_from_disk().unwrap();
+            press(&mut app, KeyCode::Char('r'));
 
             assert_eq!(
-                app.doc.render(),
-                "- [ ] a\n- [ ]\n",
-                "the document is left alone, row and all"
-            );
-            assert_eq!(
                 app.mode,
-                Mode::Adding(crate::state::prompt::Prompt::new("half typed")),
-                "and the typing survives"
+                Mode::Adding(Prompt::new("half typedr")),
+                "the field owns the keyboard, so a read cannot land in the middle of it"
             );
+        }
+
+        "`r` on a tab reads every file the tab lists" {
+            let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] a\n"), ("TASKS.md", "- [ ] b\n")]);
+            app.pane = Pane::Files;
+            app.tab = Tab::Todos;
+            let first = app.files[0].path.clone();
+            std::fs::write(&first, "- [ ] a\n- [ ] b\n- [ ] c\n").unwrap();
+
+            press(&mut app, KeyCode::Char('r'));
+            app.wait();
+
+            assert_eq!(
+                app.files[0].stats.all, 3,
+                "the counts beside a row follow the file"
+            );
+            must_contain(&app.message_text(), "read 2 files");
+        }
+
+        "a read says how many files it opened and how many made the list" {
+            let (_tmp, mut app) = app(&[
+                ("a/TODOs.md", "- [ ] one\n"),
+                ("one.rs", "// TODO: here\n"),
+                ("two.rs", "fn nothing() {}\n"),
+                ("three.rs", "fn nothing() {}\n"),
+            ]);
+            app.pane = Pane::Files;
+            app.tab = Tab::Code;
+
+            press(&mut app, KeyCode::Char('r'));
+            app.wait();
+
+            must_contain(
+                &app.message_text(),
+                "read 3 files, 1 listed",
+            );
+        }
+
+        "`r` is not offered where the panel shows no one kind of file" {
+            let (tmp, mut app) = app(&[("TODOs.md", "- [ ] a #home\n")]);
+            app.pane = Pane::Files;
+            app.tab = Tab::Tags;
+            // made after the walk, so only a walk can find it
+            std::fs::write(tmp.path().join("TASKS.md"), "- [ ] b #home\n").unwrap();
+
+            press(&mut app, KeyCode::Char('r'));
+            app.wait();
+
+            assert_eq!(
+                app.files.len(),
+                1,
+                "a tab with no kind of its own reads nothing: the walk is R"
+            );
+        }
+
+        "a tab reads its own kind and leaves the other two alone" {
+            let (_tmp, mut app) = app(&[
+                ("TODOs.md", "- [ ] (A) a\n"),
+                ("notes.md", "- [ ] b\n"),
+                ("retry.rs", "// TODO: c\n"),
+            ]);
+            app.pane = Pane::Files;
+            app.tab = Tab::Todos;
+            let notes = app.files.iter().position(|one| one.path.ends_with("notes.md"));
+            let code = app.files.iter().position(|one| one.path.ends_with("retry.rs"));
+            assert!(notes.is_some() && code.is_some());
+            for entry in &mut app.files {
+                entry.stats.all = 9;
+            }
+
+            press(&mut app, KeyCode::Char('r'));
+            app.wait();
+
+            let todos = app
+                .files
+                .iter()
+                .find(|one| one.path.ends_with("TODOs.md"))
+                .unwrap();
+            assert_eq!(todos.stats.all, 1, "the tab's own file was read");
+            assert_eq!(app.files[notes.unwrap()].stats.all, 9, "notes.md was not");
+            assert_eq!(app.files[code.unwrap()].stats.all, 9, "retry.rs was not");
+            must_contain(&app.message_text(), "read 1 file");
         }
 
         "a paste into a field is text and a paste into a file list says where" {
@@ -824,12 +936,12 @@ behave! {
         }
 
         "the tabs filter the same list of places" {
-            let (tmp, mut app) = app(&[
+            let (_tmp, mut app) = app(&[
                 ("TODOs.md", "- [ ] a #home @sam\n"),
                 ("backlog.md", "- [ ] b #home\n"),
+                ("notes.md", "- [ ] d #other\n"),
                 ("retry.rs", "// TODO: c @sam\n"),
             ]);
-            std::fs::write(tmp.path().join("notes.md"), "- [ ] d #other\n").unwrap();
             app.pane = Pane::Files;
             assert_eq!(app.tab, Tab::Todos, "it opens on the todos");
             assert_eq!(crate::state::tests::listed(&app), ["TODOs.md"], "and on the convention's files");
@@ -837,7 +949,6 @@ behave! {
             press(&mut app, KeyCode::Char(']'));
             assert_eq!(app.tab, Tab::Markdown);
             assert_eq!(crate::state::tests::listed(&app), ["backlog.md", "notes.md"]);
-            assert!(app.wide, "the first step past todos is the wider walk");
 
             press(&mut app, KeyCode::Char(']'));
             assert_eq!(app.tab, Tab::Code);
@@ -873,21 +984,68 @@ behave! {
             assert_eq!(app.tab, Tab::Tags);
         }
 
-        "the walk widens once and the tabs are a filter after that" {
+        "one walk fills every tab and a step of the tabs reads nothing" {
             let (tmp, mut app) = app(&[("TODOs.md", "- [ ] a\n")]);
             std::fs::write(tmp.path().join("backlog.md"), "- [ ] b\n").unwrap();
             app.pane = Pane::Files;
-            assert!(!app.wide);
-            assert_eq!(app.files.len(), 1, "the narrow walk found one file");
+            // the file is made after the walk, so only a walk can bring it in (RFC-061)
+            assert_eq!(app.files.len(), 1, "the walk ran before the file was made");
 
             press(&mut app, KeyCode::Char(']'));
-            assert!(app.wide);
-            assert_eq!(app.files.len(), 2, "the wide walk found both");
+            assert_eq!(app.tab, Tab::Markdown);
+            assert_eq!(app.files.len(), 1, "a step of the tabs scans nothing");
 
-            press(&mut app, KeyCode::Char('['));
-            assert_eq!(app.tab, Tab::Todos);
-            assert_eq!(crate::state::tests::listed(&app), ["TODOs.md"]);
-            assert_eq!(app.files.len(), 2, "nothing was forgotten");
+            press(&mut app, KeyCode::Char(']'));
+            press(&mut app, KeyCode::Char(']'));
+            press(&mut app, KeyCode::Char(']'));
+            press(&mut app, KeyCode::Char(']'));
+            assert_eq!(app.tab, Tab::Overview, "and nothing was read on the way round");
+
+            press(&mut app, KeyCode::Char('R'));
+            app.wait();
+            app.wait();
+            assert_eq!(app.files.len(), 2, "the walk, from the overview");
+            must_contain(&crate::state::tests::listed(&app).join(" "), "backlog.md");
+        }
+
+        "`r` on a file that is gone says so and the row above becomes the document" {
+            let (_tmp, mut app) = app(&[("a/TODOs.md", "- [ ] a\n"), ("b/TODOs.md", "- [ ] b\n")]);
+            app.pane = Pane::Files;
+            press(&mut app, KeyCode::Down);
+            app.pane = Pane::FileView;
+            let gone = app.current().path.clone();
+            must_contain(&app.doc.render(), "- [ ] b");
+            std::fs::remove_file(&gone).unwrap();
+
+            press(&mut app, KeyCode::Char('r'));
+            app.wait();
+
+            assert_eq!(
+                app.mode,
+                Mode::Gone { path: gone.clone() },
+                "the file is named, and nothing else happened"
+            );
+            must_contain(&app.doc.render(), "- [ ] a");
+            assert!(
+                !app.files.iter().any(|entry| entry.path == gone),
+                "a file that is not there is not listed"
+            );
+
+            press(&mut app, KeyCode::Char('j'));
+            assert_eq!(app.mode, Mode::Normal, "any key accepts the statement");
+        }
+
+        "the first file gone leaves the cursor on the one below it" {
+            let (_tmp, mut app) = app(&[("a/TODOs.md", "- [ ] a\n"), ("b/TODOs.md", "- [ ] b\n")]);
+            app.pane = Pane::FileView;
+            let gone = app.files[0].path.clone();
+            std::fs::remove_file(&gone).unwrap();
+
+            press(&mut app, KeyCode::Char('r'));
+            app.wait();
+
+            assert!(matches!(app.mode, Mode::Gone { .. }));
+            must_contain(&app.doc.render(), "- [ ] b");
         }
 
         "`g` and `shift` down reach the ends of the panel from a collection row" {

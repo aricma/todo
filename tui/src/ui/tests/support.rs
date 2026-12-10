@@ -105,7 +105,9 @@ pub(super) fn unwrapped(rows: &[String]) -> String {
 pub(super) fn files_panel(app: &crate::state::App) -> Vec<String> {
     let mut rows: Vec<String> = screen(app)
         .iter()
-        .skip_while(|line| !line.contains("files"))
+        // the panel's own title, because the header says `[info] reading files` while
+        // the tree is being read
+        .skip_while(|line| !line.contains("[1] files"))
         .skip(1)
         .take_while(|line| !line.contains('╰'))
         .map(|line| {

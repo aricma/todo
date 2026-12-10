@@ -175,6 +175,22 @@ behave! {
             ));
         }
 
+        "the file that is gone as it is drawn at 80x24" {
+            let (_tmp, mut app) = app(&[("a/TODOs.md", "- [ ] a\n"), ("b/TODOs.md", "- [ ] b\n")]);
+            app.pane = crate::state::action::Pane::Files;
+            press(&mut app, ratatui::crossterm::event::KeyCode::Down);
+            std::fs::remove_file(app.current().path.clone()).unwrap();
+            app.pane = crate::state::action::Pane::FileView;
+            press(&mut app, ratatui::crossterm::event::KeyCode::Char('r'));
+            app.wait();
+            assert!(matches!(app.mode, crate::state::prompt::Mode::Gone { .. }));
+
+            insta::assert_snapshot!(crate::ui::tests::support::masked(
+                &app,
+                &screen(&app).join("\n")
+            ));
+        }
+
         "the search popover as it is drawn at 80x24" {
             let (_tmp, mut app) = app(&[("TODOs.md", "# inbox\n\n- [ ] pay rent #home\n")]);
             press(&mut app, ratatui::crossterm::event::KeyCode::Char("f".chars().next().unwrap()));
@@ -398,6 +414,8 @@ behave! {
             for (keys, does) in [
                 ("tab", "next section"),
                 ("esc", "dismiss it"),
+                ("r", "read file"),
+                ("R", "read all again"),
                 ("ctrl+u", "empty the search"),
                 ("↑/↓", "nav"),
                 ("enter", "open file"),

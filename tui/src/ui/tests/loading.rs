@@ -19,24 +19,20 @@ behave! {
             insta::assert_snapshot!(masked(&app, &text));
         }
 
-        "a list still growing says so in its footer" {
+        "a list still growing says so at the top" {
             let (_tmp, app) = crate::ui::tests::loading::partly_read(&[
                 ("a/TODOs.md", "- [ ] a\n"),
                 ("b/TASKS.md", "- [ ] b\n"),
                 ("c/README.md", "- [ ] c\n"),
             ]);
 
+            // a walk of the whole tree is the session's, so it is said beside the path
+            let header = crate::testing::screen(&app).remove(0);
+            must_contain(&header, "[info] reading files");
             let panel = files_panel(&app);
-            assert_eq!(
-                panel.last().map(String::as_str),
-                Some("[info] reading files"),
-                "the footer carries the line:\n{panel:#?}"
-            );
             assert!(
-                panel
-                    .iter()
-                    .all(|row| !row.contains("reading files") || row.trim() == "[info] reading files"),
-                "{panel:#?}"
+                panel.iter().all(|row| !row.contains("reading files")),
+                "and not under it:\n{panel:#?}"
             );
             assert_eq!(
                 panel.iter().filter(|row| row.contains("TODOs.md")).count(),

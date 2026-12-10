@@ -2,7 +2,7 @@
 source: tui/src/ui/tests/loading.rs
 expression: "masked(&app, &text)"
 ---
- ✅  lazytodo · …/<tree>
+ ✅  lazytodo · …/<tree>                             [info] reading files
 ╭ ● [0] todos ─────────────────────────────────────────────────────────────────╮
 │                                                                              │
 │                                                                              │
@@ -22,7 +22,7 @@ expression: "masked(&app, &text)"
 │                                                                              │
 │                                                                              │
 │                                                                              │
-│[info] reading                                                                │
+│                                                                              │
 ╰───────────────────────────────────────────────────────────────────────── 0/0 ╯
- ← files · f search · ? help · q quit
- ↑/↓ nav · y copy                                                        <version>
+ ← files · f search · ? help · q quit · R read all again
+ ↑/↓ nav · y copy · r read file                                          <version>

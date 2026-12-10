@@ -6,7 +6,7 @@ use crate::testing::{
     WIDTH,
 };
 use crate::ui::helpers::consts::{self, ASSIGNEE, TAG};
-use crate::ui::tests::support::{files_panel, thumb_rows_in};
+use crate::ui::tests::support::{files_panel, texts, thumb_rows_in};
 
 behave! {
     "the files panel" {
@@ -71,6 +71,18 @@ behave! {
                     "README.md",
                 ]
             );
+        }
+
+        "a tab with nothing in it says which files are missing and where" {
+            let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] (A) a\n")]);
+            app.pane = crate::state::action::Pane::Files;
+            press(&mut app, ratatui::crossterm::event::KeyCode::Char(']'));
+            press(&mut app, ratatui::crossterm::event::KeyCode::Char(']'));
+
+            must_contain(&texts(&app), "no code files in");
+
+            press(&mut app, ratatui::crossterm::event::KeyCode::Char(']'));
+            must_contain(&texts(&app), "no tags in");
         }
 
         "a file row counts its tags and people in their own colours" {

@@ -24,5 +24,5 @@ expression: "masked(&app, &screen(&app).join(\"\\n\"))"
 │                            ││                                                │
 │                            ││                                                │
 ╰────────────────────────────╯╰─────────────────────────────────── 1/2  #1  @1 ╯
- ← index · f search · ? help · q quit
- ↑/↓ nav · x / space toggle · K / J move · d delete · n add · e edit     <version>
+ ← index · f search · ? help · q quit · R read all again
+ ↑/↓ nav · x / space toggle · K / J move · A-D prio · n add · e edit     <version>

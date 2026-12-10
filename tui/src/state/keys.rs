@@ -113,6 +113,10 @@ impl App {
             Mode::Creating(create) => self.creating(create, code),
             Mode::Help => self.keys_on_the_help_page(code),
             Mode::Confirming(confirm) => self.confirming(confirm, code),
+            Mode::Gone { .. } => {
+                self.mode = Mode::Normal;
+                None
+            }
             Mode::Conflicted => self.conflicted(code),
             Mode::Normal => self.normal(code),
         }
@@ -423,6 +427,14 @@ impl App {
                 None
             }
             KeyCode::Char('e') => self.ask_edit(),
+            KeyCode::Char('r') => {
+                self.read_again();
+                None
+            }
+            KeyCode::Char('R') => {
+                self.walk_again();
+                None
+            }
             // a number jumps to the panel whose title carries it (RFC-001), and the
             // panel a person works in most is `0` — the one thing lazygit and this
             // screen agree on. `0` used to clear a priority; the letter a todo already
