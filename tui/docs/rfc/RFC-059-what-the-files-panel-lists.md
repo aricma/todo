@@ -63,6 +63,13 @@ has to be told, row by row, which kind of thing it is standing on.
 9. **`h` MUST be removed**, and no key **MUST** be left that hides a file from the list: the tabs
    filter what is shown and the walk has already decided what is known.
 
+10. A row's numbers **MUST** be the numbers its source can have, on whichever tab lists it.
+    The rule is the file's, not the view's: a code file is counted the same on `overview`, on
+    `code`, and when its own view is open. A file of checkboxes counts
+    what is done against how many there are, because both are in the file. A file of todo
+    comments has no done state ([RFC-016](RFC-016-a-comment-todo.md) rule 6), so it **MUST** say
+    how many todos it holds and nothing else: `retry.rs  3`, never `0/3`.
+
 ## Why not the alternative
 
 **The words alone**, which is where this started. A border wide enough for `overview` and
