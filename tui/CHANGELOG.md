@@ -12,10 +12,14 @@ release.
 
 ## Added
 
-The index rows carry their chapter's numbers: `# inbox  1/4  A2 C1` is what is done against
-how many todos sit under that heading, then the ranks under it with a count each, in the colours
-a rank wears. A rank nobody used is not listed, and a chapter with nothing under it is the heading
-alone.
+A view with nothing in it says so once the folder has been read: `no code files in
+web`, `no tags in web`. The tabs on the files panel also end in a stretch of the border, so
+the last of them is not glued to the frame.
+
+The index rows carry their chapter's numbers: `# inbox  1/4  A2 C1` is what is done
+against how many todos sit under that heading, then the ranks under it with a count
+each, in the colours a rank wears. A rank nobody used is not listed, and a chapter with
+nothing under it is the heading alone.
 
 A todo whose title is past the 1024 bytes OPS allows says so on a row under itself, for as long
 as the file is open, and `y` on it answers in the header instead of putting a document on the
@@ -24,9 +28,9 @@ disagree about it.
 
 The files panel has tabs now: `overview`, `todos`, `MD`, `code`, `#` and `@`, stepped with
 `[` and `]` — which name the tab they land on, `[ overview` or `] md` — and drawn on the
-panel's border as `* overview │ ✔ todos │ MD │ </> code │ # tags │ @ assignments` where the
-border is wide, and as the marks alone on a narrow one, so a person reads the words once and
-then knows the marks in a narrow pane. Each tab is a view of the same places, filtered:
+panel's border as `* overview ╷ ✔ todos ╷ MD ╷ </> code ╷ # tags ╷ @ assignments ──`
+where the border is wide, and as the marks alone on a narrow one, so a person reads the words
+once and then knows the marks in a narrow pane. Each tab is a view of the same places, filtered:
 the files by what they are, the collections by what they gather — `#` the tags, `@` the
 assignments. A session opens on `todos`,
 because that is what a session is for, and the tab stays where it was left. On a narrow terminal
@@ -61,6 +65,13 @@ already reads right is left alone, and nothing is written unless `Y` answers the
 that comes first.
 
 ## Changed
+
+The screen reads your files when you ask it to, not on a timer, so an idle session does
+nothing and a key is answered at once. `r` reads what you are looking at and `R` reads the
+whole folder from any panel, both while the screen keeps drawing, both ending in what they
+read and how much of it had anything to show: `read 40 files, 3 listed`, in the header for
+`R` and in the panel for `r`. A file deleted outside the tool is named in a box instead of
+quietly disappearing.
 
 The popover that asks before a delete or a tidy is now the same width as the field popovers, and
 never taller than three rows: a long path is shortened from the front, a long todo is cut at the
