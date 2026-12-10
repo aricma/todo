@@ -1,7 +1,7 @@
 # About when the screen reads the disk
 
 - **Date:** 2026-12-08
-- **Related:** [RFC-009](RFC-009-keys.md), [RFC-032](RFC-032-the-loading-state.md), [RFC-057](RFC-057-what-takes-a-write-back.md), [RFC-059](RFC-059-what-the-files-panel-lists.md)
+- **Related:** [RFC-009](RFC-009-keys.md), [RFC-032](RFC-032-the-loading-state.md), [RFC-057](RFC-057-what-takes-a-write-back.md), [RFC-059](RFC-059-what-the-files-panel-lists.md), [RFC-062](RFC-062-what-a-session-keeps.md), [RFC-063](RFC-063-what-happens-between-keys.md)
 
 ## Context
 

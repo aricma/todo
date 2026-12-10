@@ -97,6 +97,8 @@ Everything a person reads on screen has a name, and the names are in
 | 059 | [About what the files panel lists](RFC-059-what-the-files-panel-lists.md) | six views of the places, one walk, and no key that hides a file |
 | 060 | [About what a box is drawn as](RFC-060-what-a-box-is-drawn-as.md) | a tick on the screen, `[x]` in the file, and the file text on the clipboard |
 | 061 | [About when the screen reads the disk](RFC-061-when-the-screen-reads-the-disk.md) | no timer, `R` reads what is in front of the cursor, and the write stays the only other reader |
+| 062 | [What a session keeps](RFC-062-what-a-session-keeps.md) | nothing is written beside the todo files, and every run meets the folder as it is now |
+| 063 | [What happens between keys](RFC-063-what-happens-between-keys.md) | a key starts the work, one task runs off the draw loop, and an idle session does nothing at all |
 
 ### Next
 

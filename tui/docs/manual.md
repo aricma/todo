@@ -483,6 +483,10 @@ the ones the highlighted row's file allows.
 - **A move**: the line, in its new place; the file's order is the only order.
 - **Nothing before `enter`.** A cancelled add or edit, or a quit mid-way, is not a line
   on anyone's file.
+- **Nothing beside the files.** No settings file, no cache, no record of the session: the
+  folder is the whole of what the program knows, and what it writes there are todos.
+- **Nothing between runs.** Every run meets the folder as it is now: the files panel on the
+  todos tab, nothing open, the cursor at the top. Where you were is a key away, not a memory.
 
 ### When the file changed on disk
 
