@@ -73,9 +73,14 @@ the benefit is mostly duplicate of something the user already has.
    line, against a body, or by a score of how alike two lines are, is the shape the general case
    above describes, and it is not to be built.
 4. **A destructive key MUST ask first, and the question MUST say how much it takes**
-   ([RFC-009](RFC-009-keys.md)). With no way back the question is the whole guard,
-   so a delete that takes the todos under a todo says so, and a rewrite of a whole file asks
-   ([RFC-046](RFC-046-asking-before-a-tidy.md)).
+   ([RFC-009](RFC-009-keys.md)). With no way back the question is the whole guard, so a delete
+   that takes the todos under a todo says so, and a rewrite of a whole file asks
+   ([RFC-046](RFC-046-asking-before-a-tidy.md)). **A question about a file MUST name that file and
+   what it holds**: its line count, its todos and how many are done, its tags, its people and its
+   ranks, each said only when there is one, and read at the moment of asking — the question is the
+   last moment at which the file can be looked at. The file a question names **MUST** be the file
+   its yes takes: the row under the cursor and the document on the screen can differ, and a
+   question about one file that deletes another is the worst kind of wrong.
 5. **The app MUST NOT offer a key that has no job.** There is no undo key, no redo key, no forget key
    and no switch for a list that does not exist, and no new key takes their place
    ([RFC-052](RFC-052-message-kinds.md)).

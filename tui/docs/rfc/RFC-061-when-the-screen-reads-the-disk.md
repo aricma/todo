@@ -59,11 +59,16 @@ So this is a decision about speed: which of the two a todo tool spends on being 
    from the panels ([RFC-009](RFC-009-keys.md) rule 8), so a read can never land in the middle of
    a half-typed todo: `R` inside a field is the letter `R`.
 7. **A file that a read finds gone MUST be said out loud, and MUST stop whatever was being
-   done.** Three arrivals reach the same statement: `R` finding it gone, an action on the file
-   finding it gone, and a write finding it gone. The screen names the file, any key accepts, the
+   done.** Four arrivals reach the same statement: `R` finding it gone, an action on the file
+   finding it gone, a write finding it gone, and `Y` on a file that another hand removed while
+   the question before deleting it was open. The screen names the file, any key closes the box —
+   and the border says `any key close`, because a key that is offered must say what it does — the
    action is abandoned, and the cursor goes to the row above the one that is gone and opens it;
    when it was the first row, to the one below. A file that disappears is news, and news that
-   changes the screen without a word is indistinguishable from a bug.
+   changes the screen without a word is indistinguishable from a bug. **A file that is gone
+   MUST NOT take the screen down**: the open file is a position in a list that just changed, so
+   every reader is in range or asks whether there is a file at all — a stale position draws the
+   wrong row, it never stops the program.
 8. **Every read MUST have the same shape**: it says what is being read while it runs, it
    happens off the loop that draws, and it ends by saying how many files it read
    ([RFC-032](RFC-032-the-loading-state.md)). A walk of one kind **MUST** name its kind

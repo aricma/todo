@@ -363,16 +363,27 @@ line exactly as it was.
 ### Deleting
 
 `d` on a todo removes the line; a capital `Y` confirms and any other key cancels. `d`
-in the files panel asks the same question, always — the panel says which file:
+in the files panel asks the same question, always — and it says what goes, because a file
+carries everything in it:
 
 ```
-╭ delete file ─────────────────────────╮
-│ a/TODOs.md                           │
-╰─────────────── esc cancel · Y delete ╯
+╭ delete file ──────────────────────────────────╮
+│ web/TODOs.md                                  │
+│ 312 lines, 40 todos, 12 done, 6 tags, 3       │
+│ people, A4 B2 C1                              │
+│ The whole file goes, and there is no undo.    │
+╰──────────────────────── esc cancel · Y delete ╯
 ```
+
+The numbers are read at the moment you ask, and only the parts that are there are named: a
+file with no tags says nothing about tags. The file the question names is the file under the
+cursor in the files panel, which is not always the document beside it, and it is the file
+`Y` removes.
 
 Only a capital `Y` deletes; `esc`, `enter`, `n` and a lowercase `y` all cancel. After a
-file is deleted a neighbour opens; deleting the last one ends the session.
+file is deleted a neighbour opens; deleting the last one ends the session. A file someone else
+removed while the question was open is not reported as a failure: the box says it is not there any
+more, and the row goes with it.
 
 ### Copying
 
@@ -555,10 +566,11 @@ acted on it, or tried to write to it:
 ╭ gone ────────────────────────────────╮
 │ web/TODOs.md is not there any more,  │
 │ so nothing was done                  │
-╰───────────────────────── any key ────╯
+╰─────────────────── any key close ────╯
 ```
 
-Any key accepts it. The cursor lands on the row above the one that is gone, and that file
+Any key closes it, and the border says so: the box is a statement about a file, and a key here
+does nothing to any file. The cursor lands on the row above the one that is gone, and that file
 becomes the document — the row below, when the missing one was the first.
 
 ## Messages
