@@ -166,7 +166,9 @@ impl App {
     }
 
     pub fn has_a_file(&self) -> bool {
-        !self.baseline.path.as_os_str().is_empty()
+        // both halves, because a session can hold a document while its entry is gone: the list
+        // is what `current` indexes, and a file deleted from under the cursor leaves neither
+        !self.baseline.path.as_os_str().is_empty() && self.open_entry().is_some()
     }
 
     // The open file's entry, when one is open. The screen is drawn before the tree
@@ -341,6 +343,9 @@ impl App {
     }
 
     fn rebuild_rows(&mut self) {
+        // a list that just lost a file is shorter than the index remembers: put the cursor back
+        // in range before anything downstream asks which file is open
+        self.file_idx = self.file_idx.min(self.files.len().saturating_sub(1));
         let collections = collections::list(&self.files);
         let keep = self.selected_row().cloned();
         self.rows = Self::rows_for(self.tab, &self.files, &collections);
@@ -370,7 +375,15 @@ impl App {
     }
 
     pub fn current(&self) -> &FileEntry {
-        &self.files[self.file_idx]
+        // `has_a_file` keeps both in step, so a stale index is a bug: loud in a test run, and in
+        // a release build the wrong file rather than a dead screen
+        debug_assert!(
+            self.files.get(self.file_idx).is_some(),
+            "the cursor is outside the list: {} of {}",
+            self.file_idx,
+            self.files.len()
+        );
+        &self.files[self.file_idx.min(self.files.len().saturating_sub(1))]
     }
 
     pub fn selected_row(&self) -> Option<&Row> {
@@ -619,7 +632,15 @@ impl App {
     }
 
     pub fn delete_file(&mut self, path: &Path) -> Result<(), Error> {
-        disk::delete(path)?;
+        // a file that is already gone is news, not a failure: the same statement a read and a
+        // write reach when their file disappears (RFC-061 rule 7)
+        if let Err(error) = disk::delete(path) {
+            if !is_gone(&error) {
+                return Err(error);
+            }
+            self.file_is_gone(path);
+            return Ok(());
+        }
         let opened = self
             .files
             .get(self.file_idx)

@@ -1,0 +1,7 @@
+wait: TODOs.md
+key: d
+wait: delete file
+screen: 4 lines, 2 todos
+screen: 1 done
+screen: A1
+screen: no undo

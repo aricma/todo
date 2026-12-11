@@ -13,7 +13,7 @@ expression: "crate::ui::tests::support::masked(&app, &screen(&app).join(\"\\n\")
 │                   ╭ gone ────────────────────────────────╮                   │
 │                   │ b/TODOs.md is not there any more,    │                   │
 │                   │ so nothing was done                  │                   │
-╰───────────────────╰───────────────────────────── any key ╯                   │
+╰───────────────────╰─────────────────────── any key close ╯                   │
 ╭ [2] index ─────────────────╮│                                                │
 │                            ││                                                │
 │                            ││                                                │
@@ -25,4 +25,4 @@ expression: "crate::ui::tests::support::masked(&app, &screen(&app).join(\"\\n\")
 │                            ││                                                │
 ╰────────────────────────────╯╰─────────────────────────────────────────── 0/1 ╯
  ← files · f search · ? help · q quit · R read all again
-  any key                                                                <version>
+  any key close                                                          <version>

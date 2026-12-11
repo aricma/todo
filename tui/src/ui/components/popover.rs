@@ -138,7 +138,11 @@ fn draw_confirm(frame: &mut Frame, app: &App) {
     let room = usize::from(width.saturating_sub(2 * FRAME_PADDING + 2)).max(NARROWEST_WRAP_COLUMNS);
     let what: Vec<String> = match confirm {
         Confirm::Todo => vec![app.current_task().map(|task| task.body).unwrap_or_default()],
-        Confirm::File => vec![shorten(&app.shown_file(), room)],
+        Confirm::File(facts) => vec![
+            shorten(&app.display(&facts.path), room),
+            text::file_facts(facts),
+            text::DELETE_LOSE.to_owned(),
+        ],
         Confirm::Tidy => vec![
             text::TIDY_WHAT.to_owned(),
             text::TIDY_LOSE.to_owned(),
@@ -150,12 +154,12 @@ fn draw_confirm(frame: &mut Frame, app: &App) {
     // is about, and a title is where a reader looks for "which one" (RFC-046)
     let title = match confirm {
         Confirm::Todo => text::DELETE_TODO.to_owned(),
-        Confirm::File => text::DELETE_FILE.to_owned(),
+        Confirm::File(_) => text::DELETE_FILE.to_owned(),
         Confirm::Tidy => format!("{} {}", text::TIDY_FILE, app.shown_file()),
     };
     let keys = match confirm {
         Confirm::Todo => text::CANCEL_DELETE_TODO,
-        Confirm::File => text::CANCEL_DELETE_FILE,
+        Confirm::File(_) => text::CANCEL_DELETE_FILE,
         Confirm::Tidy => text::CANCEL_TIDY_FILE,
     };
     let mut rows: Vec<Line<'static>> = Vec::new();

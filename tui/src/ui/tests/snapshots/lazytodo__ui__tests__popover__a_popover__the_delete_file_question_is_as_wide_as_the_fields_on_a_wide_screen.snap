@@ -20,9 +20,9 @@ expression: "crate::ui::tests::support::masked(&app, &screen_at(&app, 200, 50).j
 │                                                                          ││                                                                                                                          │
 │                                                                     ╭ delete file ─────────────────────────────────────────────╮                                                                     │
 │                                                                     │ TODOs.md                                                 │                                                                     │
+│                                                                     │ 3 lines, 1 todo                                          │                                                                     │
+│                                                                     │ The whole file goes, and there is no undo.               │                                                                     │
 │                                                                     ╰─────────────────────────────────── esc cancel · Y delete ╯                                                                     │
-│                                                                          ││                                                                                                                          │
-│                                                                          ││                                                                                                                          │
 │                                                                          ││                                                                                                                          │
 │                                                                          ││                                                                                                                          │
 │                                                                          ││                                                                                                                          │

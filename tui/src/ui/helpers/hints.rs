@@ -26,7 +26,7 @@ pub fn modal_keys(app: &App) -> Option<Vec<String>> {
             keys
         }
         Mode::Confirming(confirm) => match &confirm {
-            Confirm::Todo | Confirm::File => words(&[text::ESC_CANCEL, text::Y_DELETE]),
+            Confirm::Todo | Confirm::File(_) => words(&[text::ESC_CANCEL, text::Y_DELETE]),
             Confirm::Tidy => words(&[text::ESC_CANCEL, text::Y_TIDY]),
         },
     };

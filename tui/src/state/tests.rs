@@ -557,13 +557,200 @@ behave! {
             );
 
             assert_eq!(press(&mut app, KeyCode::Char('d')), None);
-            assert_eq!(app.mode, Mode::Confirming(Confirm::File), "it asks");
+            assert!(
+                matches!(app.mode, Mode::Confirming(Confirm::File(_))),
+                "it asks"
+            );
             assert!(made.exists(), "nothing is deleted yet");
             press(&mut app, KeyCode::Char('Y'));
             assert!(!made.exists(), "the file is gone");
             assert_eq!(app.files.len(), 1);
             assert_eq!(app.current().path, app.root.join("b/TODOs.md"));
             assert_eq!(app.doc.render(), "- [ ] b\n", "the neighbour is open");
+        }
+
+        "a file's delete question says what goes, and takes the file the cursor is on" {
+            let (tmp, mut app) = app(&[
+                ("a/TODOs.md", "- [ ] (A) one\n- [x] (B) two #home @sam\n"),
+                ("b/TODOs.md", "- [ ] three\n"),
+            ]);
+            app.pane = Pane::Files;
+            // the row under the cursor is not the file on screen: a tab step moves the
+            // rows and reads nothing, so the two can differ
+            app.row_idx = app
+                .rows
+                .iter()
+                .position(|row| {
+                    row.file()
+                        .is_some_and(|at| app.files[at].path.ends_with("b/TODOs.md"))
+                })
+                .expect("the row for b/");
+            assert_eq!(
+                app.current().path,
+                app.root.join("a/TODOs.md"),
+                "the session opened the first file, and the cursor is on the other"
+            );
+
+            press(&mut app, KeyCode::Char('d'));
+            let Mode::Confirming(Confirm::File(facts)) = app.mode.clone() else {
+                panic!("it asks");
+            };
+            assert!(facts.path.ends_with("b/TODOs.md"), "the row, not the view");
+            assert_eq!(facts.lines, 1);
+            assert_eq!(facts.todos, 1);
+            assert_eq!(facts.done, 0);
+            assert_eq!(facts.prios, [0, 0, 0, 0], "no rank in that file");
+
+            press(&mut app, KeyCode::Char('Y'));
+            assert!(!tmp.path().join("b/TODOs.md").exists(), "Y took that file");
+            assert!(
+                tmp.path().join("a/TODOs.md").exists(),
+                "and left the one on screen alone"
+            );
+        }
+
+        "deleting the last file leaves nothing claiming to be open" {
+            let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] only\n")]);
+            app.pane = Pane::Files;
+            press(&mut app, KeyCode::Char('d'));
+            press(&mut app, KeyCode::Char('Y'));
+
+            assert!(app.files.is_empty(), "the last file went");
+            assert!(
+                !app.has_a_file(),
+                "and no document is open: there is nothing for the index to point at"
+            );
+        }
+
+        "a walk that lands after the list was emptied keeps the index inside it" {
+            let (tmp, mut app) = app(&[("TODOs.md", "- [ ] only\n")]);
+            app.pane = Pane::Files;
+            press(&mut app, KeyCode::Char('d'));
+            press(&mut app, KeyCode::Char('Y'));
+
+            // a walk that was in flight lands one entry, as a big tree does
+            std::fs::write(tmp.path().join("TODOs.md"), "- [ ] again\n").unwrap();
+            let entry = aricma_todo_lib::discover::scan(tmp.path())
+                .unwrap()
+                .entries
+                .into_iter()
+                .next()
+                .expect("the file is back");
+            app.take_report(crate::state::load::Arrived::Entry(Box::new(entry)));
+
+            assert!(
+                app.file_idx < app.files.len(),
+                "the index is inside the list: {} of {}",
+                app.file_idx,
+                app.files.len()
+            );
+            // what the screen does on the next key
+            let _ = app.current().path.clone();
+        }
+
+        "no key leaves the open file pointing past the list" {
+            let trees: [&[(&str, &str)]; 4] = [
+                &[("TODOs.md", "- [ ] (A) one #home @sam\n- [x] two\n")],
+                &[("a/TODOs.md", "- [ ] one #home\n"), ("b/TODOs.md", "- [ ] two #home\n")],
+                &[
+                    ("a/TODOs.md", "# h\n\n- [ ] one (A) #home\n- [ ] two\n"),
+                    ("b/README.md", "prose\n"),
+                    ("c/retry.rs", "// TODO: fix the retry\nfn a() {}\n"),
+                ],
+                &[("a/TODOs.md", "- [ ] only #home\n")],
+            ];
+            let keys = [
+                KeyCode::Down,
+                KeyCode::Down,
+                KeyCode::Char('G'),
+                KeyCode::Char('d'),
+                KeyCode::Char('Y'),
+                KeyCode::Char(']'),
+                KeyCode::Char(']'),
+                KeyCode::Char('d'),
+                KeyCode::Char('Y'),
+                KeyCode::Char('['),
+                KeyCode::Right,
+                KeyCode::Char('x'),
+                KeyCode::Left,
+                KeyCode::Up,
+                KeyCode::Char('g'),
+                KeyCode::Char('d'),
+                KeyCode::Char('Y'),
+            ];
+            for tree in trees {
+                let (_tmp, mut app) = app(tree);
+                for key in keys {
+                    press(&mut app, key);
+                    assert!(
+                        app.files.is_empty() || app.file_idx < app.files.len(),
+                        "{key:?} left the open file at {} of {}: {} above",
+                        app.file_idx,
+                        app.files.len(),
+                        below(&app)
+                    );
+                }
+            }
+        }
+
+        "a file deleted while its collection is open does not take the screen down" {
+            let (tmp, mut app) = app(&[
+                ("a/TODOs.md", "- [ ] one #home\n"),
+                ("b/TODOs.md", "- [ ] two #home\n"),
+            ]);
+            crate::testing::overview(&mut app);
+            app.row_idx = app.files.len();
+            press(&mut app, KeyCode::Right);
+            assert_eq!(app.pane, Pane::CollectionView);
+
+            // the cursor is still on the collection row, and the last file goes
+            let last = app.files.last().expect("a file").path.clone();
+            std::fs::remove_file(tmp.path().join(&last)).unwrap();
+            app.file_is_gone(&last);
+
+            assert!(
+                !app.files.iter().any(|entry| entry.path == last),
+                "the row went"
+            );
+        }
+
+        "a file deleted under the open question is said to be gone" {
+            let (tmp, mut app) = app(&[("a/TODOs.md", "- [ ] a\n"), ("b/TODOs.md", "- [ ] b\n")]);
+            app.pane = Pane::Files;
+            let mine = app.current().path.clone();
+
+            press(&mut app, KeyCode::Char('d'));
+            assert!(
+                matches!(app.mode, Mode::Confirming(Confirm::File(_))),
+                "it asks"
+            );
+            // someone else removes the file while the question is up
+            std::fs::remove_file(&mine).unwrap();
+
+            press(&mut app, KeyCode::Char('Y'));
+            assert_eq!(
+                app.mode,
+                Mode::Gone { path: mine.clone() },
+                "the same statement a read and a write reach"
+            );
+            assert_eq!(app.files.len(), 1, "the row is gone");
+            assert!(
+                !app.files.iter().any(|entry| entry.path == mine),
+                "and it is the one that went"
+            );
+            assert!(
+                !app.messages
+                    .panel(&crate::state::message::PanelKey::of(
+                        crate::state::message::Panel::Files
+                    ))
+                    .iter()
+                    .any(|message| message.text.contains("failed")),
+                "not a failure: nothing could have been done"
+            );
+            let text = screen(&app).join("\n");
+            must_contain(&text, "a/TODOs.md");
+            must_contain(&text, "not there any more");
+            let _ = tmp;
         }
 
         "deleting a file that holds something asks first, and only `Y` deletes" {
@@ -577,7 +764,10 @@ behave! {
             let mine = tmp.path().join("a/TODOs.md");
 
             press(&mut app, KeyCode::Char('d'));
-            assert_eq!(app.mode, Mode::Confirming(Confirm::File), "it asks first");
+            assert!(
+                matches!(app.mode, Mode::Confirming(Confirm::File(_))),
+                "it asks first"
+            );
             let text = screen(&app).join("\n");
             assert!(text.contains("╭ delete file"), "a framed question: {text}");
             must_contain(&text, "a/TODOs.md");
@@ -591,7 +781,10 @@ behave! {
                 KeyCode::Esc,
             ] {
                 press(&mut app, KeyCode::Char('d'));
-                assert_eq!(app.mode, Mode::Confirming(Confirm::File), "{cancel:?} asks");
+                assert!(
+                    matches!(app.mode, Mode::Confirming(Confirm::File(_))),
+                    "{cancel:?} asks"
+                );
                 press(&mut app, cancel);
                 assert_eq!(app.mode, Mode::Normal, "{cancel:?} cancels");
                 assert!(mine.exists(), "{cancel:?} deleted nothing");

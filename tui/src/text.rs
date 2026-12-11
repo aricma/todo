@@ -64,14 +64,54 @@ pub fn tidied() -> String {
     "tidied".to_owned()
 }
 
-// a statement, not a question; any key is the acknowledgement (RFC-061 rule 7).
+// a statement, not a question: any key is the acknowledgement, and the key says what it does
+// rather than that it is allowed (RFC-061 rule 7).
 pub const GONE: &str = "gone";
 pub fn gone_what(path: &str) -> String {
     format!("{path} is not there any more, so nothing was done")
 }
-pub const ACKNOWLEDGE: &str = " any key ";
+// the verb reads like `esc close` and `Y delete`: the row is a key and what it does, and
+// "any key" alone leaves a person guessing whether it acts on the file or on the box
+pub const ACKNOWLEDGE: &str = " any key close ";
 
 pub const SEARCH: &str = "search";
+
+/// What a `d` on a whole file takes with it: the size first, then what is inside, and only
+/// the parts that are there — a zero is not worth a sentence in a question.
+pub fn file_facts(facts: &crate::state::confirm::Facts) -> String {
+    let mut said = Vec::new();
+    match (facts.too_long, facts.lines) {
+        (true, _) => said.push("too long to read".to_owned()),
+        (false, 1) => said.push("1 line".to_owned()),
+        (false, lines) => said.push(format!("{lines} lines")),
+    }
+    match facts.todos {
+        0 => said.push("no todos".to_owned()),
+        1 => said.push("1 todo".to_owned()),
+        todos => said.push(format!("{todos} todos")),
+    }
+    if facts.done > 0 {
+        said.push(format!("{} done", facts.done));
+    }
+    if facts.tags > 0 {
+        said.push(match facts.tags {
+            1 => "1 tag".to_owned(),
+            tags => format!("{tags} tags"),
+        });
+    }
+    if facts.assignees > 0 {
+        said.push(match facts.assignees {
+            1 => "1 person".to_owned(),
+            people => format!("{people} people"),
+        });
+    }
+    for (rank, count) in ['A', 'B', 'C', 'D'].into_iter().zip(facts.prios) {
+        if count > 0 {
+            said.push(format!("{rank}{count}"));
+        }
+    }
+    said.join(", ")
+}
 
 pub fn matches(count: usize) -> String {
     match count {
@@ -90,6 +130,9 @@ pub const NEW_FILE: &str = "new todos file";
 pub const HELP: &str = "help";
 pub const DELETE_TODO: &str = "delete todo";
 pub const DELETE_FILE: &str = "delete file";
+// What a deleted file costs, in the same shape the tidy's question uses: the cost, then
+// nothing to reassure (RFC-046, RFC-057 rule 4).
+pub const DELETE_LOSE: &str = "The whole file goes, and there is no undo.";
 pub const TIDY_FILE: &str = "tidy";
 // What the tidy is, in the words the question uses: the reassurance first, then the
 // one thing it costs, then the ask (RFC-046).

@@ -5,7 +5,7 @@ use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 
 use super::action::{Action, Pane};
 use super::app::App;
-use super::confirm::Confirm;
+use super::confirm::{Confirm, Facts};
 use super::create::Create;
 use super::prompt::{Mode, Prompt};
 use super::row::Row;
@@ -327,8 +327,8 @@ impl App {
                 self.clamp_task();
                 Some(self.record())
             }
-            Confirm::File => {
-                let path = self.current().path.clone();
+            Confirm::File(facts) => {
+                let path = facts.path.clone();
                 match self.delete_file(&path) {
                     Ok(()) => None,
                     Err(error) => {
@@ -602,7 +602,7 @@ impl App {
         let Some(item) = self.items.get(self.task_idx) else {
             return Ok(());
         };
-        if item.path == *self.current().path {
+        if Some(&item.path) == self.open_entry().map(|entry| &entry.path) {
             return Ok(());
         }
         let Some(index) = self.files.iter().position(|file| file.path == item.path) else {
@@ -689,16 +689,20 @@ impl App {
     // todo, which is what a collection *is*.
     fn copy(&mut self) -> Option<Action> {
         let (text, what) = match self.pane {
-            Pane::Files => {
-                if let Some(Row::Collection(collection)) = self.selected_row() {
+            // the row under the cursor is what is copied, which is not always the document on
+            // screen: a tab step moves the rows and reads nothing (RFC-061)
+            Pane::Files => match self.selected_row() {
+                Some(Row::Collection(collection)) => {
                     let word = collection.to_string();
                     (word.clone(), word)
-                } else {
-                    let path = self.current().path.clone();
+                }
+                Some(Row::File(_)) => {
+                    let path = self.selected_file()?.path.clone();
                     let shown = self.display(&path);
                     (path.display().to_string(), shown)
                 }
-            }
+                None => return None,
+            },
             Pane::FileView | Pane::CollectionView => {
                 let task = self.current_task()?;
                 let line = self.doc.lines().get(task.line)?.clone();
@@ -817,9 +821,11 @@ impl App {
         }
     }
 
+    // the question is the whole guard, so it says what goes: the size of the file and what is
+    // in it, read at the moment of asking (RFC-057 rule 4)
     fn ask_delete_file(&mut self) -> Option<Action> {
-        self.selected_file()?;
-        self.mode = Mode::Confirming(Confirm::File);
+        let facts = Facts::of(self.selected_file()?);
+        self.mode = Mode::Confirming(Confirm::File(facts));
         None
     }
 

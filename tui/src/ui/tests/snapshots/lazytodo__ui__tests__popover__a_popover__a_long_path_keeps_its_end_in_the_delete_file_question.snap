@@ -12,10 +12,10 @@ expression: "crate::ui::tests::support::masked(&app, &screen(&app).join(\"\\n\")
 │                            ││                                                │
 │                   ╭ delete file ─────────────────────────╮                   │
 │                   │ …/a-folder-with-a-long-name/TODOs.md │                   │
+│                   │ 1 line, 1 todo                       │                   │
+╰───────────────────│ The whole file goes, and there is    │                   │
+╭ [2] index ────────│ no undo.                             │                   │
 │                   ╰─────────────── esc cancel · Y delete ╯                   │
-╰────────────────────────────╯│                                                │
-╭ [2] index ─────────────────╮│                                                │
-│                            ││                                                │
 │                            ││                                                │
 │                            ││                                                │
 │                            ││                                                │
