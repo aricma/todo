@@ -99,6 +99,7 @@ Everything a person reads on screen has a name, and the names are in
 | 061 | [About when the screen reads the disk](RFC-061-when-the-screen-reads-the-disk.md) | no timer, `R` reads what is in front of the cursor, and the write stays the only other reader |
 | 062 | [What a session keeps](RFC-062-what-a-session-keeps.md) | nothing is written beside the todo files, and every run meets the folder as it is now |
 | 063 | [What happens between keys](RFC-063-what-happens-between-keys.md) | a key starts the work, one task runs off the draw loop, and an idle session does nothing at all |
+| 064 | [What a component takes](RFC-064-what-a-component-takes.md) | props in, rows out: a component never sees the session, and the seam stays outside it |
 
 ### Next
 
