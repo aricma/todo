@@ -71,7 +71,8 @@ pub fn draw(frame: &mut Frame, app: &App) {
     let (x, y) = field::caret(
         inner,
         0,
-        &app.search.query,
+        app.search.query.text(),
+        app.search.query.cursor(),
         inner.width as usize,
         QUERY_LEAD,
     );
@@ -393,7 +394,14 @@ pub fn draw_create(frame: &mut Frame, app: &App) {
     let inner = block.inner(area);
     frame.render_widget(Paragraph::new(rows).block(block), area);
 
-    let (x, y) = field::caret(inner, 0, &create.prompt, inner.width as usize, 0);
+    let (x, y) = field::caret(
+        inner,
+        0,
+        create.prompt.text(),
+        create.prompt.cursor(),
+        inner.width as usize,
+        0,
+    );
     frame.set_cursor_position((x, y));
 }
 
@@ -443,7 +451,14 @@ pub fn draw_add(frame: &mut Frame, app: &App) {
     }
     frame.render_widget(Paragraph::new(rows).block(block), area);
 
-    let (x, y) = field::caret(inner, 0, prompt, inner.width as usize, 0);
+    let (x, y) = field::caret(
+        inner,
+        0,
+        prompt.text(),
+        prompt.cursor(),
+        inner.width as usize,
+        0,
+    );
     frame.set_cursor_position((x, y));
 }
 

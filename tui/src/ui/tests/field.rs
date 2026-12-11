@@ -22,7 +22,7 @@ behave! {
             }
             let area = Rect::new(0, 0, 40, 5);
             // one column of padding and a two column prefix in front of the text
-            let (x, y) = field::caret(area, 0, &prompt, 40, 3);
+            let (x, y) = field::caret(area, 0, prompt.text(), prompt.cursor(), 40, 3);
             expect!(x).to_equal(6)?;
             expect!(y).to_equal(0)?;
         }
@@ -33,7 +33,7 @@ behave! {
                 prompt.insert(character);
             }
             let area = Rect::new(0, 0, 8, 5);
-            let (x, y) = field::caret(area, 0, &prompt, 8, 0);
+            let (x, y) = field::caret(area, 0, prompt.text(), prompt.cursor(), 8, 0);
             expect!(x).to_equal(2)?;
             expect!(y).to_equal(1)?;
         }
@@ -44,7 +44,7 @@ behave! {
                 prompt.insert(character);
             }
             let area = Rect::new(0, 0, 8, 5);
-            let (x, y) = field::caret(area, 0, &prompt, 8, 0);
+            let (x, y) = field::caret(area, 0, prompt.text(), prompt.cursor(), 8, 0);
             expect!(x).to_equal(0)?;
             expect!(y).to_equal(1)?;
         }
@@ -58,7 +58,7 @@ behave! {
             let area = Rect::new(0, 0, 8, 5);
             // the space goes to the row below and the caret follows it there
             expect!(field::rows(prompt.text(), 8).len()).to_equal(2)?;
-            let (x, y) = field::caret(area, 0, &prompt, 8, 0);
+            let (x, y) = field::caret(area, 0, prompt.text(), prompt.cursor(), 8, 0);
             expect!(x).to_equal(1)?;
             expect!(y).to_equal(1)?;
         }
@@ -69,7 +69,7 @@ behave! {
                 prompt.insert(character);
             }
             let area = Rect::new(0, 0, 8, 5);
-            let (x, y) = field::caret(area, 0, &prompt, 8, 0);
+            let (x, y) = field::caret(area, 0, prompt.text(), prompt.cursor(), 8, 0);
             expect!(x).to_equal(3)?;
             expect!(y).to_equal(0)?;
         }

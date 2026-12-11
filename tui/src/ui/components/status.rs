@@ -4,12 +4,13 @@ use ratatui::widgets::Paragraph;
 use ratatui::Frame;
 use unicode_width::UnicodeWidthStr;
 
-use crate::state::App;
 use crate::text;
 use crate::ui::helpers::consts::dim;
-use crate::ui::helpers::hints;
 
-pub fn draw(frame: &mut Frame, app: &App, area: Rect) {
+/// The bar: the keys every panel shares, the keys of whatever has the keyboard, and the
+/// version in the corner. It takes its two rows already made, because which keys a panel
+/// offers is the panel's business and this component's is only where they sit.
+pub fn draw(frame: &mut Frame, nav: Vec<String>, verb: Vec<String>, area: Rect) {
     // the version stands in the lower right corner, dimmed like the keys beside it: it is
     // asked for by name in a bug report, and it is always in the same corner, so it does
     // not need to be the brightest thing in a bar that is otherwise a reference. It takes
@@ -17,13 +18,7 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect) {
     let corner = format!("{} ", text::VERSION);
     let corner_width = UnicodeWidthStr::width(corner.as_str());
     let room = usize::from(area.width).saturating_sub(corner_width + 1);
-    let rows = vec![
-        fitted(hints::general_keys(app), usize::from(area.width)),
-        fitted(
-            hints::modal_keys(app).unwrap_or_else(|| hints::section_keys(app)),
-            room,
-        ),
-    ];
+    let rows = vec![fitted(nav, usize::from(area.width)), fitted(verb, room)];
     frame.render_widget(Paragraph::new(rows), area);
     frame.render_widget(
         Paragraph::new(Line::from(corner).style(dim())).alignment(Alignment::Right),

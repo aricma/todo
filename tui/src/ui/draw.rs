@@ -45,7 +45,13 @@ pub fn draw(frame: &mut Frame, app: &App) {
     } else {
         todos::draw(frame, app, view);
     }
-    status::draw(frame, app, status);
+    status::draw(
+        frame,
+        crate::ui::helpers::hints::general_keys(app),
+        crate::ui::helpers::hints::modal_keys(app)
+            .unwrap_or_else(|| crate::ui::helpers::hints::section_keys(app)),
+        status,
+    );
     popover::draw(frame, app);
 }
 

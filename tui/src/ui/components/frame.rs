@@ -7,40 +7,50 @@ use ratatui::widgets::{Block, BorderType, Padding};
 use aricma_todo_lib::doc::Source;
 use aricma_todo_lib::model::Stats;
 
-use crate::state::message::Panel;
-use crate::state::App;
-use crate::ui::components::footer;
 use crate::ui::helpers::consts::{ASSIGNEE, FRAME_PADDING, TAG, TITLE_COLOUR};
 use crate::ui::helpers::spans;
 
-pub fn framed(
-    app: &App,
-    focused: bool,
-    title: &str,
-    area: Rect,
-    of: Panel,
-) -> (Block<'static>, Rect, Vec<Line<'static>>) {
-    // the counts are the document's, so only the panels that show one carry them
-    let block = match of {
-        Panel::FileView | Panel::Collection => {
-            panel(title, focused).title_bottom(counts(app, focused))
-        }
-        _ => panel(title, focused),
-    };
-    let inner = block.inner(area);
-    let footer = footer(app, of, inner);
-    let list = Rect {
-        height: inner.height.saturating_sub(footer::rows_height(&footer)),
-        ..inner
-    };
-    (block, list, footer)
+/// What a panel's frame carries besides its border. It is the panel's own knowledge: this
+/// component draws a border, a title, an optional second title on the bottom border and the
+/// numbers beside it, and it knows nothing about a session.
+pub struct Parts {
+    pub title: String,
+    /// A second title on the top border, at its right end: the files panel's tabs.
+    pub strip: Option<Line<'static>>,
+    /// The numbers on the bottom border, at its right end: a document's counts.
+    pub counts: Option<Line<'static>>,
+    pub focused: bool,
 }
 
-/// The rows a panel gives to its footer, and the list gets what is left: the footer grows
-/// into the list, never into the frame (RFC-053 rule 7).
-pub fn footer(app: &App, of: Panel, inner: Rect) -> Vec<Line<'static>> {
-    let (standing, said) = crate::ui::materials::of(app, of);
-    footer::fitted(&standing, &said, inner.width as usize, footer::room(inner))
+/// The panel's frame, and the room inside it. What goes in that room is the panel's
+/// business: this owns the border and what is written on it, and nothing about the list.
+pub fn framed(area: Rect, parts: Parts) -> (Block<'static>, Rect) {
+    let mut block = panel(&parts.title, parts.focused);
+    if let Some(strip) = parts.strip {
+        block = block.title(strip);
+    }
+    if let Some(counts) = parts.counts {
+        block = block.title_bottom(counts);
+    }
+    let inner = block.inner(area);
+    (block, inner)
+}
+
+/// The list and the footer inside a panel: the footer takes the rows at the bottom and the
+/// list keeps the rest, so the footer grows into the list and never into the frame
+/// ([RFC-053](../../docs/rfc/RFC-053-message-state.md) rule 7).
+pub fn split(inner: Rect, footer_rows: u16) -> (Rect, Rect) {
+    let height = footer_rows.min(inner.height);
+    let list = Rect {
+        height: inner.height - height,
+        ..inner
+    };
+    let footer = Rect {
+        y: list.bottom(),
+        height,
+        ..inner
+    };
+    (list, footer)
 }
 
 // A section's frame: a rounded border and the title in it, with nothing between the
@@ -86,16 +96,7 @@ fn boxed(title: &str, focused: bool, mark: bool, padding: Padding) -> Block<'sta
         .padding(padding)
 }
 
-pub fn counts(app: &App, focused: bool) -> Line<'static> {
-    // a collection gathers from documents and code files both, so it is counted as a
-    // document counts: the done ones are real there
-    let (source, stats) = match app.open_collection() {
-        Some(_) => (Source::Document, app.collection_stats()),
-        None => app.open_entry().map_or_else(
-            || (Source::Document, Stats::default()),
-            |entry| (entry.source, entry.stats),
-        ),
-    };
+pub fn counts(source: Source, stats: Stats, focused: bool) -> Line<'static> {
     let base = border_style(focused);
     let mut spans = vec![
         Span::styled(" ", base),

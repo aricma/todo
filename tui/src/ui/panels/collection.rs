@@ -18,10 +18,28 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect, focused: bool) {
         return;
     };
     let title = text::titled(0, &format!("{} {}", collection, text::TODOS));
-    let (block, inner, messages) =
-        crate::ui::components::frame::framed(app, focused, &title, area, Panel::Collection);
-    let width = inner.width as usize;
-    let height = inner.height as usize;
+    let (block, inner) = crate::ui::components::frame::framed(
+        area,
+        crate::ui::components::frame::Parts {
+            title,
+            strip: None,
+            // a collection gathers from documents and code files both, so it is counted as a
+            // document counts: the done ones are real there
+            counts: Some(crate::ui::components::frame::counts(
+                aricma_todo_lib::doc::Source::Document,
+                app.collection_stats(),
+                focused,
+            )),
+            focused,
+        },
+    );
+    let notes = crate::ui::materials::rows(app, Panel::Collection, inner);
+    let (list, footer) = crate::ui::components::frame::split(
+        inner,
+        crate::ui::components::footer::rows_height(&notes),
+    );
+    let width = list.width as usize;
+    let height = list.height as usize;
     let gutter = gutter(app);
 
     let mut rows: Vec<Line<'static>> = Vec::new();
@@ -32,21 +50,21 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect, focused: bool) {
     rows.push(Line::from(""));
 
     let mut heights = vec![1; HEADING_ROWS];
-    let mut last: Option<&std::path::Path> = None;
+    let mut previous: Option<&std::path::Path> = None;
     for (index, item) in app.items().iter().enumerate() {
         let here = index == app.task_idx;
         let mut taken = 0;
-        if last.is_some_and(|path| path != item.path) {
+        if previous.is_some_and(|path| path != item.path) {
             rows.push(Line::from(""));
             taken += 1;
         }
-        if last != Some(item.path.as_path()) {
+        if previous != Some(item.path.as_path()) {
             rows.push(Line::from(Span::styled(
                 app.display(&item.path),
                 Style::default().add_modifier(Modifier::DIM),
             )));
             taken += 1;
-            last = Some(item.path.as_path());
+            previous = Some(item.path.as_path());
         }
         for (at, mut row) in rows::line_rows(
             &item.lead,
@@ -82,14 +100,7 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect, focused: bool) {
             .block(block),
         area,
     );
-    if !messages.is_empty() {
-        let at = Rect {
-            y: inner.bottom(),
-            height: crate::helpers::as_u16(messages.len()),
-            ..inner
-        };
-        frame.render_widget(Paragraph::new(messages), at);
-    }
+    frame.render_widget(Paragraph::new(notes), footer);
 
     crate::ui::components::scroll::bar(
         frame,

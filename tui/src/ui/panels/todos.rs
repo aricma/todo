@@ -12,6 +12,7 @@ use ratatui::Frame;
 use crate::state::action::Pane;
 use crate::state::App;
 use crate::text;
+use crate::ui::components::footer;
 use crate::ui::components::frame;
 use crate::ui::components::scroll;
 use crate::ui::helpers::lines;
@@ -35,22 +36,40 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect) {
         },
     );
     if !app.has_a_file() {
-        let (block, list, messages) = frame::framed(app, focused, &title, area, app.todo_panel());
+        let (block, inner) = frame::framed(
+            area,
+            frame::Parts {
+                title,
+                strip: None,
+                counts: None,
+                focused,
+            },
+        );
+        let notes = crate::ui::materials::rows(app, app.todo_panel(), inner);
+        let (_, footer) = frame::split(inner, footer::rows_height(&notes));
         frame.render_widget(block, area);
-        let footer = Rect {
-            y: list.bottom(),
-            height: crate::helpers::as_u16(messages.len()).min(area.height),
-            ..list
-        };
-        frame.render_widget(Paragraph::new(messages), footer);
+        frame.render_widget(Paragraph::new(notes), footer);
         return;
     }
-    let (block, inner, messages) = frame::framed(app, focused, &title, area, app.todo_panel());
+    let (block, inner) = frame::framed(
+        area,
+        frame::Parts {
+            title,
+            strip: None,
+            // the counts are the document's, so only a panel that shows one carries them
+            counts: app
+                .open_entry()
+                .map(|entry| frame::counts(entry.source, entry.stats, focused)),
+            focused,
+        },
+    );
     // the number column: the digits of the last line, and a space after it. The whole
     // document is numbered, prose included, so a todo is the same number here, in an
     // editor, and in a collection (RFC-002)
     let gutter = lines::gutter(app.doc.lines().len());
-    let width = (inner.width as usize).saturating_sub(gutter);
+    let notes = crate::ui::materials::rows(app, app.todo_panel(), inner);
+    let (list, footer) = frame::split(inner, footer::rows_height(&notes));
+    let width = (list.width as usize).saturating_sub(gutter);
     let tasks: HashMap<usize, Task> = app
         .tasks()
         .into_iter()
@@ -58,27 +77,17 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect) {
         .collect();
 
     let rendered = if app.is_comment_file() {
-        code::rows(app, &tasks, inner, width, gutter)
+        code::rows(app, &tasks, list, width, gutter)
     } else {
-        markdown::rows(app, &tasks, inner, width, gutter)
+        markdown::rows(app, &tasks, list, width, gutter)
     };
     frame.render_widget(Paragraph::new(rendered.rows).block(block), area);
-    if !messages.is_empty() {
-        let at = Rect {
-            y: inner.bottom(),
-            height: crate::helpers::as_u16(messages.len()),
-            ..inner
-        };
-        frame.render_widget(Paragraph::new(messages.clone()), at);
-    }
+    frame.render_widget(Paragraph::new(notes), footer);
     scroll::bar(
         frame,
         area,
-        Rect {
-            height: inner.height + crate::helpers::as_u16(messages.len()),
-            ..inner
-        },
-        inner.height as usize,
+        inner,
+        list.height as usize,
         focused,
         rendered.heights.iter().sum(),
         rendered.scroll,

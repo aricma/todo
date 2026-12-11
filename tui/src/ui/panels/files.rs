@@ -9,8 +9,7 @@ use crate::state::message::Panel;
 use crate::state::App;
 use crate::state::Tab;
 use crate::text;
-use crate::ui::components::footer;
-use crate::ui::components::frame::{border_style, panel};
+use crate::ui::components::frame::{self, border_style, Parts};
 use crate::ui::helpers::consts::{ASSIGNEE, TAG};
 use crate::ui::helpers::rows::offset_for;
 use crate::ui::helpers::wrap;
@@ -19,32 +18,20 @@ use unicode_width::UnicodeWidthStr;
 
 pub fn draw(frame: &mut Frame, app: &App, area: Rect, focused: bool) {
     let title = text::titled(1, text::FILES);
-    let mut block = panel(&title, focused);
-    if let Some(strip) = tab_strip(app, &title, area.width, focused) {
-        block = block.title(strip);
-    }
-    let inner = block.inner(area);
+    let (block, inner) = frame::framed(
+        area,
+        Parts {
+            strip: tab_strip(app, &title, area.width, focused),
+            title,
+            counts: None,
+            focused,
+        },
+    );
     frame.render_widget(block, area);
 
-    let (standing, said) = materials::of(app, Panel::Files);
-    let quiet = standing.is_empty() && said.is_empty();
-    let (list, notes) = if quiet {
-        (inner, None)
-    } else {
-        let rows = footer::fitted(&standing, &said, inner.width as usize, footer::room(inner));
-        // never eat the list to say something about it
-        let height = footer::rows_height(&rows);
-        let list = Rect {
-            height: inner.height.saturating_sub(height),
-            ..inner
-        };
-        let notes = Rect {
-            y: inner.y + list.height,
-            height,
-            ..inner
-        };
-        (list, Some((Paragraph::new(rows), notes)))
-    };
+    // never eat the list to say something about it
+    let notes = materials::rows(app, Panel::Files, inner);
+    let (list, footer) = frame::split(inner, crate::ui::components::footer::rows_height(&notes));
 
     let (rows, heights) = rows(app, inner.width as usize, list.height as usize);
     let (first, _) = offset_for(&heights, Some(app.row_idx), list.height as usize);
@@ -62,9 +49,7 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect, focused: bool) {
         total,
         scroll,
     );
-    if let Some((notes, area)) = notes {
-        frame.render_widget(notes, area);
-    }
+    frame.render_widget(Paragraph::new(notes), footer);
 }
 
 // The panel's tabs, for the right end of its top border: the view it is showing in bold,

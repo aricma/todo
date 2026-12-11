@@ -8,13 +8,24 @@ use crate::helpers::{as_u16, truncate};
 use crate::state::message::Panel;
 use crate::state::App;
 use crate::text;
-use crate::ui::components::frame::framed;
+use crate::ui::components::footer;
+use crate::ui::components::frame::{self, framed, Parts};
 use crate::ui::helpers::consts::NARROWEST_WRAP_COLUMNS;
 use crate::ui::helpers::{rows as row_helpers, spans, wrap};
 
 pub fn draw(frame: &mut Frame, app: &App, area: Rect, focused: bool) {
     let title = text::titled(2, text::INDEX);
-    let (block, list, messages) = framed(app, focused, &title, area, Panel::Index);
+    let (block, inner) = framed(
+        area,
+        Parts {
+            title,
+            strip: None,
+            counts: None,
+            focused,
+        },
+    );
+    let notes = crate::ui::materials::rows(app, Panel::Index, inner);
+    let (list, footer) = frame::split(inner, footer::rows_height(&notes));
     let width = list.width as usize;
     frame.render_widget(block, area);
     let mut rows: Vec<Line<'static>> = Vec::new();
@@ -94,20 +105,12 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect, focused: bool) {
     let (line, skip) = row_helpers::offset_for(&heights, Some(app.outline_idx), height);
     let scroll: usize = heights.iter().take(line).sum::<usize>() + skip;
     frame.render_widget(Paragraph::new(rows).scroll((as_u16(scroll), 0)), list);
-    let foot = as_u16(messages.len());
-    if !messages.is_empty() {
-        let at = Rect {
-            y: list.bottom(),
-            height: foot,
-            ..list
-        };
-        frame.render_widget(Paragraph::new(messages), at);
-    }
+    frame.render_widget(Paragraph::new(notes), footer);
     crate::ui::components::scroll::bar(
         frame,
         area,
         Rect {
-            height: list.height + foot,
+            height: list.height + footer.height,
             ..list
         },
         height,
