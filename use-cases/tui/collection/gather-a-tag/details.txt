@@ -6,14 +6,19 @@ who       Someone who writes `#home` on the chores spread over four files, and
 given     A tree of todo files, some of whose todos carry `#home`.
 
 expect    One list: every todo with that tag, each still saying the file it came
-          from, in the order the files are listed and the order the todos are
-          written in. Ticking one ticks it in its own file; nothing else moves.
+          from. The files come in the order the file list gives them, and inside a
+          file the open todos come before the done ones, each cluster by rank and
+          then by title. Ticking one ticks it in its own file, and drops it into that
+          file's done cluster as it does.
 
 why       A folder is where a todo lives; a tag is what it is about, and the two cut
           across each other. A collection is never stored and never written: it is
           derived from the files every time it is opened, so it cannot disagree with
           them.
 
-behaviour Sorting by file and then by line keeps the order someone chose when they
-          wrote the file — a collection is read as "what do I owe about this", and
-          re-sorting it by title would be the tool's opinion, not theirs.
+behaviour The file stays the group, so a person can see where the work lives, and
+          inside it a collection is read as "what do I owe about this": what is still
+          owed is at the top, the most urgent of it first, and the finished work is out
+          of the way. Rank and then title is the key a tidy sorts a file by, so a file
+          someone tidied and a collection built from it read in the same order. The file
+          itself is untouched — the collection is the only thing ordered this way.

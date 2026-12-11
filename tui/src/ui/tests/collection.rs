@@ -6,6 +6,30 @@ use behave::prelude::*;
 
 behave! {
     "the collection panel" {
+        "a collection puts its files in order, then open before done, then by rank" {
+            let (_tmp, mut app) = app(&[
+                (
+                    "a/TODOs.md",
+                    "- [x] zebra #home\n- [ ] mango #home\n- [ ] (C) apple #home\n",
+                ),
+                ("b/TODOs.md", "- [ ] cherry #home\n"),
+            ]);
+            overview(&mut app);
+            app.row_idx = app.files.len();
+            press(&mut app, ratatui::crossterm::event::KeyCode::Right);
+
+            let text = screen_at(&app, 100, 24).join("\n");
+            let rows = ["apple #home", "mango #home", "zebra #home", "cherry #home"];
+            for row in rows {
+                must_contain(&text, row);
+            }
+            let drawn: Vec<usize> = rows.iter().map(|row| text.find(row).unwrap()).collect();
+            assert!(
+                drawn.windows(2).all(|pair| pair[0] < pair[1]),
+                "a/ before b/, (C) before no rank, and the done one after them: {drawn:?}"
+            );
+        }
+
         "a collection groups its todos under the file they come from" {
             let (_tmp, mut app) = app(&[
                 (

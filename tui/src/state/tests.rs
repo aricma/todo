@@ -1195,7 +1195,8 @@ behave! {
             press(&mut app, KeyCode::Down);
             press(&mut app, KeyCode::Down);
             let was = app.current_task().expect("a todo");
-            must_contain(&was.body, "three #home");
+            assert_eq!(app.items().len(), 3);
+            assert_eq!(app.task_idx, 2, "the last row of the list");
 
             let action = press(&mut app, KeyCode::Char('A'));
             let text = save_text(action);

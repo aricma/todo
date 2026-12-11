@@ -137,7 +137,7 @@ fn indent(line: &str) -> usize {
 /// What a chapter's todos are sorted by, in one string: the priority letter, or one after
 /// all of them for a todo that has none, then the title as a person reads it.
 fn sort_key(task: &Task) -> String {
-    let rank = task.prio.map_or('E', crate::model::Prio::letter);
+    let rank = crate::model::Prio::rank(task.prio);
     format!("{rank}\u{0}{}", task.title.trim().to_lowercase())
 }
 
