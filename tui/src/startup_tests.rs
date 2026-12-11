@@ -11,6 +11,12 @@ const FIRST_FRAME_BUDGET: Duration = Duration::from_millis(1);
 const TAB_STEP_BUDGET: Duration = Duration::from_millis(16);
 const WORST_TAB_STEP: Duration = Duration::from_millis(100);
 
+// Not a performance claim: the whole load is the tree's and the disk's business (8.1 s on a
+// kernel checkout living on a host mount), and this is here to fail a *hang* — a walk that
+// waits on something, or a message that never arrives. A minute is seven times the slowest
+// measurement this plan has, and a hang is minutes, not seconds.
+const WHOLE_TREE_FENCE: Duration = Duration::from_mins(1);
+
 fn tab_steps(app: &mut App) -> Vec<Duration> {
     let _ = crate::testing::terminal(app, WIDTH, HEIGHT);
     let mut ran = Vec::new();
@@ -104,12 +110,19 @@ fn the_whole_tree_arrives() {
     );
     let started = Instant::now();
     let app = App::loaded(&root).expect("a session on a real tree");
+    let loaded = started.elapsed();
     println!(
         "the whole tree: {} ({} files, {} rows, opened on {})",
-        millis(started.elapsed()),
+        millis(loaded),
         app.files.len(),
         app.rows.len(),
         app.shown_file(),
+    );
+    assert!(
+        loaded < WHOLE_TREE_FENCE,
+        "the walk did not finish: {} against a fence of {}",
+        millis(loaded),
+        millis(WHOLE_TREE_FENCE)
     );
 }
 
