@@ -47,7 +47,13 @@ behave! {
                 &lines[note..=note + 1]
             );
             assert!(
-                !app.messages.panel(&app.here_panel()).is_empty() && app.panel_message().is_none(),
+                !app.messages.panel(&app.here_panel()).is_empty()
+                    && app
+                        .messages
+                        .panel(&crate::state::message::PanelKey::of(
+                            crate::state::message::Panel::Files,
+                        ))
+                        .is_empty(),
                 "the document's message, not the list's"
             );
             let row = u16::try_from(note).unwrap();
@@ -55,6 +61,31 @@ behave! {
             let column = u16::try_from(lines[note][..at].chars().count()).unwrap();
             let cell = terminal(&app, WIDTH, HEIGHT).backend().buffer()[(column, row)].clone();
             assert_eq!(cell.fg, consts::NOTE, "grey, and prefixed");
+        }
+
+        "two messages stack in the panel, the newest on the row above the border" {
+            let (_tmp, mut app) = app(&[("TODOs.md", "# a\n\n- [ ] (A) one\n- [ ] (B) two\n")]);
+            app.pane = Pane::FileView;
+            press(&mut app, KeyCode::Char('F'));
+            press(&mut app, KeyCode::Char('Y'));
+            press(&mut app, KeyCode::Char('r'));
+            app.wait();
+
+            let lines = screen(&app);
+            let older = lines
+                .iter()
+                .position(|line| line.contains("[note] nothing to tidy"))
+                .unwrap_or_else(|| panic!("the older note is on screen: {}", lines.join("\n")));
+            let newer = lines
+                .iter()
+                .position(|line| line.contains("[note] read 1 file"))
+                .unwrap_or_else(|| panic!("the newer note is on screen: {}", lines.join("\n")));
+            assert_eq!(newer, older + 1, "oldest first, newest nearest the border");
+            assert!(
+                lines[newer + 1].contains('╰'),
+                "and the stack ends on the last inner row: {:?}",
+                &lines[older..=newer + 1]
+            );
         }
 
         "a message about a popover is inside the popover" {

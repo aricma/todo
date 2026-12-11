@@ -1005,10 +1005,6 @@ impl App {
         self.messages.panel(&self.here_panel()).last()
     }
 
-    pub fn panel_message(&self) -> Option<&Message> {
-        self.messages.panel(&PanelKey::of(Panel::Files)).last()
-    }
-
     pub fn app_message(&self) -> Option<&Message> {
         self.messages.app()
     }

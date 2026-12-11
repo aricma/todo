@@ -1,6 +1,7 @@
 mod components;
 mod draw;
 mod helpers;
+mod materials;
 mod panels;
 
 pub(crate) use components::field;

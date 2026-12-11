@@ -2,7 +2,6 @@ use ratatui::layout::{Alignment, Rect};
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 
-use crate::helpers::as_u16;
 use ratatui::widgets::{Block, BorderType, Padding};
 
 use aricma_todo_lib::doc::Source;
@@ -10,6 +9,7 @@ use aricma_todo_lib::model::Stats;
 
 use crate::state::message::Panel;
 use crate::state::App;
+use crate::ui::components::footer;
 use crate::ui::helpers::consts::{ASSIGNEE, FRAME_PADDING, TAG, TITLE_COLOUR};
 use crate::ui::helpers::spans;
 
@@ -28,46 +28,19 @@ pub fn framed(
         _ => panel(title, focused),
     };
     let inner = block.inner(area);
-    let messages = message_footer(app, of, inner.width as usize);
+    let footer = footer(app, of, inner);
     let list = Rect {
-        height: inner.height.saturating_sub(as_u16(messages.len())),
+        height: inner.height.saturating_sub(footer::rows_height(&footer)),
         ..inner
     };
-    (block, list, messages)
+    (block, list, footer)
 }
 
-// A panel's messages as rows above its bottom border: at most three, each wrapped to the
-// panel's width, oldest first (RFC-051 rule 3). They take their rows from the list, never
-// from the frame, so nothing under them moves when one arrives.
-pub fn message_footer(app: &App, of: Panel, width: usize) -> Vec<Line<'static>> {
-    let key = app.panel_key(of);
-    let mut rows = Vec::new();
-    // what is being read right now, in the panel that asked for it
-    if app.reading_here(of) {
-        rows.push(Line::from(Span::styled(
-            app.reading_words(),
-            crate::ui::helpers::consts::info_style(),
-        )));
-    }
-    for message in app.messages.panel(&key) {
-        let mark = crate::ui::helpers::consts::message_prefix(message.kind);
-        let style = crate::ui::helpers::consts::message_style(message.kind);
-        let room = width
-            .saturating_sub(mark.len())
-            .max(crate::ui::helpers::consts::NARROWEST_WRAP_COLUMNS);
-        for (index, chunk) in crate::ui::helpers::wrap::lines(&message.text, room)
-            .into_iter()
-            .enumerate()
-        {
-            let lead = if index == 0 {
-                mark.to_owned()
-            } else {
-                " ".repeat(mark.len())
-            };
-            rows.push(Line::from(Span::styled(format!("{lead}{chunk}"), style)));
-        }
-    }
-    rows
+/// The rows a panel gives to its footer, and the list gets what is left: the footer grows
+/// into the list, never into the frame (RFC-053 rule 7).
+pub fn footer(app: &App, of: Panel, inner: Rect) -> Vec<Line<'static>> {
+    let (standing, said) = crate::ui::materials::of(app, of);
+    footer::fitted(&standing, &said, inner.width as usize, footer::room(inner))
 }
 
 // A section's frame: a rounded border and the title in it, with nothing between the

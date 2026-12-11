@@ -1,8 +1,7 @@
-use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
-use ratatui::widgets::{Paragraph, Widget, Wrap};
+use ratatui::widgets::Paragraph;
 use ratatui::Frame;
 
 use crate::helpers::{as_u16, shorten, split_path, truncate};
@@ -10,13 +9,12 @@ use crate::state::message::Panel;
 use crate::state::App;
 use crate::state::Tab;
 use crate::text;
+use crate::ui::components::footer;
 use crate::ui::components::frame::{border_style, panel};
-use crate::ui::helpers::consts::MIN_LIST_ROWS;
-use crate::ui::helpers::consts::{
-    info_style, message_prefix, message_style, ASSIGNEE, TAG, WARNING,
-};
+use crate::ui::helpers::consts::{ASSIGNEE, TAG};
 use crate::ui::helpers::rows::offset_for;
 use crate::ui::helpers::wrap;
+use crate::ui::materials;
 use unicode_width::UnicodeWidthStr;
 
 pub fn draw(frame: &mut Frame, app: &App, area: Rect, focused: bool) {
@@ -28,26 +26,24 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect, focused: bool) {
     let inner = block.inner(area);
     frame.render_widget(block, area);
 
-    let quiet = app.warnings.is_empty()
-        && app.panel_message().is_none()
-        && !app.reading_here(Panel::Files)
-        && !app.rows.is_empty();
-    let (list, footer) = if quiet {
+    let (standing, said) = materials::of(app, Panel::Files);
+    let quiet = standing.is_empty() && said.is_empty();
+    let (list, notes) = if quiet {
         (inner, None)
     } else {
-        let notes = Paragraph::new(notes(app)).wrap(Wrap { trim: true });
+        let rows = footer::fitted(&standing, &said, inner.width as usize, footer::room(inner));
         // never eat the list to say something about it
-        let height = footer_height(&notes, inner).min(inner.height.saturating_sub(MIN_LIST_ROWS));
+        let height = footer::rows_height(&rows);
         let list = Rect {
             height: inner.height.saturating_sub(height),
             ..inner
         };
-        let footer = Rect {
+        let notes = Rect {
             y: inner.y + list.height,
             height,
             ..inner
         };
-        (list, Some((notes, footer)))
+        (list, Some((Paragraph::new(rows), notes)))
     };
 
     let (rows, heights) = rows(app, inner.width as usize, list.height as usize);
@@ -66,7 +62,7 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect, focused: bool) {
         total,
         scroll,
     );
-    if let Some((notes, area)) = footer {
+    if let Some((notes, area)) = notes {
         frame.render_widget(notes, area);
     }
 }
@@ -398,51 +394,4 @@ fn tail_spans(file: &aricma_todo_lib::discover::Entry, selected: bool) -> Vec<Sp
         ));
     }
     spans
-}
-
-fn footer_height(footer: &Paragraph, inner: Rect) -> u16 {
-    let mut scratch = Buffer::empty(inner);
-    footer.clone().render(scratch.area, &mut scratch);
-    let width = scratch.area.width.max(1) as usize;
-    scratch
-        .content
-        .iter()
-        .rposition(|cell| cell.symbol() != " ")
-        .map_or(0, |last| as_u16(last / width + 1))
-}
-
-fn notes(app: &App) -> Vec<Line<'static>> {
-    let mut rows = Vec::new();
-    if app.reading_here(Panel::Files) {
-        rows.push(Line::from(Span::styled(app.reading_words(), info_style())));
-    } else if app.rows.is_empty() {
-        // read, and this view holds none of it: a blank panel cannot say which it is.
-        rows.push(Line::from(Span::styled(
-            text::nothing_here(app.tab.nothing(), &app.display(&app.root)),
-            Style::default().add_modifier(Modifier::DIM),
-        )));
-    }
-    if let Some(message) = app.panel_message() {
-        rows.push(Line::from(Span::styled(
-            format!("{}{}", message_prefix(message.kind), message.text),
-            message_style(message.kind),
-        )));
-    }
-    rows.extend(warning_rows(app));
-    rows
-}
-
-fn warning_rows(app: &App) -> Vec<Line<'static>> {
-    app.warnings
-        .iter()
-        .map(|warning| {
-            let summary = warning
-                .split_once(" (first: ")
-                .map_or(warning.as_str(), |(summary, _)| summary);
-            Line::from(Span::styled(
-                summary.to_owned(),
-                Style::default().fg(WARNING),
-            ))
-        })
-        .collect()
 }

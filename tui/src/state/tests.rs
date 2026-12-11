@@ -1545,7 +1545,11 @@ behave! {
                 "said in the document's own footer, not under the file list"
             );
             assert!(
-                tidy.panel_message().is_none(),
+                tidy.messages
+                    .panel(&crate::state::message::PanelKey::of(
+                        crate::state::message::Panel::Files
+                    ))
+                    .is_empty(),
                 "the list has nothing to say"
             );
         }

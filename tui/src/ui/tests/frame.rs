@@ -50,11 +50,9 @@ behave! {
             press(&mut app, ratatui::crossterm::event::KeyCode::Char('r'));
             app.wait();
 
-            let rows = crate::ui::components::frame::message_footer(
-                &app,
-                crate::state::message::Panel::Index,
-                60,
-            );
+            let (standing, said_rows) =
+                crate::ui::materials::of(&app, crate::state::message::Panel::Index);
+            let rows = crate::ui::components::footer::fitted(&standing, &said_rows, 60, 10);
             let said: String = rows
                 .iter()
                 .flat_map(|line| line.spans.iter())

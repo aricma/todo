@@ -498,7 +498,11 @@ behave! {
             let text = screen(&app).join("\n");
             must_contain(&text, "[note] nothing to tidy");
             assert!(
-                app.panel_message().is_none(),
+                app.messages
+                    .panel(&crate::state::message::PanelKey::of(
+                        crate::state::message::Panel::Files
+                    ))
+                    .is_empty(),
                 "the list has nothing to say about a tidy"
             );
         }
