@@ -69,6 +69,10 @@ that comes first.
 A code file in the files panel counts the todos it holds instead of the done ones against
 them: a comment todo has no done state, so `0/3` was a number that could never change.
 
+A collection's todos come sorted by the file they live in, then open before done, and each of
+those two by priority and then by title, so the work still owed is at the top of its file with
+the urgent part first. Checking a todo there moves it down into its file's done part.
+
 The screen reads your files when you ask it to, not on a timer, so an idle session does
 nothing and a key is answered at once. `r` reads what you are looking at and `R` reads the
 whole folder from any panel, both while the screen keeps drawing, both ending in what they
