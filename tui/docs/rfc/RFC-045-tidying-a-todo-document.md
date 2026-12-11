@@ -30,7 +30,9 @@ file is a list.
 3. **The order MUST be the priority first, then the title**: `A`, `B`, `C`, `D`, then the todos
    that carry none; inside one priority the title read case-insensitively, with the priority
    token and the tags not counted. One ordering, then a second key inside it — no sort by
-   anything else, and no option.
+   anything else, and no option. That key is `Prio::rank` and the title, and it is the same one
+   a collection's clusters sort by ([RFC-005](RFC-005-collections.md) rule 5): a file someone
+   tidied and a collection built from it read in the same order.
 4. **Every finished todo MUST be moved to the chapter whose heading is `## Done ✅`**, however
    far from it it was written, and the chapter **MUST** be created at the end of the document
    when there is none. A chapter that already exists **MUST** keep its place, and its own todos

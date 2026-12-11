@@ -440,7 +440,11 @@ indented under it) and `F` on a file (the whole file is rewritten).
 
 A collection row is drawn as soon as it has the cursor, the way a file row's document
 is: the todos that carry the name, grouped under the file they live in, with blank rows
-between one file and the next and the file's own line numbers in the gutter. `→` only
+between one file and the next and the file's own line numbers in the gutter. The files come
+in the order the files panel lists them, and inside a file the open todos come first, then
+the done ones, each of the two by priority and then by title, so what is still owed is at the
+top of its file, the urgent part of it first, and a finished todo is out of the way. Checking
+one drops it into its file's done part. `→` only
 hands the keyboard over and `←` gives it back.
 
 `enter` ends the reading: the collection closes, the files panel's cursor moves to that

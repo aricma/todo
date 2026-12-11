@@ -30,10 +30,19 @@ todos as a **todos panel** (RFC-001).
 4. A collection row **MUST** show its count and its done count, the way a file row
    does — it is the same fact about a place.
 5. Opening one (`→`, or `enter` on its row) **MUST** draw its todos as a todos panel
-   titled `<tag> todos` / `@<person> todos`, in **file order**: files as the scan
-   sorted them, and inside a file the order the todos are written.
-6. Items **MUST** be grouped under the file they come from, and each item **MUST**
-   carry the line number it has in that file (RFC-002).
+   titled `<tag> todos` / `@<person> todos`, in three levels: **the files in the order the
+   file list gives them** ([RFC-059](RFC-059-what-the-files-panel-lists.md)), inside a file
+   **the open todos before the done ones**, and inside each of those two clusters **by rank
+   and then by title**, case aside — `A` to `D` before the todos that carry none, then the
+   title, which is the body with its rank and its names set aside. A collection is read as
+   "what do I still owe about this": the file says where, the cluster says whether it is owed,
+   the rank says how urgent, and the title is what a person looks a todo up by. The two keys
+   are the tidy's ([RFC-045](RFC-045-tidying-a-todo-document.md) rule 3), so a tidied file and
+   a collection built from it read in the same order. The file's own order is untouched — only this panel
+   sorts, and it sorts what it gathered.
+6. Items **MUST** be grouped under the file they come from, in one contiguous run per file,
+   and each item **MUST** carry the line number it has in that file (RFC-002). The line is
+   what `enter` opens and what every write addresses: this panel's order is its own.
 7. An item **MUST** be written through the file it lives in, one write per action, the same
    rule the file's own todos follow. **The panel's own two verbs are the check and the rank**,
    because both change a line where it stands and neither changes what the todo is about.

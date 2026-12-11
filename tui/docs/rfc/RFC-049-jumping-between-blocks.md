@@ -40,8 +40,9 @@ view already draws:
    on todos, so the break itself is never a stop. Blank lines inside a code window are **not** a
    break, because the screen does not draw one there.
 4. **In a collection a block MUST be a run of todos from one file with the same state**: the
-   gathered list is in file order (RFC-005), so a file's undone todos, then its done ones, then the
-   next file are three stops. `}` opens the file it lands in, the way `enter` does.
+   gathered list is ordered by file, then open before done (RFC-005 rule 5), so a file's undone
+   todos, then its done ones, then the next file are three stops, and each of the two clusters is
+   one. `}` opens the file it lands in, the way `enter` does.
 5. **The keys MUST be `{` and `}`, and MUST NOT be offered where the cursor is not on a todo**: the
    files panel and the help page have their own units, and a key that does something almost right
    is worse than a key that is not there. That is about the panel, not the file: any file the view
