@@ -114,6 +114,19 @@ impl Tab {
         }
     }
 
+    /// The tab that lists this file: every file is in exactly one of the three, and a place
+    /// a person is sent to is a place they can see the cursor on (RFC-059).
+    pub fn showing(entry: &FileEntry) -> Self {
+        // the one place each file appears, in the same three cases `holds_file` answers
+        if named_for_todos(entry) {
+            Self::Todos
+        } else if entry.source == Source::Comment {
+            Self::Code
+        } else {
+            Self::Markdown
+        }
+    }
+
     pub fn holds_collection(self, collection: &Collection) -> bool {
         match self {
             Self::Overview => true,

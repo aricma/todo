@@ -740,10 +740,17 @@ impl App {
         }
     }
 
-    pub fn jump_to(&mut self, path: &Path, line: usize) -> Result<(), Error> {
-        self.focus_file(path);
+    pub fn jump_to_file(&mut self, path: &Path, line: usize) -> Result<(), Error> {
+        // a shortcut is a walk that took no keys: the panel moves to the tab that lists the
+        // file and its row goes under the cursor. The collection is given up first, because it
+        // is a reading of files and not a place to come back to (RFC-005 rule 7)
         self.collection = None;
         self.items.clear();
+        if let Some(entry) = self.files.iter().find(|entry| entry.path == path) {
+            self.tab = Tab::showing(entry);
+            self.rebuild_rows();
+        }
+        self.focus_file(path);
         self.open_current()?;
         self.task_idx = self
             .tasks()

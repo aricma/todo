@@ -228,7 +228,7 @@ impl App {
         let hit = self.search.current().cloned()?;
         self.files.iter().position(|file| file.path == hit.path)?;
         self.mode = Mode::Normal;
-        if let Err(error) = self.jump_to(&hit.path, hit.line) {
+        if let Err(error) = self.jump_to_file(&hit.path, hit.line) {
             self.notify(&Event::OpenFailed(error.to_string()));
         }
         None
@@ -366,7 +366,7 @@ impl App {
             }
             KeyCode::Enter if self.pane == Pane::CollectionView => {
                 if let Some(item) = self.items.get(self.task_idx).cloned() {
-                    if let Err(error) = self.jump_to(&item.path, item.line) {
+                    if let Err(error) = self.jump_to_file(&item.path, item.line) {
                         self.notify(&Event::OpenFailed(error.to_string()));
                     }
                 }

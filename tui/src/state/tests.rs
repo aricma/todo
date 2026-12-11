@@ -693,6 +693,93 @@ behave! {
             }
         }
 
+        "enter from the tags tab lands on the tab of the file it opens" {
+            let (_tmp, mut app) = app(&[
+                ("a/TODOs.md", "- [ ] one #home\n"),
+                ("c/retry.rs", "// TODO: fix the retry #home\nfn a() {}\n"),
+            ]);
+            // the collections live on the tags tab: three brackets from todos
+            assert_eq!(app.tab, Tab::Todos);
+            for _ in 0..3 {
+                press(&mut app, KeyCode::Char(']'));
+            }
+            assert_eq!(app.tab, Tab::Tags);
+            app.row_idx = 0;
+            press(&mut app, KeyCode::Right);
+            assert_eq!(app.pane, Pane::CollectionView);
+
+            // the first item is the document's, so the document's tab is where this lands
+            let item = app.items()[0].clone();
+            assert!(item.path.ends_with("a/TODOs.md"), "{}", item.path.display());
+            press(&mut app, KeyCode::Enter);
+
+            assert_eq!(app.pane, Pane::FileView, "the file has the keyboard");
+            assert_eq!(app.collection, None, "the collection is left behind");
+            assert_eq!(app.tab, Tab::Todos, "and the panel shows the file it opened");
+            assert_eq!(
+                app.selected_file().map(|entry| entry.path.clone()),
+                Some(item.path.clone()),
+                "with its row under the cursor"
+            );
+
+            // the write a person makes next goes through a save, which rebuilds the panel:
+            // that is the moment the old code reopened the collection it came from
+            press(&mut app, KeyCode::Char('n'));
+            type_text(&mut app, "a new one");
+            let action = press(&mut app, KeyCode::Enter);
+            let text = save_text(action);
+            let loaded = aricma_todo_lib::store::save(&app.baseline, &text).unwrap();
+            app.saved(loaded);
+
+            assert_eq!(app.tab, Tab::Todos, "still the todo tab");
+            assert_eq!(app.collection, None, "and no collection came back");
+            assert_eq!(
+                app.selected_file().map(|entry| entry.path.clone()),
+                Some(item.path.clone())
+            );
+        }
+
+        "enter from the overview lands on the tab of the file it opens" {
+            let (_tmp, mut app) = app(&[
+                ("a/TODOs.md", "- [ ] one #home\n"),
+                ("c/retry.rs", "// TODO: fix the retry #home\nfn a() {}\n"),
+            ]);
+            crate::testing::overview(&mut app);
+            assert_eq!(app.tab, Tab::Overview);
+            app.row_idx = app
+                .rows
+                .iter()
+                .position(|row| row.collection().is_some())
+                .expect("the #home row");
+            press(&mut app, KeyCode::Right);
+
+            // the second item is the code file's, and the overview is not its tab either
+            press(&mut app, KeyCode::Down);
+            let item = app.items()[app.task_idx].clone();
+            assert!(item.path.ends_with("c/retry.rs"), "{}", item.path.display());
+            press(&mut app, KeyCode::Enter);
+
+            assert_eq!(app.tab, Tab::Code, "the tab that lists the file");
+            assert_eq!(
+                app.selected_file().map(|entry| entry.path.clone()),
+                Some(item.path.clone()),
+                "with its row under the cursor"
+            );
+            assert_eq!(app.current_task().map(|task| task.line), Some(item.line));
+            assert_eq!(app.collection, None, "the collection is left behind");
+
+            press(&mut app, KeyCode::Char('n'));
+            type_text(&mut app, "a new one");
+            let action = press(&mut app, KeyCode::Enter);
+            let text = save_text(action);
+            let loaded = aricma_todo_lib::store::save(&app.baseline, &text).unwrap();
+            app.saved(loaded);
+
+            assert_eq!(app.tab, Tab::Code, "still the code tab");
+            assert_eq!(app.collection, None, "and no collection came back");
+        }
+
+
         "a file deleted while its collection is open does not take the screen down" {
             let (tmp, mut app) = app(&[
                 ("a/TODOs.md", "- [ ] one #home\n"),
