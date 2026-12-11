@@ -61,7 +61,9 @@ refactor removes.
    the derived last: it is about the state the row is in now, not about what happened to it.
 7. **Scope capacity MUST NOT be compensated with layout**: a header with a message still has one row,
    and a row with five messages under it takes those rows from its panel's list, never from the frame
-   ([RFC-028](RFC-028-scrollbar-length.md)).
+   ([RFC-028](RFC-028-scrollbar-length.md)). The panel footer is the one place that grows: it may take
+   up to half the panel, and never so many rows that the list falls below three
+   ([RFC-051](RFC-051-message-scopes.md) rule 3).
 
 ## Why not the alternative
 
@@ -91,8 +93,8 @@ ended is worse than no message: a message about the past has to go with the past
   `file view::/abs/place/TODOs.md::12`. Tests can read it, and no code parses it back.
 - **The catalogue gains a subject**: the scope decides *where*, the event supplies *which* row
   ([RFC-056](RFC-056-message-catalogue.md)).
-- **Capacity is visible**: a footer can be three rows, a row can be five, so the layout has to make
-  room and the scroll maths has to count them (the file view already does for one).
+- **Capacity is visible**: a footer can be half a panel, a row can be five, so the layout has to
+  make room and the scroll maths has to count them.
 - **Oldest goes** keeps the newest fact — the one the last keystroke produced — which is the whole
   point of a message.
 

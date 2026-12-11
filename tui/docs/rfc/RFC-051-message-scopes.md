@@ -28,12 +28,18 @@ history entry) are rows.
    about a todo are both warnings, and they are drawn in different places.
 2. **The app scope is the header**, at its right-hand end. **One message at a time**: the header is
    one line and the version stands in its corner.
-3. **The panel scope is a footer above the panel's bottom border**: rows the list gave up, one
-   per line, wrapping when a message is longer than the panel is wide, oldest first. **Three
-   messages at a time**, and no more — the four panels that show a list all do this the same way,
-   through one function.
+3. **The panel scope is a footer above the panel's bottom border**, and it is one component for
+   every panel: rows the list gave up, one material per block, wrapping under its own mark when it
+   is longer than the panel is wide, oldest at the top. **Three messages at a time** in the state
+   ([RFC-053](RFC-053-message-state.md) rule 3), and the footer stacks what it is given.
+   Its room is a rule of its own: **one row at the least, half the panel at the most**, and never so
+   many that the list falls below its three rows. When the room runs out the oldest material goes
+   *whole* — half a sentence is worse than none — and the last one left is cut and ends in `…`, so a
+   panel that could only say part of its worst news does not look like it said all of it. What the
+   panel is *doing* (reading) is not a message and is never given up.
    The border itself keeps what it already said: the title, the counts, the keys of a field. It is
-   one row and it does not wrap, so a message never goes there.
+   one row and it does not wrap, so a message never goes there, and nothing about a message is ever
+   painted on a frame.
 4. **The row scope is the line under that row**, drawn where the row is — in the panel that shows it,
    in its own row, with no line number, because a message is not a line of the file. **Five
    messages at a time** under one row. A row **MUST** be identified by the panel it is in **and by

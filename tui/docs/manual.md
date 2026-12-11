@@ -67,6 +67,12 @@ those todos.
 files` in light blue while the files are still being read. A file view says
 `[info] reading` in the same place.
 
+**Every panel's footer** is the same thing: the panel's own line about what it is doing, then
+what it last said, oldest on top and the newest on the row above the border. It takes one row
+at the least and half the panel at the most, never so many that the list loses its last three
+rows, so a second message pushes the first one up instead of taking a row the list needed. When
+there is no room the oldest goes whole, and one that cannot fit at all ends in `…`.
+
 **A file row** is `path  done/total  #3  @2  h1`: the numbers dim, the distinct tags it
 mentions in cyan, the distinct people in magenta, and the writes this session holds for
 that file in orange; a count of zero is not drawn, and a file over a limit says
@@ -561,7 +567,9 @@ A **hint** is the reminder of a key — `tab index`, `f search` — and lives in
 bar, which is the keys and nothing else. A **message** is about something that just
 happened. It is drawn in a colour that says which kind, and as close to the thing it is
 about as the screen allows: under the row it explains, in the field being typed in, or in
-a footer the focused panel gives up a row for, so the rows never move for it.
+the footer of the panel it is about, which gives rows up to half of itself for it. Nothing
+about a message is ever drawn on a frame: a border says what a panel is, never what just
+happened.
 
 | message | tone | where |
 | --- | --- | --- |
