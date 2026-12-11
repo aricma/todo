@@ -464,8 +464,11 @@ top of its file, the urgent part of it first, and a finished todo is out of the 
 one drops it into its file's done part. `→` only
 hands the keyboard over and `←` gives it back.
 
-`enter` ends the reading: the collection closes, the files panel's cursor moves to that
-file's row, the index comes back on the heading over the todo, and the view scrolls to it.
+`enter` ends the reading, and it is a shortcut rather than a place of its own: the collection
+closes, the files panel moves to the tab that lists that file, its row comes under the cursor, the
+index comes back on the heading over the todo, and the view scrolls to it. From there every key
+behaves as if you had walked to the file yourself — adding a todo stays in that file instead of
+returning to the collection you came from.
 
 `x` and `A`–`D` work on a collection's todos: a check and a rank change a line where it
 stands, and each write goes to the file that todo came from. Editing the words and deleting

@@ -61,7 +61,9 @@ has to be told, row by row, which kind of thing it is standing on.
    panel's message show on every tab. They are about the panel that is reading the tree, not about
    the view of it that happens to be drawn.
 9. **`h` MUST be removed**, and no key **MUST** be left that hides a file from the list: the tabs
-   filter what is shown and the walk has already decided what is known.
+   filter what is shown and the walk has already decided what is known. Every file is in exactly
+   one tab, so a key that sends a person to a file **MUST** show the tab that lists it
+   ([RFC-005](RFC-005-collections.md) rule 7): a jump leaves the panels as a walk would.
 
 10. A row's numbers **MUST** be the numbers its source can have, on whichever tab lists it.
     The rule is the file's, not the view's: a code file is counted the same on `overview`, on

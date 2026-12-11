@@ -47,7 +47,12 @@ todos as a **todos panel** (RFC-001).
    rule the file's own todos follow. **The panel's own two verbs are the check and the rank**,
    because both change a line where it stands and neither changes what the todo is about.
    **A body and a line are the file view's**: `e` and `d` are not offered here, and `enter`
-   opens the file with the cursor on the todo, which is where those two keys live. A body
+   opens the file with the cursor on the todo, which is where those two keys live. **`enter` is a
+   walk, not a visit**: the files panel moves to the tab that lists that file and puts its row
+   under the cursor, so the screen after it is a screen keys could have reached — the same tab, the
+   same row, the same panel as walking there by hand ([RFC-059](RFC-059-what-the-files-panel-lists.md)).
+   A shortcut that leaves the panels in a state no route reaches is a trap: the next key acts on
+   something the person never chose. A body
    edited from the panel would move the todo out of this collection without ever showing the
    file — a `#tag` typed away is a different collection — and a line deleted from here takes a
    row out of a file the reader cannot see. **A check or a rank MUST NOT move the cursor**: both
