@@ -3,7 +3,7 @@ pub enum Mode {
     Normal,
     Adding(Prompt),
     Editing(Prompt),
-    Conflicted,
+    Conflicted(crate::state::conflict::Conflict),
     AddingHeading(Prompt),
     Creating(crate::state::create::Create),
     Confirming(crate::state::confirm::Confirm),

@@ -11,10 +11,7 @@ pub fn perform(app: &mut App, action: Action) {
     match action {
         Action::Save { text } => match store::save(&app.baseline, &text) {
             Ok(saved) => app.saved(saved),
-            Err(error @ Error::StaleFile(_)) => {
-                let _ = error;
-                app.conflict();
-            }
+            Err(Error::StaleFile { theirs, .. }) => app.conflict(&theirs),
             Err(Error::Io(error)) if error.kind() == std::io::ErrorKind::NotFound => {
                 app.file_is_gone(&app.baseline.path.clone());
             }
@@ -23,14 +20,18 @@ pub fn perform(app: &mut App, action: Action) {
         Action::Patch(patch) => match store::write(&app.baseline, &patch) {
             Ok(store::Written::Saved(saved)) => app.saved(saved),
             // nothing was written: we cannot tell which line it is, so the screen asks
-            Ok(store::Written::Ask { .. }) => app.conflict(),
+            Ok(store::Written::Ask { theirs }) => app.conflict(&theirs),
             Err(Error::Io(error)) if error.kind() == std::io::ErrorKind::NotFound => {
                 app.file_is_gone(&app.baseline.path.clone());
             }
             Err(error) => app.notify(&Event::WriteFailed(error.to_string())),
         },
         Action::Overwrite { text } => match store::overwrite(&app.baseline, &text) {
-            Ok(saved) => app.saved(saved),
+            Ok(saved) => {
+                app.saved(saved);
+                // the file is our version now, so the copy left for a manual merge has no job
+                app.forget_copy();
+            }
             Err(Error::Io(error)) if error.kind() == std::io::ErrorKind::NotFound => {
                 app.file_is_gone(&app.baseline.path.clone());
             }

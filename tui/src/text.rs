@@ -1,3 +1,6 @@
+use crate::helpers::shorten;
+use crate::state::conflict::Tool;
+
 pub const APP: &str = "✅ lazytodo";
 
 pub const VERSION: &str = concat!("v", env!("CARGO_PKG_VERSION"));
@@ -124,9 +127,84 @@ pub const NEW_TODO: &str = "new todo";
 pub const EDIT_TODO: &str = "edit todo";
 pub const NEW_HEADING: &str = "new heading";
 pub const CONFLICT: &str = "changed on disk";
-pub const KEEP_MINE: &str = "Y keep mine";
-pub const TAKE_THEIRS: &str = "t take theirs";
-pub const CONFLICT_KEYS: &str = " Y keep mine · t take theirs · q quit ";
+pub const KEEP_MINE: &str = "M keep mine";
+pub const TAKE_THEIRS: &str = "T take theirs";
+// The answers live on the border; the tools are named beside their own commands in the body,
+// because a command is what resolves a conflict and the letter that copies it is the easiest thing
+// in a box to miss.
+pub const CONFLICT_KEYS: &str = " M keep mine · T take theirs · q quit ";
+// The message in the box that carries the warning: what happened, and where our version went. Three
+// short facts and no advice — the box under it says which key keeps which file, and the commands are
+// printed beside it.
+pub fn conflict_what(disk: &str, copy: Option<&str>) -> Vec<String> {
+    let mut rows = vec![
+        format!("{} changed on disk since it was read.", at_the_end(disk)),
+        "Your change could not be applied.".to_owned(),
+    ];
+    match copy {
+        Some(copy) => rows.push(format!("Your version is in {}.", at_the_end(copy))),
+        // the rare case: the folder refused the copy, so there is nowhere to point at
+        None => rows.push("Your version could not be saved beside it.".to_owned()),
+    }
+    rows
+}
+
+// A path read from its end: the file's own name is what says which file it is.
+fn at_the_end(path: &str) -> String {
+    shorten(path, SHORTENED_PATH)
+}
+
+// How much of a path the question keeps when it has to cut one.
+const SHORTENED_PATH: usize = 60;
+
+// Which version is which, in the box under the warning. The two sides name the file they are in,
+// because *mine* and *theirs* are only clear once a person can see which of the two they keep.
+pub fn conflict_sides(disk: &str, copy: Option<&str>) -> Vec<String> {
+    let Some(copy) = copy else {
+        return Vec::new();
+    };
+    // one label width, so the two files sit under each other
+    let label = 14_usize;
+    vec![
+        format!("{:<label$} {copy} (in memory)", "M keeps mine"),
+        format!("{:<label$} {disk} (on disk)", "T keeps theirs"),
+    ]
+}
+
+// The commands that show the two files, one per tool: the words that name the key, and the command
+// itself, which the drawing sets apart because it is the one text in the box that is meant to be run.
+pub fn conflict_tools(disk: &str, copy: Option<&str>) -> Vec<(String, String)> {
+    let Some(copy) = copy else {
+        return Vec::new();
+    };
+    Tool::ALL
+        .iter()
+        .map(|tool| {
+            (
+                format!("{} copies ", tool.key()),
+                command(*tool, disk, copy),
+            )
+        })
+        .collect()
+}
+
+// The command that shows the two files, one per tool, ready to paste: the file on disk first, our
+// copy second, the way the question asks. Both paths are quoted for the shell, so a folder with a
+// space or a dollar sign in its name is still one word.
+pub fn command(tool: Tool, disk: &str, copy: &str) -> String {
+    let (disk, copy) = (quoted(disk), quoted(copy));
+    match tool {
+        Tool::Diff => format!("diff -u {disk} {copy}"),
+        Tool::Git => format!("git diff --no-index -- {disk} {copy}"),
+        Tool::Vim => format!("vim -d {disk} {copy}"),
+    }
+}
+
+// A path a shell reads as one word, whatever is in it.
+fn quoted(path: &str) -> String {
+    format!("'{}'", path.replace('\'', r"'\''"))
+}
+
 pub const NEW_FILE: &str = "new todos file";
 pub const HELP: &str = "help";
 pub const DELETE_TODO: &str = "delete todo";
@@ -176,14 +254,6 @@ pub fn search_keys(can_jump: bool) -> String {
 // collection is a view of files, not a file.
 pub fn collection_heading(kind: &str, name: &str) -> String {
     format!("# {kind} {name} todo collection")
-}
-
-pub fn took_theirs() -> String {
-    "took the file's version".to_owned()
-}
-
-pub fn kept_mine() -> String {
-    "kept your version".to_owned()
 }
 
 pub fn new_file(folder: &str) -> String {

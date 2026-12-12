@@ -19,8 +19,6 @@ pub enum Event {
     Copied(String),
     Pasted(usize),
     Tidied,
-    TookTheirs,
-    KeptMine,
     SearchMiss,
 
     NeedsATitle,
@@ -43,7 +41,6 @@ pub enum Event {
     OpenFailed(String),
     CreateFailed(String),
     DeleteFailed(String),
-    ReloadFailed(String),
     CopyFailed(String),
 }
 
@@ -53,8 +50,6 @@ impl Event {
             Self::Copied(what) => Message::success(text::copied(what)),
             Self::Pasted(count) => Message::success(text::pasted(*count)),
             Self::Tidied => Message::success(text::tidied()),
-            Self::TookTheirs => Message::info(text::took_theirs()),
-            Self::KeptMine => Message::info(text::kept_mine()),
             Self::SearchMiss => Message::info(text::NO_MATCH),
             Self::NeedsATitle => Message::warn(text::NEEDS_A_TITLE),
             Self::NeedsAHeading => Message::warn(text::NEEDS_A_HEADING),
@@ -74,7 +69,6 @@ impl Event {
             | Self::OpenFailed(error)
             | Self::CreateFailed(error)
             | Self::DeleteFailed(error)
-            | Self::ReloadFailed(error)
             | Self::RescanFailed(error)
             | Self::CopyFailed(error) => Message::failed(error.clone()),
         }
@@ -85,8 +79,6 @@ impl Event {
             Self::Copied(_)
             | Self::Pasted(_)
             | Self::Tidied
-            | Self::TookTheirs
-            | Self::KeptMine
             | Self::Walked(_)
             | Self::Ready(_)
             | Self::ReadFailed(_)
@@ -94,7 +86,6 @@ impl Event {
             | Self::OpenFailed(_)
             | Self::CreateFailed(_)
             | Self::DeleteFailed(_)
-            | Self::ReloadFailed(_)
             | Self::RescanFailed(_)
             | Self::CopyFailed(_) => Place::App,
             _ => Place::Panel,
@@ -133,8 +124,6 @@ mod tests {
                         ),
                         (Event::Pasted(2), Kind::Success, Place::App),
                         (Event::Tidied, Kind::Success, Place::App),
-                        (Event::TookTheirs, Kind::Info, Place::App),
-                        (Event::KeptMine, Kind::Info, Place::App),
                         (Event::SearchMiss, Kind::Info, Place::Panel),
                         (Event::NeedsATitle, Kind::Warn, Place::Panel),
                         (Event::PasteNotHere, Kind::Warn, Place::Panel),

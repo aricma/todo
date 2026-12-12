@@ -1,16 +1,19 @@
 use aricma_todo_lib::error::Error;
 use aricma_todo_lib::model::{Blocker, Inverse, Prio};
+use aricma_todo_lib::store::Loaded;
 
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 
 use super::action::{Action, Pane};
 use super::app::App;
 use super::confirm::{Confirm, Facts};
+use super::conflict::{Conflict, Tool};
 use super::create::Create;
 use super::prompt::{Mode, Prompt};
 use super::row::Row;
 use crate::helpers::shift;
 use crate::state::catalogue::Event;
+use crate::text;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Typing {
@@ -119,7 +122,7 @@ impl App {
                 self.mode = Mode::Normal;
                 None
             }
-            Mode::Conflicted => self.conflicted(code),
+            Mode::Conflicted(conflict) => self.conflicted(&conflict, code),
             Mode::Normal => self.normal(code),
         }
     }
@@ -292,24 +295,41 @@ impl App {
         Some(self.record())
     }
 
-    fn conflicted(&mut self, code: KeyCode) -> Option<Action> {
+    // The file changed and we could not place the write, so the question is a sentence and two
+    // answers (RFC-065): `M` keeps the document in memory and writes it, `T` keeps the file on disk
+    // and writes nothing, and one letter per tool copies the command that shows the two. `q` leaves
+    // without answering — which is the same file, and some would rather do that than choose.
+    fn conflicted(&mut self, conflict: &Conflict, code: KeyCode) -> Option<Action> {
         match code {
-            KeyCode::Char('Y') => {
+            // both answers end the question before they do anything: the screen it came from is the
+            // one that changes, not the box over it
+            KeyCode::Char('M') => {
                 self.mode = Mode::Normal;
-                self.notify(&Event::KeptMine);
                 Some(Action::Overwrite {
                     text: self.doc.render(),
                 })
             }
-            KeyCode::Char('t') => {
-                match self.take_theirs() {
-                    Ok(()) => {}
-                    Err(error) => self.notify(&Event::ReloadFailed(error.to_string())),
-                }
+            // their side wins: no write at all, the screen becomes the file it read, and the copy
+            // of ours goes with the decision
+            KeyCode::Char('T') => {
                 self.mode = Mode::Normal;
+                self.saved(Loaded {
+                    path: conflict.path.clone(),
+                    text: conflict.theirs.clone(),
+                });
+                self.forget_copy();
                 None
             }
             KeyCode::Char('q') => Some(Action::Quit),
+            // one key per tool, and only for the tools this machine has: a command that cannot run
+            // is not offered at all
+            KeyCode::Char(key) => {
+                let tool = Tool::ALL.iter().find(|tool| tool.key() == key).copied()?;
+                let copy = conflict.copy.as_ref()?;
+                let text = text::command(tool, &self.display(&conflict.path), &self.display(copy));
+                self.notify(&Event::Copied(tool.what().to_owned()));
+                Some(Action::Copy { text })
+            }
             _ => None,
         }
     }

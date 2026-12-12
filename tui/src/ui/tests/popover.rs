@@ -282,22 +282,133 @@ behave! {
             ));
         }
 
-        "the conflict question is a modal with two ways out" {
+        "the conflict question is a warning over the answers and their commands" {
+            let (tmp, mut app) = app(&[("web/TODOs.md", "- [ ] a\n")]);
+            app.pane = crate::state::action::Pane::FileView;
+            press(&mut app, ratatui::crossterm::event::KeyCode::Char('x'));
+            app.conflict("- [ ] a\n- [ ] b added by someone else\n");
+            let lines = screen(&app);
+            let text = lines.join("\n");
+
+            // the warning says which file changed, and nothing else
+            must_contain(&text, "╭ ! changed on disk");
+            must_contain(&text, "web/TODOs.md changed on disk");
+
+            // under it, the answers name the file they keep, and the commands that show the two
+            must_contain(&text, "M keeps mine");
+            must_contain(&text, "web/TODOs.md.new (in memory)");
+            must_contain(&text, "T keeps theirs web/TODOs.md (on disk)");
+            for tool in crate::state::conflict::Tool::ALL {
+                must_contain(
+                    &text,
+                    &format!(
+                        "{} copies \"{}\"",
+                        tool.key(),
+                        crate::text::command(tool, "web/TODOs.md", "web/TODOs.md.new")
+                    ),
+                );
+            }
+            // the command is the one text in the box that is meant to be run, and it is drawn in
+            // the green a working thing wears, so it is not read as another sentence
+            let buffer =
+                crate::testing::terminal(&app, crate::testing::WIDTH, crate::testing::HEIGHT)
+                    .backend()
+                    .buffer()
+                    .clone();
+            let row = lines
+                .iter()
+                .position(|line| line.contains("d copies"))
+                .unwrap_or_else(|| panic!("a command: {text}"));
+            let quote = lines[row]
+                .chars()
+                .position(|cell| cell == '"')
+                .unwrap_or_else(|| panic!("the command is quoted: {text}"));
+            let cell = |column: usize| {
+                buffer[(u16::try_from(column).unwrap(), u16::try_from(row).unwrap())].fg
+            };
+            assert_eq!(cell(quote), ratatui::style::Color::Reset, "the quote is plain");
+            assert_eq!(
+                cell(quote + 1),
+                crate::ui::helpers::consts::SUCCESS,
+                "and the command itself is green, because it is what the key copies"
+            );
+            assert!(
+                !text.contains('…'),
+                "the box is wide enough for the longest command: {text}"
+            );
+
+            // the warning is the warning colour, and the keys are on the frame under it
+            let buffer = crate::testing::terminal(&app, crate::testing::WIDTH, crate::testing::HEIGHT)
+                .backend()
+                .buffer()
+                .clone();
+            let warning = lines
+                .iter()
+                .position(|line| line.contains("╭ ! changed on disk"))
+                .unwrap_or_else(|| panic!("the warning: {text}"));
+            let column = lines[warning].chars().position(|cell| cell == '╭').unwrap();
+            assert_eq!(
+                buffer[(u16::try_from(column).unwrap(), u16::try_from(warning).unwrap())].fg,
+                crate::ui::helpers::consts::WARNING,
+                "an orange frame says this is not a question to take lightly"
+            );
+            let keys = lines
+                .iter()
+                .position(|line| line.contains("q quit"))
+                .unwrap_or_else(|| panic!("the keys: {text}"));
+            assert!(keys > warning, "the keys are under the warning");
+            let between = &lines[warning + 1..keys];
+            assert!(
+                between.iter().any(|line| line.contains("╰─")),
+                "the warning box closes first: {between:?}"
+            );
+            assert!(
+                between.iter().any(|line| line.contains('╭')),
+                "and the box of answers opens: {between:?}"
+            );
+
+            // and the copy is really there, holding our document as it was when the write failed
+            assert_eq!(
+                std::fs::read_to_string(tmp.path().join("web/TODOs.md.new")).unwrap(),
+                "- [x] a\n"
+            );
+        }
+
+        "the conflict question is two boxes: the message, then the answers and the keys" {
             let (_tmp, mut app) = app(&[("web/TODOs.md", "- [ ] a\n")]);
             app.pane = crate::state::action::Pane::FileView;
             press(&mut app, ratatui::crossterm::event::KeyCode::Char('x'));
-            app.conflict();
+            app.conflict("- [ ] a\n- [ ] b\n- [ ] c\n- [ ] d\n");
             let lines = screen(&app);
-            let text = lines.join("\n");
-            must_contain(&text, "╭ changed on disk");
-            assert!(text.contains("web/TODOs.md"), "it names the file: {text}");
-            must_contain(&text, "Y keep mine");
-            must_contain(&text, "t take theirs");
-            let bar = &lines[lines.len() - 2..];
-            must_contain(&bar[1], "Y keep mine");
+            let top = lines
+                .iter()
+                .position(|row| row.contains("╭ ! changed on disk"))
+                .unwrap();
+            let keys = lines
+                .iter()
+                .position(|row| row.contains("q quit"))
+                .unwrap();
+            // one message line and one line for each side, then one per tool, and four borders
+            // the warning closes and the box of answers opens on the very next row: two boxes,
+            // touching, and the keys on the lowest frame
+            let column = lines[top].chars().position(|cell| cell == '╭').unwrap();
+            let at = |row: &String, column: usize| row.chars().nth(column);
+            let closes = (top + 1..keys)
+                .find(|row| at(&lines[*row], column) == Some('╰'))
+                .unwrap_or_else(|| panic!("the warning closes: {lines:?}"));
             assert!(
-                !bar[1].contains("x/space"),
-                "the panel is not in charge: {bar:?}"
+                closes > top + 1,
+                "the warning says more than its border: {lines:?}"
+            );
+            assert_eq!(
+                at(&lines[closes + 1], column),
+                Some('╭'),
+                "the answers start on the next row, with no gap"
+            );
+            assert_eq!(
+                at(&lines[keys], column),
+                Some('╰'),
+                "the keys are written on the lowest frame"
             );
         }
 

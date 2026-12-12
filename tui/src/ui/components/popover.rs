@@ -5,6 +5,7 @@ use ratatui::widgets::{Clear, Paragraph, Wrap};
 use ratatui::Frame;
 
 use crate::ui::field;
+use crate::ui::helpers::consts;
 use crate::ui::helpers::consts::message_style;
 use crate::ui::helpers::consts::{
     ADD_MAX_WIDTH, FRAME_PADDING, KEYS_COLUMN_GAP, KEYS_MAX_WIDTH, KEYS_PAD_COLS, KEYS_PAD_ROWS,
@@ -14,8 +15,8 @@ use crate::ui::helpers::consts::{
 };
 use crate::ui::messages;
 
-const RULE: &str = "─";
-const RULE_ROWS: u16 = 1;
+use unicode_width::UnicodeWidthStr;
+
 use crate::helpers::{as_u16, cut, shorten};
 use crate::state::action::Pane;
 use crate::state::confirm::Confirm;
@@ -23,7 +24,7 @@ use crate::state::message;
 use crate::state::prompt::{Mode, Prompt};
 use crate::state::App;
 use crate::text;
-use crate::ui::components::frame::{bottom_right, floating};
+use crate::ui::components::frame::{self, bottom_right, floating};
 use crate::ui::helpers::hints::Where;
 use crate::ui::helpers::spans;
 use crate::ui::helpers::{hints, rows, wrap};
@@ -90,30 +91,100 @@ fn backdrop(frame: &mut Frame, app: &App) {
         .set_style(screen, Style::default().add_modifier(Modifier::DIM));
 }
 
+// The question a write asks when the file changed underneath it, in two boxes: a warning that says
+// which file and which version is which, and under it the commands that show the two, with the keys
+// on the lowest frame. The diff is not ours to draw — the two texts are on disk (RFC-065).
 fn draw_conflict(frame: &mut Frame, app: &App) {
-    if app.mode != Mode::Conflicted {
+    let Mode::Conflicted(conflict) = &app.mode else {
         return;
-    }
-    let screen = frame.area();
-    let width = asking_width(screen);
-    let path = app.shown_file();
-    let rows = wrap::lines(&format!("{path} changed on disk"), inner_width(width));
-    let height = POPOVER_BORDER_ROWS + as_u16(rows.len().max(1)) + RULE_ROWS;
-    let area = Rect {
-        x: screen.x + (screen.width - width) / 2,
-        y: screen.y + screen.height / POPOVER_THIRD_DENOMINATOR,
-        width,
-        height: height.min(screen.height),
     };
-    frame.render_widget(Clear, area);
-    let block = floating(text::CONFLICT).title_bottom(bottom_right(text::CONFLICT_KEYS));
-    let inner = block.inner(area);
-    let mut lines: Vec<Line<'static>> = rows.into_iter().map(Line::from).collect();
-    lines.push(Line::from(Span::styled(
-        RULE.repeat(inner.width as usize),
-        Style::default().add_modifier(Modifier::DIM),
-    )));
-    frame.render_widget(Paragraph::new(lines).block(block), area);
+    let screen = frame.area();
+    let disk = app.display(&conflict.path);
+    let copy = conflict.copy.as_ref().map(|copy| app.display(copy));
+    let what = text::conflict_what(&disk, copy.as_deref());
+    // the answers name the file they keep, and under them the commands that show the two
+    let sides = text::conflict_sides(&disk, copy.as_deref());
+    let tools = text::conflict_tools(&disk, copy.as_deref());
+
+    // one width for both boxes, from the widest row in either, never narrower than the keys: a
+    // command is measured with the quotes it is drawn in
+    let widest = what
+        .iter()
+        .chain(&sides)
+        .map(|row| UnicodeWidthStr::width(row.as_str()))
+        .chain(
+            tools
+                .iter()
+                .map(|(lead, command)| lead.len().saturating_add(command.len()).saturating_add(2)),
+        )
+        .max()
+        .unwrap_or_default();
+    let width = asking_width(screen)
+        .max(as_u16(UnicodeWidthStr::width(text::CONFLICT_KEYS) + 2))
+        .max(as_u16(
+            widest.saturating_add(2 + 2 * usize::from(FRAME_PADDING)),
+        ))
+        .min(screen.width.saturating_sub(4));
+    let room = inner_width(width).max(NARROWEST_WRAP_COLUMNS);
+
+    // the warning, then the commands under it; the keys are written on the lowest frame, so a box
+    // with nothing under it carries them itself
+    let mut answers: Vec<Line<'static>> = rows_of(&sides, room);
+    answers.extend(tools.into_iter().map(|(lead, command)| {
+        // the quotes say "this is a command" and stay plain; the green marks exactly what the key
+        // copies, because that is the part meant to be run and every other line here is meant to be
+        // read
+        Line::from(vec![
+            Span::raw(lead),
+            Span::raw("\""),
+            Span::styled(command, Style::default().fg(consts::SUCCESS)),
+            Span::raw("\""),
+        ])
+    }));
+    let mut boxes: Vec<(Vec<Line<'static>>, Option<&'static str>)> = vec![(
+        rows_of(&what, room),
+        answers.is_empty().then_some(text::CONFLICT_KEYS),
+    )];
+    if !answers.is_empty() {
+        boxes.push((answers, Some(text::CONFLICT_KEYS)));
+    }
+
+    let x = screen.x + (screen.width.saturating_sub(width)) / 2;
+    let mut y = screen.y + screen.height / POPOVER_THIRD_DENOMINATOR;
+    for (index, (rows, keys)) in boxes.into_iter().enumerate() {
+        let height = as_u16(rows.len()).saturating_add(POPOVER_BORDER_ROWS);
+        let area = Rect {
+            x,
+            y,
+            width,
+            height,
+        };
+        frame.render_widget(Clear, area);
+        let block = match index {
+            // the first box is the one that says something went wrong
+            0 => frame::alert(text::CONFLICT),
+            _ => frame::floating(""),
+        };
+        let block = match keys {
+            Some(keys) => block.title_bottom(bottom_right(keys)),
+            None => block,
+        };
+        frame.render_widget(Paragraph::new(rows).block(block), area);
+        y = y.saturating_add(height);
+    }
+}
+
+// The rows of a box's body, wrapped to the room inside its frame.
+fn rows_of(said: &[String], room: usize) -> Vec<Line<'static>> {
+    let mut rows: Vec<Line<'static>> = Vec::new();
+    for line in said {
+        rows.extend(
+            wrap::lines(line, room)
+                .into_iter()
+                .map(|chunk| spans::line(&chunk)),
+        );
+    }
+    rows
 }
 
 fn inner_width(width: u16) -> usize {

@@ -2,6 +2,7 @@ pub mod action;
 pub mod app;
 pub mod catalogue;
 pub mod confirm;
+pub mod conflict;
 pub mod create;
 pub mod keys;
 pub mod load;

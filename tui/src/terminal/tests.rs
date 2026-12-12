@@ -37,16 +37,23 @@ behave! {
             let action = app.save_action();
             perform(&mut app, action);
             assert_eq!(app.doc.render(), "- [x] a\n");
-            assert_eq!(app.mode, crate::state::prompt::Mode::Conflicted);
+            assert!(
+                matches!(app.mode, crate::state::prompt::Mode::Conflicted(_)),
+                "the screen is asking"
+            );
 
             app.press(KeyCode::Char('n'));
-            assert_eq!(app.mode, crate::state::prompt::Mode::Conflicted);
+            assert!(matches!(
+                app.mode,
+                crate::state::prompt::Mode::Conflicted(_)
+            ));
             assert_eq!(
                 fs::read_to_string(&path).unwrap(),
                 "- [ ] written by someone else\n"
             );
 
-            app.press(KeyCode::Char('t'));
+            // their side kept: the file wins, the edit is gone, and nothing is written
+            app.press(KeyCode::Char('T'));
             assert_eq!(app.mode, crate::state::prompt::Mode::Normal);
             assert_eq!(app.doc.render(), "- [ ] written by someone else\n");
             assert_eq!(
@@ -65,7 +72,7 @@ behave! {
 
             let action = app.save_action();
             perform(&mut app, action);
-            let action = app.press(KeyCode::Char('Y')).expect("an overwrite");
+            let action = app.press(KeyCode::Char('M')).expect("a write");
             perform(&mut app, action);
             assert_eq!(fs::read_to_string(&path).unwrap(), "- [x] a\n");
             assert_eq!(app.mode, crate::state::prompt::Mode::Normal);

@@ -10,6 +10,7 @@ use aricma_todo_lib::store::{self, Loaded};
 
 use super::action::{Action, Pane};
 use super::catalogue::{Event, Place, Target};
+use super::conflict::Conflict;
 use super::load::{self, Loader};
 use super::message::{Message, Messages, Panel, PanelKey};
 use super::prompt::Mode;
@@ -76,6 +77,10 @@ pub struct App {
     // Whether the document is still the walk's choice: a todo document that arrives
     // later takes it (RFC-015), and one key press ends that.
     pub(crate) auto: bool,
+    // The copy of our version left beside a file we could not write, while the question it was
+    // written for is open. It is the session's and not the question's: `M` writes our version
+    // over the file, and once it lands the copy has no job left (RFC-065).
+    left_a_copy: Option<PathBuf>,
 }
 
 impl App {
@@ -128,6 +133,7 @@ impl App {
             reading_in: None,
             read_what: None,
             auto: true,
+            left_a_copy: None,
         })
     }
 
@@ -1015,7 +1021,7 @@ impl App {
             Mode::Help => return PanelKey::of(Panel::Help),
             Mode::Confirming(_) => return PanelKey::of(Panel::Confirm),
             Mode::Gone { .. } => return PanelKey::of(Panel::Gone),
-            Mode::Conflicted => return PanelKey::of(Panel::Conflict),
+            Mode::Conflicted(_) => return PanelKey::of(Panel::Conflict),
             Mode::Normal => {}
         }
         match self.pane {
@@ -1117,14 +1123,20 @@ impl App {
         self.messages.app()
     }
 
-    pub fn conflict(&mut self) {
-        self.mode = Mode::Conflicted;
+    /// Ask which version wins, after leaving ours beside the file: the copy is what makes the
+    /// question answerable later, by hand, whatever this session does next (RFC-065).
+    pub fn conflict(&mut self, theirs: &str) {
+        let path = self.baseline.path.clone();
+        let copy = disk::leave_a_copy(&path, &self.doc.render()).ok();
+        self.left_a_copy.clone_from(&copy);
+        self.mode = Mode::Conflicted(Conflict::new(path, theirs, copy));
     }
 
-    pub fn take_theirs(&mut self) -> Result<(), Error> {
-        self.reload()?;
-        self.notify(&Event::TookTheirs);
-        Ok(())
+    /// The answer wrote what the copy held, so the copy goes: the file on disk is our version now.
+    pub fn forget_copy(&mut self) {
+        if let Some(copy) = self.left_a_copy.take() {
+            let _ = disk::delete(&copy);
+        }
     }
 
     fn keep_what_the_walk_found(&mut self, everything: bool) {
@@ -1271,17 +1283,6 @@ impl App {
         }
         self.baseline = loaded;
         self.refresh_open();
-    }
-
-    pub fn reload(&mut self) -> Result<(), Error> {
-        self.open_current()?;
-        self.refresh_entry();
-        // the document was rebuilt, so what was said about it is about a file that is no
-        // longer on screen (RFC-053 rule 4)
-        self.messages.forget_panel(self.todo_panel());
-        self.task_idx = 0;
-        self.mode = Mode::Normal;
-        Ok(())
     }
 
     pub fn select_file(&mut self, delta: isize) -> Result<(), Error> {

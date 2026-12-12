@@ -4,6 +4,7 @@ use ratatui::crossterm::event::{KeyCode, KeyModifiers};
 
 use crate::state::action::{Action, Pane};
 use crate::state::confirm::Confirm;
+use crate::state::conflict::Tool;
 use crate::state::prompt::{Mode, Prompt};
 use crate::state::tab::Tab;
 use crate::testing::{app, must_contain, press, press_with, save_text, screen, single, type_text};
@@ -1328,6 +1329,7 @@ behave! {
             app.pane = Pane::FileView;
             press(&mut app, KeyCode::Down);
             let path = tmp.path().join("TODOs.md");
+            let copy = tmp.path().join("TODOs.md.new");
 
             // a heading and a todo above both of them: nothing on screen says which one was ours
             std::fs::write(&path, "# later\n\n- [ ] theirs\n\n- [ ] same\n\n- [ ] same\n").unwrap();
@@ -1340,19 +1342,104 @@ behave! {
                 "# later\n\n- [ ] theirs\n\n- [ ] same\n\n- [ ] same\n",
                 "we do not guess between two lines that read the same"
             );
-            // we do not know: so it is the same question as any other, and it names both sides
-            assert_eq!(app.mode, Mode::Conflicted, "we ask instead");
+            assert!(matches!(app.mode, Mode::Conflicted(_)), "we ask instead");
             let text = screen(&app).join("\n");
             must_contain(&text, "changed on disk");
-            must_contain(&text, "Y keep mine");
-            must_contain(&text, "t take theirs");
+            must_contain(&text, "M keep mine");
+            must_contain(&text, "T take theirs");
+            // our whole document is beside the file, check and all, before anything is answered
+            assert_eq!(
+                std::fs::read_to_string(&copy).unwrap(),
+                "- [ ] same\n- [x] same\n",
+                "our version, waiting to be diffed by hand"
+            );
 
-            // taking theirs drops the edit we never landed and shows the file as it is
-            press(&mut app, KeyCode::Char('t'));
+            // taking their side is a decision, not a write: our check is gone, and the copy of it
+            // is the only place it still exists
+            let action = press(&mut app, KeyCode::Char('T'));
+            crate::testing::act(&mut app, action);
             assert_eq!(app.mode, Mode::Normal);
             assert_eq!(
                 std::fs::read_to_string(&path).unwrap(),
                 "# later\n\n- [ ] theirs\n\n- [ ] same\n\n- [ ] same\n"
+            );
+            assert_eq!(
+                app.doc.render(),
+                "# later\n\n- [ ] theirs\n\n- [ ] same\n\n- [ ] same\n",
+                "and the screen is the file"
+            );
+            assert!(
+                !copy.exists(),
+                "and the answer took the copy of our version with it"
+            );
+        }
+
+        "every tool this machine has gets a key that copies its command" {
+            let (tmp, mut app) = app(&[("TODOs.md", "- [ ] one\n")]);
+            app.pane = Pane::FileView;
+            let path = tmp.path().join("TODOs.md");
+
+            // a patch lands where its todo went, so the only change that asks is one to the words
+            // of the todo itself (RFC-065): the anchored line cannot be found any more
+            let action = press(&mut app, KeyCode::Char('x'));
+            std::fs::write(&path, "- [ ] one, rewritten\n").unwrap();
+            crate::testing::act(&mut app, action);
+            assert!(
+                matches!(app.mode, Mode::Conflicted(_)),
+                "the question is open: {:?}",
+                app.mode
+            );
+            // all three commands are offered, whether or not this machine has the tool: what is on
+            // a developer's PATH is theirs to know
+            for tool in Tool::ALL {
+                let action = press(&mut app, KeyCode::Char(tool.key()));
+                let Some(Action::Copy { text }) = action else {
+                    panic!("{tool:?} copies its command, not {action:?}");
+                };
+                assert_eq!(
+                    text,
+                    crate::text::command(tool, "TODOs.md", "TODOs.md.new")
+                );
+                assert!(
+                    matches!(app.mode, Mode::Conflicted(_)),
+                    "copying a command answers nothing"
+                );
+            }
+
+            // a letter that is not one of the tools answers nothing either
+            assert_eq!(press(&mut app, KeyCode::Char('z')), None);
+            assert!(matches!(app.mode, Mode::Conflicted(_)));
+        }
+
+        "keeping mine writes the document and takes the copy with it" {
+            let (tmp, mut app) = app(&[("TODOs.md", "- [ ] one\n")]);
+            app.pane = Pane::FileView;
+            let path = tmp.path().join("TODOs.md");
+            let copy = tmp.path().join("TODOs.md.new");
+
+            // a patch lands where its todo went, so the only change that asks is one to the words
+            // of the todo itself (RFC-065): the anchored line cannot be found any more
+            let action = press(&mut app, KeyCode::Char('x'));
+            std::fs::write(&path, "- [ ] one, rewritten\n").unwrap();
+            crate::testing::act(&mut app, action);
+            assert!(matches!(app.mode, Mode::Conflicted(_)));
+            assert_eq!(
+                std::fs::read_to_string(&copy).unwrap(),
+                "- [x] one\n",
+                "the copy is written before the question"
+            );
+
+            let action = press(&mut app, KeyCode::Char('M'));
+            crate::testing::act(&mut app, action);
+            assert_eq!(app.mode, Mode::Normal);
+            assert_eq!(
+                std::fs::read_to_string(&path).unwrap(),
+                "- [x] one\n",
+                "our document won"
+            );
+            assert!(
+                !copy.exists(),
+                "and the copy has no job once the file is our version"
             );
         }
 
@@ -1432,10 +1519,16 @@ behave! {
                 "- [ ] (C) one\n",
                 "their rank is still theirs"
             );
-            assert_eq!(app.mode, Mode::Conflicted, "and the screen says so");
+            assert!(matches!(app.mode, Mode::Conflicted(_)), "and the screen says so");
             let text = screen(&app).join("\n");
             must_contain(&text, "changed on disk");
-            must_contain(&text, "Y keep mine");
+            must_contain(&text, "M keep mine");
+            must_contain(&text, "T take theirs");
+            // and our version is beside the file, the rank we could not write and all
+            assert_eq!(
+                std::fs::read_to_string(tmp.path().join("TODOs.md.new")).unwrap(),
+                "- [ ] (A) one\n"
+            );
         }
 
         "a check on a todo whose words changed asks" {
@@ -1452,7 +1545,7 @@ behave! {
                 std::fs::read_to_string(&path).unwrap(),
                 "- [ ] one, but rewritten\n"
             );
-            assert_eq!(app.mode, Mode::Conflicted);
+            assert!(matches!(app.mode, Mode::Conflicted(_)));
         }
 
         "a write whose file is gone raises the gone box" {

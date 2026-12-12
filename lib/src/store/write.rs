@@ -16,8 +16,9 @@ use crate::write::{apply, Outcome, Patch};
 pub enum Written {
     /// The file reads like this now: we wrote the patch, or the file already said it.
     Saved(Loaded),
-    /// We cannot decide which line the patch is about. Nothing was written; the screen asks.
-    Ask { line: usize },
+    /// We cannot decide which line the patch is about. Nothing was written, and `theirs` is the
+    /// file as it is now: the screen asks, with both sides in hand.
+    Ask { theirs: String },
 }
 
 /// Apply `patch` to the file's current text and write it back, atomically.
@@ -39,6 +40,6 @@ pub fn write(loaded: &Loaded, patch: &Patch) -> Result<Written, Error> {
         }
         // the file already says what we wanted: show what it says, write nothing
         Outcome::Nothing => Ok(Written::Saved(now)),
-        Outcome::Unresolved { line } => Ok(Written::Ask { line }),
+        Outcome::Unresolved { .. } => Ok(Written::Ask { theirs: now.text }),
     }
 }

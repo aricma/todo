@@ -13,8 +13,13 @@ use crate::error::Error;
 /// original's permissions, is flushed to disk, and only then is renamed over
 /// the original — so a crash leaves either the old file or the new one.
 pub fn save(loaded: &Loaded, text: &str) -> Result<Loaded, Error> {
-    if fs::read(&loaded.path)? != loaded.text.as_bytes() {
-        return Err(Error::StaleFile(loaded.path.clone()));
+    let theirs = fs::read_to_string(&loaded.path)?;
+    if theirs != loaded.text {
+        // the text read here is the other side of the question the caller has to ask
+        return Err(Error::StaleFile {
+            path: loaded.path.clone(),
+            theirs,
+        });
     }
     write_through(&loaded.path, text)?;
     Ok(Loaded {
@@ -115,7 +120,7 @@ mod tests {
         fs::write(&baseline.path, "- [ ] written by someone else\n").unwrap();
         assert!(matches!(
             save(&baseline, "- [ ] a\n- [x] b\n"),
-            Err(Error::StaleFile(_))
+            Err(Error::StaleFile { .. })
         ));
         assert_eq!(
             fs::read_to_string(&baseline.path).unwrap(),

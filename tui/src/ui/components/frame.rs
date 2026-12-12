@@ -7,7 +7,7 @@ use ratatui::widgets::{Block, BorderType, Padding};
 use aricma_todo_lib::doc::Source;
 use aricma_todo_lib::model::Stats;
 
-use crate::ui::helpers::consts::{ASSIGNEE, FRAME_PADDING, TAG, TITLE_COLOUR};
+use crate::ui::helpers::consts::{ASSIGNEE, FRAME_PADDING, TAG, TITLE_COLOUR, WARNING};
 use crate::ui::helpers::spans;
 
 /// What a panel's frame carries besides its border. It is the panel's own knowledge: this
@@ -61,7 +61,7 @@ pub fn split(inner: Rect, footer_rows: u16) -> (Rect, Rect) {
 // (RFC-047). A field over the screen keeps its padding — it sits on top of a document,
 // and its words need to be told apart from the text behind them.
 pub fn panel(title: &str, focused: bool) -> Block<'static> {
-    boxed(title, focused, focused, Padding::ZERO)
+    boxed(title, border_style(focused), focused, Padding::ZERO)
 }
 
 pub fn bottom_right(text: impl Into<String>) -> Line<'static> {
@@ -69,7 +69,25 @@ pub fn bottom_right(text: impl Into<String>) -> Line<'static> {
 }
 
 pub fn floating(title: &str) -> Block<'static> {
-    boxed(title, true, false, Padding::horizontal(FRAME_PADDING))
+    boxed(
+        title,
+        border_style(true),
+        false,
+        Padding::horizontal(FRAME_PADDING),
+    )
+}
+
+// The frame of something that went wrong: the warning orange and a `!` before the title, because
+// the colour says it once and the mark says it again for anyone who cannot see the colour
+// ([RFC-060](../../docs/rfc/RFC-060-what-a-box-is-drawn-as.md), RFC-040).
+pub fn alert(title: &str) -> Block<'static> {
+    let style = Style::default().fg(WARNING).add_modifier(Modifier::BOLD);
+    boxed(
+        &format!("! {title}"),
+        style,
+        false,
+        Padding::horizontal(FRAME_PADDING),
+    )
 }
 
 // A panel frame's style: the accent when the section has the cursor, dim otherwise.
@@ -83,17 +101,21 @@ pub fn border_style(focused: bool) -> Style {
     }
 }
 
-fn boxed(title: &str, focused: bool, mark: bool, padding: Padding) -> Block<'static> {
+fn boxed(title: &str, style: Style, mark: bool, padding: Padding) -> Block<'static> {
+    let block = Block::bordered()
+        .border_type(BorderType::Rounded)
+        .border_style(style)
+        .padding(padding);
+    // no title is a box with nothing written on its border, not a border with two spaces on it
+    if title.is_empty() {
+        return block;
+    }
     let title = if mark {
         format!(" ● {title} ")
     } else {
         format!(" {title} ")
     };
-    Block::bordered()
-        .border_type(BorderType::Rounded)
-        .title(Line::from(title))
-        .border_style(border_style(focused))
-        .padding(padding)
+    block.title(Line::from(title))
 }
 
 pub fn counts(source: Source, stats: Stats, focused: bool) -> Line<'static> {

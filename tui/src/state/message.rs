@@ -219,8 +219,9 @@ impl Messages {
         self.panels.clear();
     }
 
-    // Drop the messages of one panel, for when the list it describes is gone: a reload,
-    // a new query, a rescan (RFC-053 rule 4).
+    // Drop the messages of one panel: a reload, a new query, a rescan (RFC-053 rule 4). The app
+    // reaches it through the read that reports, so only the bookkeeping tests call it directly.
+    #[cfg(test)]
     pub fn forget_panel(&mut self, panel: Panel) {
         self.panels.retain(|key, _| key.panel != panel);
     }

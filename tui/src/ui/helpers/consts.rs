@@ -7,6 +7,7 @@ pub const MIN_HEIGHT: u16 = 24;
 pub const HEADER_ROWS: u16 = 1;
 pub const STATUS_ROWS: u16 = 2;
 pub const SIDEBAR_PERCENT: u16 = 38;
+
 pub const VIEW_PERCENT: u16 = 62;
 pub const SCROLL_MARGIN_NUM: usize = 3;
 pub const SCROLL_MARGIN_DEN: usize = 10;

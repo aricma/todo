@@ -15,7 +15,7 @@ pub fn modal_keys(app: &App) -> Option<Vec<String>> {
         Mode::Editing(_) => words(&[text::ESC_CANCEL, text::ENTER_SAVE]),
         Mode::Creating(_) => words(&[text::ESC_CANCEL, text::ENTER_CREATE]),
         Mode::Help => words(&[text::ESC_CLOSE, text::Q_QUIT]),
-        Mode::Conflicted => words(&[text::KEEP_MINE, text::TAKE_THEIRS]),
+        Mode::Conflicted(_) => words(&[text::KEEP_MINE, text::TAKE_THEIRS]),
         Mode::Gone { .. } => words(&[text::ACKNOWLEDGE]),
         Mode::Searching => {
             let mut keys = words(&[text::ESC_CANCEL]);
