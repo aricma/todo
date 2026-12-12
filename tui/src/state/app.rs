@@ -679,7 +679,11 @@ impl App {
     }
 
     pub fn selected_folder(&self) -> String {
-        let folders = self.folders(&self.current().path);
+        let Some(open) = self.files.get(self.file_idx) else {
+            // nothing open at all: the field starts at the root, which is where a new file goes
+            return String::new();
+        };
+        let folders = self.folders(&open.path);
         if folders.is_empty() {
             String::new()
         } else {

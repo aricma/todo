@@ -52,6 +52,8 @@ impl Where {
     pub const NAMED: Self = Self(1 << 8);
     // the panel shows files of one kind, so `r` has one kind to read
     pub const KIND: Self = Self(1 << 9);
+    // the files panel lists nothing: a tab with no rows is still a place to start a file from
+    pub const NOTHING: Self = Self(1 << 10);
 
     pub const fn or(self, other: Self) -> Self {
         Self(self.0 | other.0)
@@ -145,7 +147,12 @@ pub const BINDINGS: &[Binding] = &[
     // cursor, and naming what it lands on read as an action on it — `↑/↓ todo` sat
     // beside `x check` and `d delete` like a third verb. One idea, one word.
     Binding::new("↑/↓", "nav", Where::FILES, Bar::Verb),
-    Binding::new("n", "new file", Where::FILE_ROW, Bar::Verb),
+    Binding::new(
+        "n",
+        "new file",
+        Where::FILE_ROW.or(Where::NOTHING),
+        Bar::Verb,
+    ),
     Binding::new("d", "delete file", Where::FILE_ROW, Bar::Verb),
     Binding::new("[", "previous tab", Where::FILES, Bar::Verb),
     Binding::new("]", "next tab", Where::FILES, Bar::Verb),
@@ -218,6 +225,9 @@ fn here(app: &App) -> Where {
     };
     if app.pane == Pane::Files && app.selected_file().is_some() {
         here = here.or(Where::FILE_ROW);
+    }
+    if app.pane == Pane::Files && app.rows.is_empty() {
+        here = here.or(Where::NOTHING);
     }
     if matches!(app.pane, Pane::FileView | Pane::CollectionView) && app.is_comment_file() {
         here = here.or(Where::COMMENT);

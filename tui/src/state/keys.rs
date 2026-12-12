@@ -426,8 +426,10 @@ impl App {
             KeyCode::Char('J') => self.move_task(false),
             KeyCode::Char('d') => self.ask_delete(),
             KeyCode::Char('n') => match self.pane {
+                // a row is the folder a new file goes in, and a tab that lists nothing has no row:
+                // it is still a place to make the first file of the kind it shows from (RFC-059)
                 Pane::Files => {
-                    if self.selected_file().is_some() {
+                    if self.selected_file().is_some() || self.rows.is_empty() {
                         self.ask_create()
                     } else {
                         None

@@ -461,6 +461,35 @@ behave! {
             assert!(create.refusal.is_some(), "TODOs.md is already in ./web");
         }
 
+        "a tab that lists nothing can still make its first file" {
+            // a folder with no todo file: the tab this session opens on lists nothing at all
+            let (tmp, mut app) = app(&[("retry.rs", "// TODO: the retry\n")]);
+            app.pane = Pane::Files;
+            assert_eq!(app.tab, Tab::Todos, "the session opens on the todo files");
+            assert!(app.rows.is_empty(), "and this folder has none to show");
+
+            press(&mut app, KeyCode::Char('n'));
+            let Mode::Creating(create) = &app.mode else {
+                panic!("the field opens from an empty tab: {:?}", app.mode);
+            };
+            assert_eq!(create.typed(), "", "it starts at the root");
+            assert_eq!(
+                create.suggestions.first().map(String::as_str),
+                Some("TODOs.md"),
+                "and offers the file this tab is for"
+            );
+            type_text(&mut app, "TODOs.md");
+            press(&mut app, KeyCode::Enter);
+
+            assert_eq!(app.mode, Mode::Normal);
+            assert!(
+                tmp.path().join("TODOs.md").is_file(),
+                "the file was made"
+            );
+            assert_eq!(app.rows.len(), 1, "and the empty tab lists it now");
+            assert!(app.current().path.ends_with("TODOs.md"));
+        }
+
         "creating a file makes the folders and opens it" {
             let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] root\n")]);
 
