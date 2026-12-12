@@ -532,6 +532,9 @@ above yours move it down the file, and the key still finds it; the file as it la
 the next key is measured against, so nothing is asked twice.
 
 - **someone added or cut lines around it**: your change lands on the todo, and nothing is said;
+- **you were adding a todo, a heading or a pasted one**: the line goes where its neighbours are now —
+  after the todo above, in front of the one below, or at the end of the block its heading starts —
+  and whatever else arrived in the file is kept;
 - **someone changed a different todo**: same, nothing is said;
 - **someone already made your change**: nothing is written, because the file already says it,
   which includes an edit that wrote the very words you were about to write;

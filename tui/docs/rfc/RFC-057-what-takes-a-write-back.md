@@ -75,7 +75,10 @@ the benefit is mostly duplicate of something the user already has.
    (its own words, never its rank and never its box) so it can land where that todo is now, silently
    when it only moved or when the change was already made, and with a question when the words
    themselves were rewritten or when two lines that read the same have both left the line they were
-   on ([RFC-062](RFC-062-what-a-session-keeps.md)).
+   on ([RFC-062](RFC-062-what-a-session-keeps.md)). **An insertion** has no line of its own to be
+   found by, so it names its **sides**: the todo it follows, the todo it precedes, and the heading of
+   the block it ends at the bottom of. They are tried in that order, and one side that is still there
+   is enough to place the lines; a file where all of them are gone is the question.
 4. **A destructive key MUST ask first, and the question MUST say how much it takes**
    ([RFC-009](RFC-009-keys.md)). With no way back the question is the whole guard, so a delete
    that takes the todos under a todo says so, and a rewrite of a whole file asks
