@@ -701,9 +701,9 @@ impl App {
                 other => other,
             });
         }
-        let scan = discover::scan_scope(&self.root, discover::Wanted::ALL)?;
-        self.files = scan.entries;
-        self.warnings = scan.warnings;
+        // the list gains one entry and nothing else is read: a folder-wide rescan to add a file we
+        // just made is the whole tree parsed again, which is the difference between instant and a
+        // minute on a big folder (RFC-063)
         self.keep_the_file_listed(file)
     }
 
@@ -739,9 +739,14 @@ impl App {
             .files
             .get(self.file_idx)
             .map(|entry| entry.path.clone());
-        let scan = discover::scan_scope(&self.root, discover::Wanted::ALL)?;
-        self.files = scan.entries;
-        self.warnings = scan.warnings;
+        // one entry goes and nothing is read again, for the same reason making one reads nothing
+        if let Some(at) = self.files.iter().position(|entry| entry.path == path) {
+            self.files.remove(at);
+            if at < self.file_idx {
+                // the cursor was on a file below the one that went, and still is
+                self.file_idx -= 1;
+            }
+        }
         if self.files.is_empty() {
             self.quit = true;
             return Ok(());

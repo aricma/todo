@@ -490,6 +490,96 @@ behave! {
             assert!(app.current().path.ends_with("TODOs.md"));
         }
 
+        "making a file does not read the folder again" {
+            let (tmp, mut app) = app(&[("a/TODOs.md", "- [ ] one\n")]);
+            app.pane = Pane::Files;
+            // the file we already read changes on disk after the read: a folder-wide rescan would
+            // pick that up, and reading 97 thousand files again to add one is what took forever
+            std::fs::write(tmp.path().join("a/TODOs.md"), "- [ ] one\n- [ ] theirs\n").unwrap();
+
+            press(&mut app, KeyCode::Char('n'));
+            type_text(&mut app, "b/TODOs.md");
+            // the field is prefilled with the open file's folder, so the new file goes beside it
+            press(&mut app, KeyCode::Enter);
+
+            assert!(
+                tmp.path().join("a/b/TODOs.md").is_file(),
+                "the file was made"
+            );
+            let first = app
+                .files
+                .iter()
+                .find(|entry| entry.path.ends_with("a/TODOs.md"))
+                .unwrap();
+            assert_eq!(
+                first.stats.all, 1,
+                "a file nobody asked about was not read again"
+            );
+        }
+
+        "deleting a file does not read the folder again" {
+            let (tmp, mut app) = app(&[
+                ("a/TODOs.md", "- [ ] one\n"),
+                ("b/TODOs.md", "- [ ] two\n"),
+                ("c/TODOs.md", "- [ ] three\n"),
+            ]);
+            app.pane = Pane::Files;
+            // a file far from the one that goes changes on disk: the file that becomes the
+            // document is read again because it is the document now, and that is right; a folder
+            // wide rescan would read this one too
+            std::fs::write(tmp.path().join("c/TODOs.md"), "- [ ] three\n- [ ] theirs\n").unwrap();
+
+            press(&mut app, KeyCode::Char('d'));
+            press(&mut app, KeyCode::Char('Y'));
+
+            assert!(!tmp.path().join("a/TODOs.md").exists(), "the file went");
+            let third = app
+                .files
+                .iter()
+                .find(|entry| entry.path.ends_with("c/TODOs.md"))
+                .unwrap();
+            assert_eq!(
+                third.stats.all, 1,
+                "a file nobody asked about was not read again"
+            );
+        }
+
+        "a file cannot be made or deleted while the folder is being read again" {
+            let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] a\n")]);
+            app.pane = Pane::Files;
+
+            // a walk in flight owns the list until it lands: a file made now would be swept away by
+            // its result, and a file deleted now would come back for a moment
+            press(&mut app, KeyCode::Char('R'));
+            assert!(app.reading(), "the walk has not landed yet");
+
+            assert_eq!(press(&mut app, KeyCode::Char('n')), None);
+            assert_eq!(app.mode, Mode::Normal, "no field to type in");
+            assert!(
+                app.message_text().contains("still reading"),
+                "{:?}",
+                app.messages
+            );
+
+            assert_eq!(press(&mut app, KeyCode::Char('d')), None);
+            assert_eq!(app.mode, Mode::Normal, "no question to answer");
+            assert!(
+                app.message_text().contains("still reading"),
+                "{:?}",
+                app.messages
+            );
+
+            // and once it lands, both keys are the keys again
+            app.wait();
+            assert!(!app.reading());
+            press(&mut app, KeyCode::Char('n'));
+            assert!(
+                matches!(app.mode, Mode::Creating(_)),
+                "after the read: {:?}",
+                app.mode
+            );
+        }
+
         "creating a file makes the folders and opens it" {
             let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] root\n")]);
 

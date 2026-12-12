@@ -894,12 +894,22 @@ impl App {
     // the question is the whole guard, so it says what goes: the size of the file and what is
     // in it, read at the moment of asking (RFC-057 rule 4)
     fn ask_delete_file(&mut self) -> Option<Action> {
+        if self.reading() {
+            self.notify(&Event::StillReading);
+            return None;
+        }
         let facts = Facts::of(self.selected_file()?);
         self.mode = Mode::Confirming(Confirm::File(facts));
         None
     }
 
     fn ask_create(&mut self) -> Option<Action> {
+        // the walk owns the list until it lands: a file made now would be swept away by its result,
+        // and there is no list to check the new file against (RFC-063)
+        if self.reading() {
+            self.notify(&Event::StillReading);
+            return None;
+        }
         let start = self.selected_folder();
         self.mode = Mode::Creating(Create::new(&self.root, &start));
         None

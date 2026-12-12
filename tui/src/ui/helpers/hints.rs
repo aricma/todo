@@ -54,6 +54,8 @@ impl Where {
     pub const KIND: Self = Self(1 << 9);
     // the files panel lists nothing: a tab with no rows is still a place to start a file from
     pub const NOTHING: Self = Self(1 << 10);
+    // the walk is in flight, so the list is not ours to change yet
+    pub const READING: Self = Self(1 << 11);
 
     pub const fn or(self, other: Self) -> Self {
         Self(self.0 | other.0)
@@ -228,6 +230,9 @@ fn here(app: &App) -> Where {
     }
     if app.pane == Pane::Files && app.rows.is_empty() {
         here = here.or(Where::NOTHING);
+    }
+    if app.reading() {
+        here = here.or(Where::READING);
     }
     if matches!(app.pane, Pane::FileView | Pane::CollectionView) && app.is_comment_file() {
         here = here.or(Where::COMMENT);

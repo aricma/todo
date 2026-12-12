@@ -267,6 +267,7 @@ pub fn new_file(folder: &str) -> String {
 pub const NEEDS_A_HEADING: &str = "a heading needs a title";
 
 pub const NEEDS_A_TITLE: &str = "a todo needs a title";
+pub const STILL_READING: &str = "still reading the folder";
 
 pub fn copied(what: &str) -> String {
     format!("copied {what}")

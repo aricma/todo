@@ -23,6 +23,7 @@ pub enum Event {
 
     NeedsATitle,
     NeedsAHeading,
+    StillReading,
     PasteNotHere,
     NotOps,
     NoTodosInOps,
@@ -53,6 +54,7 @@ impl Event {
             Self::SearchMiss => Message::info(text::NO_MATCH),
             Self::NeedsATitle => Message::warn(text::NEEDS_A_TITLE),
             Self::NeedsAHeading => Message::warn(text::NEEDS_A_HEADING),
+            Self::StillReading => Message::warn(text::STILL_READING),
             Self::PasteNotHere => Message::warn(text::PASTE_NOT_HERE),
             Self::NotOps => Message::warn(text::NOT_OPS),
             Self::NoTodosInOps => Message::warn(text::NO_TODOS_IN_OPS),
