@@ -4,7 +4,7 @@ use aricma_todo_lib::model::{Collection, Kind};
 
 use crate::text;
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Tab {
     Overview,
     #[default]

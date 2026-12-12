@@ -346,7 +346,7 @@ impl App {
         rows
     }
 
-    fn rebuild_rows(&mut self) {
+    pub(crate) fn rebuild_rows(&mut self) {
         // a list that just lost a file is shorter than the index remembers: put the cursor back
         // in range before anything downstream asks which file is open
         self.file_idx = self.file_idx.min(self.files.len().saturating_sub(1));
@@ -359,7 +359,7 @@ impl App {
         if let Some(open) = self.collection.clone() {
             let still_a_row = self.rows.iter().any(|row| {
                 row.collection()
-                    .is_some_and(|one| one.kind == open.kind && one.name == open.name)
+                    .is_some_and(|one| one.is_same_collection(&open))
             });
             if !still_a_row {
                 self.collection = None;
