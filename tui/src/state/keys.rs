@@ -11,6 +11,7 @@ use super::conflict::{Conflict, Tool};
 use super::create::Create;
 use super::prompt::{Mode, Prompt};
 use super::row::Row;
+use super::tab::Tab;
 use crate::helpers::shift;
 use crate::state::catalogue::Event;
 use crate::text;
@@ -426,10 +427,14 @@ impl App {
             KeyCode::Char('J') => self.move_task(false),
             KeyCode::Char('d') => self.ask_delete(),
             KeyCode::Char('n') => match self.pane {
-                // a row is the folder a new file goes in, and a tab that lists nothing has no row:
-                // it is still a place to make the first file of the kind it shows from (RFC-059)
+                // the field makes a todo file, and only two tabs can show one: the overview, which
+                // shows every file, and todos. A file made from the MD, code, tags or assignments tab
+                // would not appear there, which reads as the file not having been made (RFC-059)
                 Pane::Files => {
-                    if self.selected_file().is_some() || self.rows.is_empty() {
+                    let shows_what_it_makes = matches!(self.tab, Tab::Overview | Tab::Todos);
+                    let somewhere_to_put_it =
+                        self.selected_file().is_some() || self.rows.is_empty();
+                    if shows_what_it_makes && somewhere_to_put_it {
                         self.ask_create()
                     } else {
                         None

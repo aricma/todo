@@ -580,6 +580,44 @@ behave! {
             );
         }
 
+        "`n` makes a file only from a tab that can show it" {
+            let (_tmp, mut app) = app(&[
+                ("TODOs.md", "- [ ] root #home\n"),
+                ("notes.md", "# notes\n"),
+                ("retry.rs", "// TODO: the retry\n"),
+            ]);
+            app.pane = Pane::Files;
+
+            // the MD tab has a row, and a file made here would not be listed on it
+            press(&mut app, KeyCode::Char(']'));
+            assert_eq!(app.tab, Tab::Markdown);
+            assert!(app.selected_file().is_some(), "a row to start from");
+            assert_eq!(press(&mut app, KeyCode::Char('n')), None);
+            assert_eq!(app.mode, Mode::Normal, "no field on the MD tab");
+
+            press(&mut app, KeyCode::Char(']'));
+            assert_eq!(app.tab, Tab::Code);
+            assert!(app.selected_file().is_some(), "a row to start from");
+            assert_eq!(press(&mut app, KeyCode::Char('n')), None);
+            assert_eq!(app.mode, Mode::Normal, "no field on the code tab");
+
+            press(&mut app, KeyCode::Char(']'));
+            assert_eq!(app.tab, Tab::Tags);
+            assert_eq!(press(&mut app, KeyCode::Char('n')), None);
+            assert_eq!(app.mode, Mode::Normal, "no field on the tags tab");
+
+            // and the two that can show it
+            press(&mut app, KeyCode::Char(']'));
+            press(&mut app, KeyCode::Char(']'));
+            assert_eq!(app.tab, Tab::Overview);
+            press(&mut app, KeyCode::Char('n'));
+            assert!(
+                matches!(app.mode, Mode::Creating(_)),
+                "the overview shows every file: {:?}",
+                app.mode
+            );
+        }
+
         "creating a file makes the folders and opens it" {
             let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] root\n")]);
 

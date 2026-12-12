@@ -3,6 +3,7 @@ use crate::state::action::Pane;
 use crate::state::confirm::Confirm;
 use crate::state::prompt::Mode;
 use crate::state::row::Row;
+use crate::state::tab::Tab;
 use crate::state::App;
 use crate::text;
 use crate::ui::helpers::consts::SHORT_PATH_COLUMNS;
@@ -56,6 +57,8 @@ impl Where {
     pub const NOTHING: Self = Self(1 << 10);
     // the walk is in flight, so the list is not ours to change yet
     pub const READING: Self = Self(1 << 11);
+    // the tab can show a todo file, which is what the create field makes: the overview and todos
+    pub const MAKES_FILES: Self = Self(1 << 12);
 
     pub const fn or(self, other: Self) -> Self {
         Self(self.0 | other.0)
@@ -154,8 +157,10 @@ pub const BINDINGS: &[Binding] = &[
         "new file",
         Where::FILE_ROW.or(Where::NOTHING),
         Bar::Verb,
-    ),
-    Binding::new("d", "delete file", Where::FILE_ROW, Bar::Verb),
+    )
+    .only_in(Where::MAKES_FILES)
+    .but_not(Where::READING),
+    Binding::new("d", "delete file", Where::FILE_ROW, Bar::Verb).but_not(Where::READING),
     Binding::new("[", "previous tab", Where::FILES, Bar::Verb),
     Binding::new("]", "next tab", Where::FILES, Bar::Verb),
     Binding::new("↑/↓", "nav", Where::OUTLINE, Bar::Verb),
@@ -233,6 +238,9 @@ fn here(app: &App) -> Where {
     }
     if app.reading() {
         here = here.or(Where::READING);
+    }
+    if app.pane == Pane::Files && matches!(app.tab, Tab::Overview | Tab::Todos) {
+        here = here.or(Where::MAKES_FILES);
     }
     if matches!(app.pane, Pane::FileView | Pane::CollectionView) && app.is_comment_file() {
         here = here.or(Where::COMMENT);
@@ -366,6 +374,22 @@ mod tests {
                     app.pane = Pane::CollectionView;
                     let elsewhere = super::super::section_keys(&app).join(" · ");
                     must_not_contain(&elsewhere, "tab");
+            }
+
+            "a tab that cannot show the new file does not offer it" {
+                    let (_tmp, mut app) = crate::testing::app(&[("TODOs.md", "- [ ] one\n")]);
+                    app.pane = Pane::Files;
+                    let on_todos = super::super::section_keys(&app).join(" · ");
+                    must_contain(&on_todos, "new file");
+
+                    app.press(ratatui::crossterm::event::KeyCode::Char(']'));
+                    let on_md = super::super::section_keys(&app).join(" · ");
+                    must_not_contain(&on_md, "new file");
+                    assert!(on_md.contains("] code"), "the tabs are still there: {on_md}");
+
+                    crate::testing::overview(&mut app);
+                    let on_overview = super::super::section_keys(&app).join(" · ");
+                    must_contain(&on_overview, "new file");
             }
 
             "a collection row offers no new file and no delete" {
