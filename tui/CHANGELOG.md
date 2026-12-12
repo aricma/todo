@@ -12,8 +12,9 @@ release.
 
 ## Added
 
-A view with nothing in it says so once the folder has been read: `no code files in
-web`, `no tags in web`. The tabs on the files panel also end in a stretch of the border, so
+A view with nothing in it says so once the folder has been read, and says what the walk found
+too: `[note] read 593 files, 593 listed` above `[info] no code files in <path>`, so an empty tab is never
+mistaken for an empty folder. The tabs on the files panel also end in a stretch of the border, so
 the last of them is not glued to the frame.
 
 The index rows carry their chapter's numbers: `# inbox  1/4  A2 C1` is what is done
@@ -65,6 +66,10 @@ already reads right is left alone, and nothing is written unless `Y` answers the
 that comes first.
 
 ## Changed
+
+A warning and an error now stay until something replaces them or `esc` clears them, instead of
+disappearing on the next key. A success, an info and a note still answer the one key that asked,
+and a panel remembers the newest three of what it said.
 
 A code file in the files panel counts the todos it holds instead of the done ones against
 them: a comment todo has no done state, so `0/3` was a number that could never change.
