@@ -262,6 +262,35 @@ behave! {
             assert!(dim(column("0/2")), "the count is not the name");
         }
 
+        "an empty tab says what was read and why it is empty, and both stay" {
+            // a code-only tree: nothing is named for todos, so that tab lists nothing
+            let (_tmp, mut app) = app(&[("retry.rs", "// TODO: fix the retry\n")]);
+            assert_eq!(app.tab, crate::state::Tab::Todos, "nothing is named for todos here");
+            assert!(app.rows.is_empty(), "and nothing is listed on it");
+
+            let text = screen(&app).join("\n");
+            let read = text
+                .find("[note] read 1 file")
+                .unwrap_or_else(|| panic!("what was read is said: {text}"));
+            let why = text
+                .find("[info] no todo files in")
+                .unwrap_or_else(|| panic!("and why the tab is empty, marked: {text}"));
+            assert!(read < why, "what was read comes first: {text}");
+
+            // the two of them are the panel's situation, not an answer to a key
+            press(&mut app, ratatui::crossterm::event::KeyCode::Char('j'));
+            let text = screen(&app).join("\n");
+            must_contain(&text, "[note] read 1 file");
+            must_contain(&text, "[info] no todo files in");
+
+            // the code tab lists the file, so it says neither of them
+            press(&mut app, ratatui::crossterm::event::KeyCode::Char(']'));
+            press(&mut app, ratatui::crossterm::event::KeyCode::Char(']'));
+            assert_eq!(app.tab, crate::state::Tab::Code);
+            let text = screen(&app).join("\n");
+            must_contain(&text, "retry.rs");
+        }
+
         "the scan warnings live in the files panel not the status bar" {
             let tmp = tempfile::tempdir().unwrap();
             std::fs::write(tmp.path().join("TODOs.md"), "- [ ] a\n").unwrap();

@@ -22,7 +22,9 @@ enum Typing {
 impl App {
     pub fn on_key(&mut self, key: KeyEvent) -> Option<Action> {
         self.last_key = Some(key);
-        self.clear_message();
+        // every message that answers a keystroke loses one; the ones that run out go, and the
+        // ones that do not are still being said (RFC-055 rule 1)
+        self.messages.count_down();
         if self.has_a_file() {
             self.auto = false;
         }
@@ -451,7 +453,9 @@ impl App {
             // order is a list: a file named for todos, and never a README (RFC-045)
             KeyCode::Char('F') if self.tidiable() => self.ask_tidy(),
             KeyCode::Esc => {
-                self.clear_message();
+                // the scope with the keyboard, and nothing else (RFC-055 rule 3)
+                let here = self.here_panel();
+                self.messages.forget_here(&here);
                 None
             }
             _ => None,

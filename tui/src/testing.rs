@@ -40,8 +40,11 @@ pub fn single_named(name: &str, source: &str) -> (tempfile::TempDir, App) {
     (scratch, app)
 }
 
+// A key arrives the way a terminal delivers it, so a test sees what a person sees: the
+// bookkeeping `on_key` does — the time to live of every message, the last key, the end of
+// automatic opening — is part of pressing a key, not part of the terminal.
 pub fn press(app: &mut App, code: KeyCode) -> Option<Action> {
-    app.press(code)
+    app.on_key(KeyEvent::new(code, KeyModifiers::NONE))
 }
 
 pub fn press_with(app: &mut App, code: KeyCode, modifiers: KeyModifiers) -> Option<Action> {
@@ -50,7 +53,7 @@ pub fn press_with(app: &mut App, code: KeyCode, modifiers: KeyModifiers) -> Opti
 
 pub fn type_text(app: &mut App, text: &str) {
     for character in text.chars() {
-        app.press(KeyCode::Char(character));
+        app.on_key(KeyEvent::new(KeyCode::Char(character), KeyModifiers::NONE));
     }
 }
 

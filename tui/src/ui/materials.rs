@@ -5,7 +5,7 @@
 //! one. When the components move to a kit, this file stays behind.
 
 use ratatui::layout::Rect;
-use ratatui::style::{Modifier, Style};
+use ratatui::style::Style;
 use ratatui::text::Line;
 
 use crate::state::message::Panel;
@@ -26,15 +26,27 @@ pub fn of(app: &App, of: Panel) -> (Vec<Material>, Vec<Material>) {
             mark: crate::state::message::Kind::Info.lead(),
         });
     } else if of == Panel::Files && app.rows.is_empty() {
+        // two rows, because one of them reads as "there is nothing here at all": what the
+        // walk read, then why none of it is on this tab. Both are the panel's situation, so
+        // both outlive a keystroke (RFC-059 rule 11).
+        if let Some(counts) = app.read_what() {
+            standing.push(Material {
+                text: text::read(counts),
+                style: consts::message_style(crate::state::message::Kind::Note),
+                mark: crate::state::message::Kind::Note.lead(),
+            });
+        }
         standing.push(Material {
             text: text::nothing_here(app.tab.nothing(), &app.display(&app.root)),
-            style: Style::default().add_modifier(Modifier::DIM),
-            mark: "",
+            style: consts::message_style(crate::state::message::Kind::Info),
+            mark: crate::state::message::Kind::Info.lead(),
         });
     }
-    let mut said: Vec<Material> = app
-        .messages
-        .panel(&app.panel_key(of))
+    let held = app.messages.panel(&app.panel_key(of));
+    let newest = &held[held
+        .len()
+        .saturating_sub(crate::state::message::Messages::DRAWN)..];
+    let mut said: Vec<Material> = newest
         .iter()
         .map(|message| Material {
             text: message.text.clone(),

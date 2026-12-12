@@ -67,6 +67,9 @@ pub struct App {
     // the panel that asked for it, where the loading line and the count are said. `None`
     // is the walk of the whole tree, which belongs to the session and is said at the top
     pub(crate) reading_in: Option<PanelKey>,
+    // what the last read did, kept after it: a tab that lists nothing says both what was read
+    // and why it is empty, and the second of those outlives any keystroke (RFC-061 rule 8)
+    read_what: Option<load::Counts>,
     // Whether the document is still the walk's choice: a todo document that arrives
     // later takes it (RFC-015), and one key press ends that.
     pub(crate) auto: bool,
@@ -119,6 +122,7 @@ impl App {
             asked: false,
             reading_what: Some(discover::Wanted::ALL),
             reading_in: None,
+            read_what: None,
             auto: true,
         })
     }
@@ -1013,6 +1017,7 @@ impl App {
             .unwrap_or_default()
     }
 
+    #[cfg(test)]
     pub fn clear_message(&mut self) {
         self.messages.clear();
     }
@@ -1102,6 +1107,11 @@ impl App {
         self.reading_in = None;
     }
 
+    /// What the last read did, for a panel that has nothing to show and has to say why.
+    pub const fn read_what(&self) -> Option<load::Counts> {
+        self.read_what
+    }
+
     // Every read is the same: one at a time, off the loop that draws, and the screen says
     // `[info] reading files` while it runs (RFC-061 rules 7 and 8).
     fn start(&mut self, job: load::Job) {
@@ -1109,6 +1119,7 @@ impl App {
             return;
         }
         self.walked.clear();
+        self.read_what = None;
         self.reading = true;
         self.asked = true;
         self.reading_what = job.reads();
@@ -1117,6 +1128,7 @@ impl App {
     }
 
     fn said_what_it_read(&mut self, counts: load::Counts) {
+        self.read_what = Some(counts);
         let event = match (std::mem::take(&mut self.asked), self.reading_in.is_none()) {
             // nobody asked: the session's own first read
             (false, _) => Event::Ready(counts),

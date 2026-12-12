@@ -39,7 +39,8 @@ pub fn reading(kind: Option<aricma_todo_lib::discover::Wanted>) -> String {
     format!("reading {files}")
 }
 
-// a fact about the folder, not a warning and not a message.
+// What a tab says when it lists nothing: a finding, so an info like `no todo matches`, and the
+// footer draws its mark like any other line of log (RFC-052 rule 3, RFC-059 rule 11).
 pub fn nothing_here(what: &str, where_it_is: &str) -> String {
     format!("{what} in {where_it_is}")
 }

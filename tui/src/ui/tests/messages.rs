@@ -2,7 +2,7 @@ use behave::prelude::*;
 use ratatui::crossterm::event::KeyCode;
 
 use crate::state::action::Pane;
-use crate::testing::{app, press, screen, terminal, HEIGHT, WIDTH};
+use crate::testing::{app, must_contain, must_not_contain, press, screen, terminal, HEIGHT, WIDTH};
 use crate::ui::helpers::consts;
 
 behave! {
@@ -63,22 +63,50 @@ behave! {
             assert_eq!(cell.fg, consts::NOTE, "grey, and prefixed");
         }
 
-        "two messages stack in the panel, the newest on the row above the border" {
+        "a warning stays until esc, and a note does not" {
+            let (_tmp, mut app) = app(&[("TODOs.md", "# a\n\n- [ ] one\n- [ ] two\n")]);
+            app.pane = Pane::FileView;
+
+            // the first todo has nothing above it to swap with: a refusal, which is a warn
+            press(&mut app, KeyCode::Char('K'));
+            must_contain(&screen(&app).join("\n"), "[warn] nothing above it to swap with");
+
+            // a key that says nothing of its own does not take a warning with it
+            press(&mut app, KeyCode::Char('j'));
+            must_contain(&screen(&app).join("\n"), "[warn] nothing above it to swap with");
+
+            press(&mut app, KeyCode::Esc);
+            must_not_contain(&screen(&app).join("\n"), "nothing above it to swap with");
+        }
+
+        "a note answers the key that asked and is gone on the next" {
             let (_tmp, mut app) = app(&[("TODOs.md", "# a\n\n- [ ] (A) one\n- [ ] (B) two\n")]);
             app.pane = Pane::FileView;
             press(&mut app, KeyCode::Char('F'));
             press(&mut app, KeyCode::Char('Y'));
-            press(&mut app, KeyCode::Char('r'));
-            app.wait();
+            must_contain(&screen(&app).join("\n"), "[note] nothing to tidy");
+
+            press(&mut app, KeyCode::Char('j'));
+            must_not_contain(&screen(&app).join("\n"), "nothing to tidy");
+        }
+
+        "two messages stack in the panel, the newest on the row above the border" {
+            let (_tmp, mut app) = app(&[("TODOs.md", "# a\n\n- [ ] (A) one\n- [ ] (B) two\n")]);
+            app.pane = Pane::FileView;
+            // a warning stays (nothing above it to swap with) and a note answers one key: two
+            // messages with two lifetimes, on screen together
+            press(&mut app, KeyCode::Char('K'));
+            press(&mut app, KeyCode::Char('F'));
+            press(&mut app, KeyCode::Char('Y'));
 
             let lines = screen(&app);
             let older = lines
                 .iter()
-                .position(|line| line.contains("[note] nothing to tidy"))
+                .position(|line| line.contains("[warn] nothing above it to swap with"))
                 .unwrap_or_else(|| panic!("the older note is on screen: {}", lines.join("\n")));
             let newer = lines
                 .iter()
-                .position(|line| line.contains("[note] read 1 file"))
+                .position(|line| line.contains("[note] nothing to tidy"))
                 .unwrap_or_else(|| panic!("the newer note is on screen: {}", lines.join("\n")));
             assert_eq!(newer, older + 1, "oldest first, newest nearest the border");
             assert!(

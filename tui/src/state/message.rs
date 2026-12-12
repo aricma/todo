@@ -18,6 +18,17 @@ impl Kind {
     /// message without it, because there the colour says the kind and every column is spent.
     ///
     /// [rfc]: ../../docs/rfc/RFC-052-message-kinds.md
+    /// How many keystrokes a message of this kind outlives: `-1` for ever, `1` for the next
+    /// one. A warning or an error stays until something replaces it or `esc` clears it, because
+    /// it says what is still wrong; a success, an info and a note are answers, and an answer a
+    /// keystroke later is stale (RFC-055).
+    pub const fn ttl(self) -> i16 {
+        match self {
+            Self::Info | Self::Success | Self::Note => 1,
+            Self::Warn | Self::Error => -1,
+        }
+    }
+
     pub fn lead(self) -> &'static str {
         match self {
             Self::Info => "[info] ",
@@ -96,6 +107,9 @@ impl fmt::Display for PanelKey {
 pub struct Message {
     pub kind: Kind,
     pub text: String,
+    /// Keystrokes left: `-1` means it does not count down. The kind sets it, and an action may
+    /// still replace or drop the message before it runs out (RFC-053 rule 4).
+    pub ttl: i16,
 }
 
 impl Message {
@@ -103,6 +117,7 @@ impl Message {
         Self {
             kind,
             text: text.into(),
+            ttl: kind.ttl(),
         }
     }
 
@@ -129,19 +144,26 @@ impl Message {
 
 #[derive(Clone, Debug, Default)]
 pub struct Messages {
-    app: Option<Message>,
+    app: Vec<Message>,
     panels: BTreeMap<PanelKey, Vec<Message>>,
 }
 
 impl Messages {
-    pub const PANEL_LIMIT: usize = 3;
+    /// What a scope may hold at all: a stack, not a screen. Fifty is plenty for the messages a
+    /// session says while one panel is being looked at, and it is the *drawing* that picks which
+    /// of them are shown — one in the header, three in a footer — so a warning that never expires
+    /// cannot push out the note that arrived after it (RFC-051, RFC-053 rule 3).
+    pub const CAPACITY: usize = 50;
+
+    /// How many of a panel's stack a footer draws: the newest.
+    pub const DRAWN: usize = 3;
 
     pub fn app(&self) -> Option<&Message> {
-        self.app.as_ref()
+        self.app.last()
     }
 
     pub fn push_app(&mut self, message: Message) {
-        self.app = Some(message);
+        Self::push(&mut self.app, message);
     }
 
     #[cfg(test)]
@@ -154,24 +176,46 @@ impl Messages {
     }
 
     pub fn push_panel(&mut self, key: PanelKey, message: Message) {
-        Self::push(
-            self.panels.entry(key).or_default(),
-            message,
-            Self::PANEL_LIMIT,
-        );
+        Self::push(self.panels.entry(key).or_default(), message);
     }
 
-    fn push(held: &mut Vec<Message>, message: Message, limit: usize) {
+    // Newest at the end: the stack's top is what a scope says last.
+    fn push(held: &mut Vec<Message>, message: Message) {
         held.push(message);
-        if held.len() > limit {
+        if held.len() > Self::CAPACITY {
             held.remove(0);
         }
     }
 
-    // Drop everything a keystroke should take with it: the stored messages of every
-    // scope (RFC-055 rules 1 and 3). Derived messages are not here to drop.
+    /// One keystroke: every message that answers one loses one, and the ones that run out go.
+    /// A message with no time left (`-1`) does not count down — it leaves when something
+    /// replaces it or when the key that clears its scope is pressed (RFC-055 rules 1 and 3).
+    pub fn count_down(&mut self) {
+        Self::age(&mut self.app);
+        for held in self.panels.values_mut() {
+            Self::age(held);
+        }
+        self.panels.retain(|_, held| !held.is_empty());
+    }
+
+    fn age(held: &mut Vec<Message>) {
+        for message in held.iter_mut() {
+            if message.ttl > 0 {
+                message.ttl -= 1;
+            }
+        }
+        held.retain(|message| message.ttl != 0);
+    }
+
+    /// Drop what the scope with the keyboard has said, and nothing else (RFC-055 rule 3).
+    pub fn forget_here(&mut self, here: &PanelKey) {
+        self.panels.remove(here);
+    }
+
+    /// Drop everything, for a caller that wants the screen at rest.
+    #[cfg(test)]
     pub fn clear(&mut self) {
-        self.app = None;
+        self.app.clear();
         self.panels.clear();
     }
 
@@ -183,7 +227,7 @@ impl Messages {
 
     #[cfg(test)]
     pub fn is_empty(&self) -> bool {
-        self.app.is_none() && self.panels.is_empty()
+        self.app.is_empty() && self.panels.is_empty()
     }
 }
 
@@ -214,22 +258,75 @@ mod tests {
                     assert_eq!(PanelKey::of(Panel::Files).to_string(), "files");
             }
 
-            "each scope holds its bound and drops the oldest" {
+            "a scope is a stack that holds fifty and draws the newest" {
                     let mut messages = Messages::default();
                     messages.push_app(Message::success("one"));
                     messages.push_app(Message::success("two"));
                     assert_eq!(messages.app().map(|m| m.text.as_str()), Some("two"));
 
                     let panel = PanelKey::of(Panel::Files);
-                    for text in ["one", "two", "three", "four"] {
-                        messages.push_panel(panel.clone(), Message::warn(text));
+                    for n in 0..(Messages::CAPACITY + 2) {
+                        messages.push_panel(panel.clone(), Message::warn(format!("{n}")));
                     }
-                    let held: Vec<&str> = messages
+                    let held = messages.panel(&panel);
+                    assert_eq!(held.len(), Messages::CAPACITY, "the cap is the stack's");
+                    assert_eq!(
+                        held.last().map(|message| message.text.as_str()),
+                        Some("51"),
+                        "the newest is on top"
+                    );
+                    assert_eq!(
+                        held.first().map(|message| message.text.as_str()),
+                        Some("2"),
+                        "and the first two fell off the bottom"
+                    );
+            }
+
+            "a keystroke ages what answers one and keeps what does not" {
+                    let mut messages = Messages::default();
+                    messages.push_app(Message::note("read 1 file"));
+                    let panel = PanelKey::of(Panel::Files);
+                    messages.push_panel(panel.clone(), Message::info("no matches"));
+                    messages.push_panel(panel.clone(), Message::warn("a title, please"));
+                    messages.push_panel(panel.clone(), Message::failed("the write failed"));
+
+                    messages.count_down();
+
+                    let said: Vec<&str> = messages
                         .panel(&panel)
                         .iter()
                         .map(|message| message.text.as_str())
                         .collect();
-                    assert_eq!(held, ["two", "three", "four"], "three, and the oldest gone");
+                    assert_eq!(
+                        said,
+                        ["a title, please", "the write failed"],
+                        "the info went and the warning and the error stayed"
+                    );
+                    assert!(messages.app().is_none(), "so did the note");
+
+                    for _ in 0..10 {
+                        messages.count_down();
+                    }
+                    assert_eq!(
+                        messages.panel(&panel).len(),
+                        2,
+                        "and they stay for as long as nothing replaces them"
+                    );
+            }
+
+            "esc takes what the scope with the keyboard said" {
+                    let mut messages = Messages::default();
+                    let files = PanelKey::of(Panel::Files);
+                    let index = PanelKey::of(Panel::Index);
+                    messages.push_panel(files.clone(), Message::warn("the list's"));
+                    messages.push_panel(index.clone(), Message::warn("the index's"));
+                    messages.push_app(Message::success("copied"));
+
+                    messages.forget_here(&files);
+
+                    assert!(messages.panel(&files).is_empty(), "esc took its own");
+                    assert!(!messages.panel(&index).is_empty(), "and left the other one");
+                    assert!(messages.app().is_some(), "and the header's");
             }
 
             "a rebuilt panel and the next key take their messages away" {
