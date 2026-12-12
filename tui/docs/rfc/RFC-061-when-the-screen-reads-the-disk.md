@@ -86,6 +86,15 @@ So this is a decision about speed: which of the two a todo tool spends on being 
 9. **Nothing MUST be remembered between reads.** No timestamp per file, no time to live, no diff
    of what changed, no list of files already read in this walk. `R` reads what it lists, every
    time it is asked, and rule 8 is the whole of the cost control.
+10. **A file made or deleted MUST cost that file and not the folder.** The list gains or loses one
+    entry and no other file is read again, because a walk of the tree to add a file we just wrote
+    is the whole tree parsed again: on a big folder that is the difference between instant and a
+    minute, and none of those reads is news ([RFC-063](RFC-063-what-happens-between-keys.md)).
+11. **The list MUST belong to the read while it runs.** Making or deleting a file MUST be refused,
+    out loud, until the walk in flight lands: a file made now would be swept away by the result
+    that is already on its way, and a file deleted now would be listed again for a moment after it
+    went. The refusal says that a read is running, one line, and the key is the key again once it
+    lands.
 
 ## Why not the alternative
 
