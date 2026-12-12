@@ -69,9 +69,13 @@ the benefit is mostly duplicate of something the user already has.
 2. **The app MUST NOT keep a copy of what it wrote**, in memory or on disk: no snapshot, no backup
    file, no shadow directory. Anything that could put a write back is what this rule forbids,
    whatever it is called.
-3. **The app MUST NOT try to find a todo again after the file moved.** Re-reading a change against a
-   line, against a body, or by a score of how alike two lines are, is the shape the general case
-   above describes, and it is not to be built.
+3. **The app MUST NOT keep a trail to find a todo again.** No list of writes, no shadow copy, and no
+   search by a score of how alike two lines are: that is rule 2's trail again, whatever it is called.
+   A **write in flight** is a different thing and may be anchored: it says which todo it is about
+   (its own words, never its rank and never its box) so it can land where that todo is now, silently
+   when it only moved or when the change was already made, and with a question when the words
+   themselves were rewritten or when two lines that read the same have both left the line they were
+   on ([RFC-062](RFC-062-what-a-session-keeps.md)).
 4. **A destructive key MUST ask first, and the question MUST say how much it takes**
    ([RFC-009](RFC-009-keys.md)). With no way back the question is the whole guard, so a delete
    that takes the todos under a todo says so, and a rewrite of a whole file asks

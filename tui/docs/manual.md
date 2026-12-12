@@ -526,8 +526,23 @@ the ones the highlighted row's file allows.
 
 ### When the file changed on disk
 
-Every write is checked against the file as it was read. If someone else wrote it in the
-meantime, the save is refused and becomes a question:
+A key that changes one line — a check, a rank, an edit, a delete — is anchored on the todo it is
+about, by that todo's own words, so it lands where that todo is now. A heading and a todo added
+above yours move it down the file, and the key still finds it; the file as it lands is then what
+the next key is measured against, so nothing is asked twice.
+
+- **someone added or cut lines around it**: your change lands on the todo, and nothing is said;
+- **someone changed a different todo**: same, nothing is said;
+- **someone already made your change**: nothing is written, because the file already says it,
+  which includes an edit that wrote the very words you were about to write;
+- **someone changed the words of that very todo**, or the field you are changing (a rank against
+  a rank), or the todo is gone: the write stops and becomes the question below, because the screen
+  cannot tell which line you meant;
+- **two todos read exactly the same and the file moved them**: the line you were on is the only
+  thing that tells them apart, and if it no longer reads the same, nothing does. The write asks
+  rather than guessing, because a guess here changes the wrong todo and says nothing.
+
+The question is still the same one, and nothing is written until it is answered:
 
 ```
 ╭ changed on disk ─────────────────────────────────╮
@@ -536,7 +551,8 @@ meantime, the save is refused and becomes a question:
 ╰──────────── Y keep mine · t take theirs · q quit ╯
 ```
 
-- **`Y` keeps yours**: your document is written over the file, and stays the baseline.
+- **`Y` keeps yours**: your document is written over the file, and stays the baseline. (Until
+  every key is a patch, this is the whole document; a patch would write only its own line.)
 - **`t` takes theirs**: the file is re-read and your edit is dropped.
 - **`q`** quits, and the edit goes with it.
 
