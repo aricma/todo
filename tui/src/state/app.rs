@@ -1254,6 +1254,21 @@ impl App {
     }
 
     pub fn saved(&mut self, loaded: Loaded) {
+        // a write can land on a file someone else has also changed: the document on screen has to
+        // be the file, not our edit of an older one, or the next whole-file write would undo them
+        if loaded.text != self.doc.render() {
+            let was = self.current_task();
+            self.doc = Doc::parse_at(&loaded.path, &loaded.text);
+            if let Some(was) = was {
+                let tasks = self.tasks();
+                let todos: Vec<(usize, &str)> = tasks
+                    .iter()
+                    .map(|task| (task.line, task.body.as_str()))
+                    .collect();
+                self.task_idx = place_of(&todos, was.line, &was.body).unwrap_or(self.task_idx);
+            }
+            self.sync_outline();
+        }
         self.baseline = loaded;
         self.refresh_open();
     }
@@ -1307,7 +1322,7 @@ impl App {
         }
     }
 
-    fn sync_item(&mut self) {
+    pub(crate) fn sync_item(&mut self) {
         if self.collection.is_none() {
             return;
         }

@@ -4,7 +4,7 @@ mod consts;
 mod enhanced;
 mod handle_error;
 mod hook;
-mod perform;
+pub(crate) mod perform;
 mod pump;
 mod run;
 mod setup;

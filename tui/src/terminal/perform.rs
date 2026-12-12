@@ -20,6 +20,15 @@ pub fn perform(app: &mut App, action: Action) {
             }
             Err(error) => app.notify(&Event::WriteFailed(error.to_string())),
         },
+        Action::Patch(patch) => match store::write(&app.baseline, &patch) {
+            Ok(store::Written::Saved(saved)) => app.saved(saved),
+            // nothing was written: we cannot tell which line it is, so the screen asks
+            Ok(store::Written::Ask { .. }) => app.conflict(),
+            Err(Error::Io(error)) if error.kind() == std::io::ErrorKind::NotFound => {
+                app.file_is_gone(&app.baseline.path.clone());
+            }
+            Err(error) => app.notify(&Event::WriteFailed(error.to_string())),
+        },
         Action::Overwrite { text } => match store::overwrite(&app.baseline, &text) {
             Ok(saved) => app.saved(saved),
             Err(Error::Io(error)) if error.kind() == std::io::ErrorKind::NotFound => {

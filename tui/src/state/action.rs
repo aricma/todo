@@ -35,6 +35,9 @@ impl Pane {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Action {
     Overwrite { text: String },
+    // A key that changes one line hands the change itself, anchored on the todo it is about, so
+    // the write can land on the file as it is now instead of refusing (RFC-057, lib::write).
+    Patch(aricma_todo_lib::write::Patch),
     Copy { text: String },
     Save { text: String },
     Quit,

@@ -325,9 +325,14 @@ impl App {
         match confirm {
             Confirm::Todo => {
                 let task = self.current_task()?;
+                let anchor = self.anchor(&task);
                 self.doc.delete(task.line)?;
                 self.clamp_task();
-                Some(self.record())
+                self.sync_item();
+                self.refresh_stats();
+                Some(Action::Patch(aricma_todo_lib::write::Patch::Delete {
+                    anchor,
+                }))
             }
             Confirm::File(facts) => {
                 let path = facts.path.clone();
@@ -668,8 +673,14 @@ impl App {
         match self.pane {
             Pane::FileView | Pane::CollectionView => {
                 let task = self.current_task()?;
+                let anchor = self.anchor(&task);
                 self.doc.check(task.line)?;
-                Some(self.record())
+                self.sync_item();
+                self.refresh_stats();
+                Some(Action::Patch(aricma_todo_lib::write::Patch::Check {
+                    anchor,
+                    expect_done: task.done,
+                }))
             }
             Pane::Files | Pane::Outline => None,
         }
@@ -914,8 +925,14 @@ impl App {
 
     fn edit(&mut self, body: &str) -> Option<Action> {
         let task = self.current_task()?;
+        let anchor = self.anchor(&task);
         self.doc.set_body(task.line, body)?;
-        Some(self.record())
+        self.sync_item();
+        self.refresh_stats();
+        Some(Action::Patch(aricma_todo_lib::write::Patch::Body {
+            anchor,
+            body: body.to_owned(),
+        }))
     }
 
     fn priority(&mut self, prio: Option<Prio>) -> Option<Action> {
@@ -929,7 +946,20 @@ impl App {
             Some(prio) if Some(prio) == task.prio => None,
             other => other,
         };
+        let anchor = self.anchor(&task);
         self.doc.set_prio(task.line, prio)?;
-        Some(self.record())
+        self.sync_item();
+        self.refresh_stats();
+        Some(Action::Patch(aricma_todo_lib::write::Patch::Priority {
+            anchor,
+            before: task.prio,
+            after: prio,
+        }))
+    }
+
+    // The todo as it reads in the file right now: what a write is anchored on, so it can land
+    // where that todo is after someone else changed the file.
+    fn anchor(&self, task: &aricma_todo_lib::model::Task) -> aricma_todo_lib::write::Anchor {
+        aricma_todo_lib::write::Anchor::new(task.line, self.doc.line(task.line).unwrap_or_default())
     }
 }

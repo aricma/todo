@@ -233,48 +233,24 @@ behave! {
         }
 
         "`x` and `space` both toggle a todo: once checks it, twice puts it back" {
-            let (_tmp, mut app) = app(&[(
-                "TODOs.md",
-                "- [ ] (A) two  spaces #x @y
-",
-            )]);
+            let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] (A) two  spaces #x @y\n")]);
             app.pane = Pane::FileView;
-            let text = save_text(press(&mut app, KeyCode::Char('x')));
-            assert_eq!(
-                text,
-                "- [x] (A) two  spaces #x @y
-"
-            );
-            let text = save_text(press(&mut app, KeyCode::Char(' ')));
-            assert_eq!(
-                text,
-                "- [ ] (A) two  spaces #x @y
-"
-            );
+            let action = press(&mut app, KeyCode::Char('x'));
+            crate::testing::act(&mut app, action);
+            assert_eq!(app.doc.render(), "- [x] (A) two  spaces #x @y\n");
+            let action = press(&mut app, KeyCode::Char(' '));
+            crate::testing::act(&mut app, action);
+            assert_eq!(app.doc.render(), "- [ ] (A) two  spaces #x @y\n");
         }
 
         "a capital `A` to `D` sets a priority, and the same letter takes it away" {
-            let (_tmp, mut app) = app(&[(
-                "TODOs.md",
-                "- [ ] a #t
-",
-            )]);
+            let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] a #t\n")]);
             app.pane = Pane::FileView;
-            assert_eq!(
-                save_text(press(&mut app, KeyCode::Char('B'))),
-                "- [ ] (B) a #t
-"
-            );
-            assert_eq!(
-                save_text(press(&mut app, KeyCode::Char('B'))),
-                "- [ ] a #t
-"
-            );
-            assert_eq!(
-                save_text(press(&mut app, KeyCode::Char('B'))),
-                "- [ ] (B) a #t
-"
-            );
+            for expected in ["- [ ] (B) a #t\n", "- [ ] a #t\n", "- [ ] (B) a #t\n"] {
+                let action = press(&mut app, KeyCode::Char('B'));
+                crate::testing::act(&mut app, action);
+                assert_eq!(app.doc.render(), expected);
+            }
         }
 
         "`d` asks first: `Y` deletes, anything else cancels" {
@@ -308,12 +284,9 @@ behave! {
             }
 
             press(&mut app, KeyCode::Char('d'));
-            let text = save_text(press(&mut app, KeyCode::Char('Y')));
-            assert_eq!(
-                text,
-                "- [ ] b
-"
-            );
+            let action = press(&mut app, KeyCode::Char('Y'));
+            crate::testing::act(&mut app, action);
+            assert_eq!(app.doc.render(), "- [ ] b\n");
             assert_eq!(app.mode, Mode::Normal);
         }
 
@@ -371,12 +344,9 @@ behave! {
                 press(&mut app, KeyCode::Backspace);
             }
             type_text(&mut app, " new #café");
-            let text = save_text(press(&mut app, KeyCode::Enter));
-            assert_eq!(
-                text,
-                "  * [x] (A) old #tag new #café
-"
-            );
+            let action = press(&mut app, KeyCode::Enter);
+            crate::testing::act(&mut app, action);
+            assert_eq!(app.doc.render(), "  * [x] (A) old #tag new #café\n");
         }
 
         "deleting the last task leaves the selection valid" {
@@ -387,7 +357,8 @@ behave! {
             )]);
             app.pane = Pane::FileView;
             press(&mut app, KeyCode::Char('d'));
-            save_text(press(&mut app, KeyCode::Char('Y')));
+            let action = press(&mut app, KeyCode::Char('Y'));
+            crate::testing::act(&mut app, action);
             assert_eq!(app.task_idx, 0);
             assert!(app.current_task().is_none());
             assert_eq!(press(&mut app, KeyCode::Up), None);
@@ -727,9 +698,7 @@ behave! {
             press(&mut app, KeyCode::Char('n'));
             type_text(&mut app, "a new one");
             let action = press(&mut app, KeyCode::Enter);
-            let text = save_text(action);
-            let loaded = aricma_todo_lib::store::save(&app.baseline, &text).unwrap();
-            app.saved(loaded);
+            crate::testing::act(&mut app, action);
 
             assert_eq!(app.tab, Tab::Todos, "still the todo tab");
             assert_eq!(app.collection, None, "and no collection came back");
@@ -771,9 +740,7 @@ behave! {
             press(&mut app, KeyCode::Char('n'));
             type_text(&mut app, "a new one");
             let action = press(&mut app, KeyCode::Enter);
-            let text = save_text(action);
-            let loaded = aricma_todo_lib::store::save(&app.baseline, &text).unwrap();
-            app.saved(loaded);
+            crate::testing::act(&mut app, action);
 
             assert_eq!(app.tab, Tab::Code, "still the code tab");
             assert_eq!(app.collection, None, "and no collection came back");
@@ -1252,6 +1219,254 @@ behave! {
             );
         }
 
+        "a check lands when a heading and another todo arrived above it" {
+            let (tmp, mut app) = app(&[("TODOs.md", "- [ ] mine #home\n")]);
+            app.pane = Pane::FileView;
+            let path = tmp.path().join("TODOs.md");
+
+            // someone else adds a heading and a todo above ours, and we do not read it again
+            std::fs::write(&path, "# later\n\n- [ ] theirs\n\n- [ ] mine #home\n").unwrap();
+
+            let action = press(&mut app, KeyCode::Char('x'));
+            crate::testing::act(&mut app, action);
+
+            assert_eq!(
+                std::fs::read_to_string(&path).unwrap(),
+                "# later\n\n- [ ] theirs\n\n- [x] mine #home\n",
+                "their heading and their todo are kept, and our check landed on ours"
+            );
+            assert_eq!(
+                app.current_task().map(|task| (task.line, task.body)),
+                Some((4, "mine #home".to_owned())),
+                "the cursor followed our todo down the file, and the document is the file"
+            );
+            assert!(
+                app.headings()
+                    .iter()
+                    .any(|heading| heading.text.contains("later")),
+                "and the heading they added is ours to see now"
+            );
+
+            // the file is the baseline again: the next key lands without another question
+            let action = press(&mut app, KeyCode::Char('x'));
+            crate::testing::act(&mut app, action);
+            assert_eq!(
+                std::fs::read_to_string(&path).unwrap(),
+                "# later\n\n- [ ] theirs\n\n- [ ] mine #home\n"
+            );
+            assert_eq!(app.mode, Mode::Normal, "nothing asked twice");
+        }
+
+        "a rank lands when a heading and another todo arrived above it" {
+            let (tmp, mut app) = app(&[("TODOs.md", "- [ ] mine #home\n")]);
+            app.pane = Pane::FileView;
+            let path = tmp.path().join("TODOs.md");
+            std::fs::write(&path, "# later\n\n- [ ] theirs\n\n- [ ] mine #home\n").unwrap();
+
+            let action = press(&mut app, KeyCode::Char('B'));
+            crate::testing::act(&mut app, action);
+
+            assert_eq!(
+                std::fs::read_to_string(&path).unwrap(),
+                "# later\n\n- [ ] theirs\n\n- [ ] (B) mine #home\n"
+            );
+        }
+
+        "an edit lands when a heading and another todo arrived above it" {
+            let (tmp, mut app) = app(&[("TODOs.md", "- [ ] mine #home\n")]);
+            app.pane = Pane::FileView;
+            let path = tmp.path().join("TODOs.md");
+            std::fs::write(&path, "# later\n\n- [ ] theirs\n\n- [ ] mine #home\n").unwrap();
+
+            press(&mut app, KeyCode::Char('e'));
+            type_text(&mut app, " and more");
+            let action = press(&mut app, KeyCode::Enter);
+            crate::testing::act(&mut app, action);
+
+            assert_eq!(
+                std::fs::read_to_string(&path).unwrap(),
+                "# later\n\n- [ ] theirs\n\n- [ ] mine #home and more\n"
+            );
+        }
+
+        "a delete takes the line where it moved to when a heading and a todo arrived above it" {
+            let (tmp, mut app) = app(&[("TODOs.md", "- [ ] mine #home\n")]);
+            app.pane = Pane::FileView;
+            let path = tmp.path().join("TODOs.md");
+            std::fs::write(&path, "# later\n\n- [ ] theirs\n\n- [ ] mine #home\n").unwrap();
+
+            press(&mut app, KeyCode::Char('d'));
+            let action = press(&mut app, KeyCode::Char('Y'));
+            crate::testing::act(&mut app, action);
+
+            assert_eq!(
+                std::fs::read_to_string(&path).unwrap(),
+                "# later\n\n- [ ] theirs\n\n",
+                "their todo stays, and the one we meant is the one that went"
+            );
+        }
+
+        "two todos that read the same are told apart by the line they are on" {
+            let (tmp, mut app) = app(&[("TODOs.md", "- [ ] same\n- [ ] same\n")]);
+            app.pane = Pane::FileView;
+            press(&mut app, KeyCode::Down);
+            assert_eq!(app.current_task().map(|task| task.line), Some(1));
+            let path = tmp.path().join("TODOs.md");
+
+            let action = press(&mut app, KeyCode::Char('x'));
+            crate::testing::act(&mut app, action);
+
+            assert_eq!(
+                std::fs::read_to_string(&path).unwrap(),
+                "- [ ] same\n- [x] same\n",
+                "the row the cursor was on, not the first line that reads like it"
+            );
+        }
+
+        "two todos that read the same are a question once the file moved them" {
+            let (tmp, mut app) = app(&[("TODOs.md", "- [ ] same\n- [ ] same\n")]);
+            app.pane = Pane::FileView;
+            press(&mut app, KeyCode::Down);
+            let path = tmp.path().join("TODOs.md");
+
+            // a heading and a todo above both of them: nothing on screen says which one was ours
+            std::fs::write(&path, "# later\n\n- [ ] theirs\n\n- [ ] same\n\n- [ ] same\n").unwrap();
+
+            let action = press(&mut app, KeyCode::Char('x'));
+            crate::testing::act(&mut app, action);
+
+            assert_eq!(
+                std::fs::read_to_string(&path).unwrap(),
+                "# later\n\n- [ ] theirs\n\n- [ ] same\n\n- [ ] same\n",
+                "we do not guess between two lines that read the same"
+            );
+            // we do not know: so it is the same question as any other, and it names both sides
+            assert_eq!(app.mode, Mode::Conflicted, "we ask instead");
+            let text = screen(&app).join("\n");
+            must_contain(&text, "changed on disk");
+            must_contain(&text, "Y keep mine");
+            must_contain(&text, "t take theirs");
+
+            // taking theirs drops the edit we never landed and shows the file as it is
+            press(&mut app, KeyCode::Char('t'));
+            assert_eq!(app.mode, Mode::Normal);
+            assert_eq!(
+                std::fs::read_to_string(&path).unwrap(),
+                "# later\n\n- [ ] theirs\n\n- [ ] same\n\n- [ ] same\n"
+            );
+        }
+
+        "a check lands where the todo went when someone added one above it" {
+            let (tmp, mut app) = app(&[("TODOs.md", "- [ ] one\n- [ ] two\n")]);
+            app.pane = Pane::FileView;
+            press(&mut app, KeyCode::Down);
+            assert_eq!(app.current_task().unwrap().body, "two");
+
+            // someone else writes a todo above while we are looking at the file
+            let path = tmp.path().join("TODOs.md");
+            std::fs::write(&path, "- [ ] new\n- [ ] one\n- [ ] two\n").unwrap();
+
+            let action = press(&mut app, KeyCode::Char('x'));
+            crate::testing::act(&mut app, action);
+
+            assert_eq!(
+                std::fs::read_to_string(&path).unwrap(),
+                "- [ ] new\n- [ ] one\n- [x] two\n",
+                "their line is kept and our check landed on the todo it was about"
+            );
+            assert_eq!(
+                app.current_task().map(|task| task.body),
+                Some("two".to_owned()),
+                "and the cursor is still on it, one line lower"
+            );
+        }
+
+        "a rank lands on the todo when only it moved" {
+            let (tmp, mut app) = app(&[("TODOs.md", "- [ ] one\n- [ ] two\n")]);
+            app.pane = Pane::FileView;
+            press(&mut app, KeyCode::Down);
+
+            let path = tmp.path().join("TODOs.md");
+            std::fs::write(&path, "- [ ] new\n- [ ] one\n- [ ] two\n").unwrap();
+
+            let action = press(&mut app, KeyCode::Char('A'));
+            crate::testing::act(&mut app, action);
+
+            assert_eq!(
+                std::fs::read_to_string(&path).unwrap(),
+                "- [ ] new\n- [ ] one\n- [ ] (A) two\n"
+            );
+        }
+
+        "a check someone else already made writes nothing and says nothing" {
+            let (tmp, mut app) = app(&[("TODOs.md", "- [ ] one\n")]);
+            app.pane = Pane::FileView;
+
+            let path = tmp.path().join("TODOs.md");
+            std::fs::write(&path, "- [x] one\n").unwrap();
+
+            let action = press(&mut app, KeyCode::Char('x'));
+            crate::testing::act(&mut app, action);
+
+            assert_eq!(
+                std::fs::read_to_string(&path).unwrap(),
+                "- [x] one\n",
+                "the file already said it"
+            );
+            assert_eq!(app.mode, Mode::Normal, "and nobody was asked");
+            assert!(app.messages.is_empty(), "or told");
+        }
+
+        "a rank on a rank someone else set asks, and writes nothing" {
+            let (tmp, mut app) = app(&[("TODOs.md", "- [ ] one\n")]);
+            app.pane = Pane::FileView;
+
+            let path = tmp.path().join("TODOs.md");
+            std::fs::write(&path, "- [ ] (C) one\n").unwrap();
+
+            let action = press(&mut app, KeyCode::Char('A'));
+            crate::testing::act(&mut app, action);
+
+            assert_eq!(
+                std::fs::read_to_string(&path).unwrap(),
+                "- [ ] (C) one\n",
+                "their rank is still theirs"
+            );
+            assert_eq!(app.mode, Mode::Conflicted, "and the screen says so");
+            let text = screen(&app).join("\n");
+            must_contain(&text, "changed on disk");
+            must_contain(&text, "Y keep mine");
+        }
+
+        "a check on a todo whose words changed asks" {
+            let (tmp, mut app) = app(&[("TODOs.md", "- [ ] one\n")]);
+            app.pane = Pane::FileView;
+
+            let path = tmp.path().join("TODOs.md");
+            std::fs::write(&path, "- [ ] one, but rewritten\n").unwrap();
+
+            let action = press(&mut app, KeyCode::Char('x'));
+            crate::testing::act(&mut app, action);
+
+            assert_eq!(
+                std::fs::read_to_string(&path).unwrap(),
+                "- [ ] one, but rewritten\n"
+            );
+            assert_eq!(app.mode, Mode::Conflicted);
+        }
+
+        "a write whose file is gone raises the gone box" {
+            let (tmp, mut app) = app(&[("TODOs.md", "- [ ] one\n")]);
+            app.pane = Pane::FileView;
+            let path = tmp.path().join("TODOs.md");
+
+            let action = press(&mut app, KeyCode::Char('x'));
+            std::fs::remove_file(&path).unwrap();
+            crate::testing::act(&mut app, action);
+
+            assert_eq!(app.mode, Mode::Gone { path }, "the file is not there any more");
+        }
+
         "each tab keeps the place its cursor was on" {
             let (_tmp, mut app) = app(&[
                 ("a/TODOs.md", "- [ ] one #home\n"),
@@ -1535,10 +1750,9 @@ behave! {
             for character in "two! #home".chars() {
                 press(&mut app, KeyCode::Char(character));
             }
-            assert_eq!(
-                save_text(press(&mut app, KeyCode::Enter)),
-                "- [ ] two! #home\n"
-            );
+            let action = press(&mut app, KeyCode::Enter);
+            crate::testing::act(&mut app, action);
+            assert_eq!(app.doc.render(), "- [ ] two! #home\n");
             assert_eq!(
                 std::fs::read_to_string(app.root.join("a/TODOs.md")).unwrap(),
                 "- [ ] one #home\n",
@@ -1644,9 +1858,7 @@ behave! {
             assert_eq!(app.task_idx, 2, "the last row of the list");
 
             let action = press(&mut app, KeyCode::Char('A'));
-            let text = save_text(action);
-            let loaded = aricma_todo_lib::store::save(&app.baseline, &text).unwrap();
-            app.saved(loaded);
+            crate::testing::act(&mut app, action);
 
             assert_eq!(
                 app.current_task().map(|task| task.line),
@@ -1697,8 +1909,12 @@ behave! {
 
             press(&mut app, KeyCode::Right);
             assert_eq!(app.pane, Pane::FileView);
-            let text = save_text(press(&mut app, KeyCode::Char('x')));
-            assert_eq!(text, "# one\n\n- [x] a\n\n## two\n\n- [ ] b\n");
+            let action = press(&mut app, KeyCode::Char('x'));
+            crate::testing::act(&mut app, action);
+            assert_eq!(
+                app.doc.render(),
+                "# one\n\n- [x] a\n\n## two\n\n- [ ] b\n"
+            );
         }
 
         "there are no vim motions" {
@@ -1732,21 +1948,19 @@ behave! {
             assert_eq!(app.doc.render(), "- [ ] a\n");
         }
 
-        "`q` quits and saves carry the open path" {
-            let (tmp, mut app) = app(&[(
-                "TODOs.md", "- [ ] a
-",
-            )]);
+        "`q` quits, and a check reaches the file it is about" {
+            let (tmp, mut app) = app(&[("TODOs.md", "- [ ] a\n")]);
             app.pane = Pane::FileView;
-            assert_eq!(
-                app.press(KeyCode::Char('x')),
-                Some(Action::Save {
-                    text: "- [x] a
-"
-                    .to_owned()
-                })
+            let action = press(&mut app, KeyCode::Char('x'));
+            assert!(
+                matches!(action, Some(Action::Patch(_))),
+                "a check hands a patch, not the whole document: {action:?}"
             );
-            assert!(tmp.path().join("TODOs.md").exists());
+            crate::testing::act(&mut app, action);
+            assert_eq!(
+                std::fs::read_to_string(tmp.path().join("TODOs.md")).unwrap(),
+                "- [x] a\n"
+            );
             assert_eq!(app.press(KeyCode::Char('q')), Some(Action::Quit));
         }
 
@@ -1929,10 +2143,7 @@ behave! {
             press(&mut app, KeyCode::Char('e'));
             type_text(&mut app, " #brand-new");
             let action = press(&mut app, KeyCode::Enter);
-
-            let text = save_text(action);
-            let loaded = aricma_todo_lib::store::save(&app.baseline, &text).unwrap();
-            app.saved(loaded);
+            crate::testing::act(&mut app, action);
 
             let rows: Vec<String> = app
                 .rows
