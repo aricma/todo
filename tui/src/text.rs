@@ -23,7 +23,7 @@ pub const TODOS: &str = "todos";
 // A panel with nothing in it *yet*: the tree is being read, and saying so is the
 // difference between "still coming" and "there is none" (RFC-032). The bracketed word
 // is the shape a warning already uses — a line from the program about itself.
-pub const READING: &str = "[info] reading";
+pub const READING: &str = "reading";
 
 // What is being read while it is being read: a walk of one kind says which, because a tab
 // that reads its own kind is a shorter read and the line is where that is visible.
@@ -36,7 +36,7 @@ pub fn reading(kind: Option<aricma_todo_lib::discover::Wanted>) -> String {
         Some(kind) if kind == Wanted::CODE => "code files",
         Some(_) => "files",
     };
-    format!("[info] reading {files}")
+    format!("reading {files}")
 }
 
 // a fact about the folder, not a warning and not a message.

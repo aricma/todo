@@ -96,16 +96,9 @@ fn header_line(frame: &mut Frame, app: &App, area: Rect) {
     frame.render_widget(Paragraph::new(line), area);
 
     if let Some((kind, text)) = app_message {
-        let right = Paragraph::new(Line::from(Span::styled(
-            format!(
-                "{}{}{}",
-                crate::ui::helpers::consts::message_prefix(kind),
-                text,
-                " ".repeat(MARGIN)
-            ),
-            crate::ui::helpers::consts::message_style(kind),
-        )))
-        .alignment(Alignment::Right);
+        let said = format!("{text}{}", " ".repeat(MARGIN));
+        let right =
+            Paragraph::new(crate::ui::messages::plain(kind, &said)).alignment(Alignment::Right);
         frame.render_widget(right, area);
     }
 }

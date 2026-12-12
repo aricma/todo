@@ -23,7 +23,7 @@ pub fn of(app: &App, of: Panel) -> (Vec<Material>, Vec<Material>) {
         standing.push(Material {
             text: app.reading_words(),
             style: consts::info_style(),
-            mark: "",
+            mark: crate::state::message::Kind::Info.lead(),
         });
     } else if of == Panel::Files && app.rows.is_empty() {
         standing.push(Material {
@@ -39,14 +39,14 @@ pub fn of(app: &App, of: Panel) -> (Vec<Material>, Vec<Material>) {
         .map(|message| Material {
             text: message.text.clone(),
             style: consts::message_style(message.kind),
-            mark: consts::message_prefix(message.kind),
+            mark: message.kind.lead(),
         })
         .collect();
     if of == Panel::Files {
         said.extend(app.warnings.iter().map(|warning| Material {
             text: summary(warning).to_owned(),
             style: Style::default().fg(WARNING),
-            mark: "",
+            mark: crate::state::message::Kind::Warn.lead(),
         }));
     }
     (standing, said)

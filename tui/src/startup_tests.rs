@@ -57,7 +57,10 @@ fn open_a_large_tree_without_walking_it() {
     assert!(app.files.is_empty(), "the walk has not been waited for");
     assert!(app.rows.is_empty(), "and nothing is listed");
     let text = crate::testing::screen(&app).join("\n");
-    assert!(text.contains("[info] reading"), "{text}");
+    assert!(
+        text.contains("reading files"),
+        "the header says what it is doing: {text}"
+    );
 
     let one = scratch.path().join("f000/TODOs.md");
     let app = App::open(&one).expect("a session on a file");

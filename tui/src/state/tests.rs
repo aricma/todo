@@ -1039,7 +1039,7 @@ behave! {
             );
             assert_eq!(app.mode, Mode::Adding(Prompt::new("  #tag @who")));
             let text = screen(&app).join("\n");
-            must_contain(&text, "! a todo needs a title");
+            must_contain(&text, "[warn] a todo needs a title");
         }
 
         "a session that has finished reading says how many files it read" {

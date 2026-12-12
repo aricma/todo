@@ -13,7 +13,7 @@ behave! {
             let (_tmp, app) = crate::ui::tests::loading::untouched(&[("TODOs.md", "- [ ] a\n"), ("b/TASKS.md", "- [ ] b\n")]);
 
             let text = screen(&app).join("\n");
-            must_contain(&text, "[info] reading");
+            must_contain(&text, "reading files");
             must_not_contain(&text, "[1] files");
             must_not_contain(&text, "[2] index");
             insta::assert_snapshot!(masked(&app, &text));
@@ -28,7 +28,7 @@ behave! {
 
             // a walk of the whole tree is the session's, so it is said beside the path
             let header = crate::testing::screen(&app).remove(0);
-            must_contain(&header, "[info] reading files");
+            must_contain(&header, "reading files");
             let panel = files_panel(&app);
             assert!(
                 panel.iter().all(|row| !row.contains("reading files")),
@@ -75,12 +75,16 @@ behave! {
         }
 
         "the reading note is drawn in the note colour" {
-            let (_tmp, app) = crate::ui::tests::loading::untouched(&[("TODOs.md", "- [ ] a\n")]);
+            // a read a person asks for is said in the panel it was asked in, and the panel
+            // draws the mark; the session's own first walk is in the header, without one
+            let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] a\n")]);
+            app.pane = crate::state::action::Pane::Outline;
+            press(&mut app, KeyCode::Char('r'));
             let terminal = crate::testing::terminal(&app, crate::testing::WIDTH, crate::testing::HEIGHT);
             let buffer = terminal.backend().buffer();
             let note = |x: u16, y: u16| -> String { (x..x + 6).map(|x| buffer[(x, y)].symbol()).collect() };
             let found = (0..crate::testing::HEIGHT).find_map(|y| {
-                (0..crate::testing::WIDTH)
+                (0..crate::testing::WIDTH.saturating_sub(6))
                     .find(|x| {
                         buffer[(*x, y)].fg == crate::ui::helpers::consts::INFO && note(*x, y) == "[info]"
                     })

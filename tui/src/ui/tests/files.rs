@@ -442,7 +442,7 @@ behave! {
                 .map(|name| (name.as_str(), "- [ ] a\n"))
                 .collect();
             let (_tmp, mut app) = app(&sources);
-            app.warnings = vec!["[warn] 20000 files is the limit; the walk stopped there".to_owned()];
+            app.warnings = vec!["20000 files is the limit; the walk stopped there".to_owned()];
             app.pane = crate::state::action::Pane::Files;
 
             press(&mut app, ratatui::crossterm::event::KeyCode::Char('G'));

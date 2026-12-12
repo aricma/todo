@@ -149,7 +149,7 @@ pub fn scan_scope_with(
     // of folders at the depth limit and none of them holds a todo
     if let Some(first) = deeper.first() {
         scan.warnings.push(format!(
-            "[warn] {} deeper than {} levels, not searched (first: {})",
+            "{} deeper than {} levels, not searched (first: {})",
             match deeper.len() {
                 1 => "1 folder is".to_owned(),
                 count => format!("{count} folders are"),
@@ -183,7 +183,7 @@ fn walk(
             for item in &kept {
                 if scan.entries.len() >= limits::MAX_FILES {
                     scan.warnings.push(format!(
-                        "[warn] {} files is the limit; {} was not searched",
+                        "{} files is the limit; {} was not searched",
                         limits::MAX_FILES,
                         directory.display()
                     ));
@@ -208,7 +208,7 @@ fn walk(
                 } else if wanted.wants(&path) {
                     if *seen >= limits::MAX_READ {
                         scan.warnings.push(format!(
-                            "[warn] {} files is the limit; the walk stopped there",
+                            "{} files is the limit; the walk stopped there",
                             limits::MAX_READ
                         ));
                         return;
@@ -464,7 +464,7 @@ mod tests {
         assert_eq!(scan.entries.len(), 1, "{:?}", scan.entries);
         assert_eq!(scan.warnings.len(), 1, "{:?}", scan.warnings);
         assert!(
-            scan.warnings[0].starts_with("[warn] "),
+            scan.warnings[0].contains("deeper than"),
             "a level, the way a log line has one: {:?}",
             scan.warnings
         );

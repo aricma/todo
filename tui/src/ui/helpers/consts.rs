@@ -68,14 +68,6 @@ pub const INFO: Color = Color::Rgb(130, 200, 255);
 pub const NOTE: Color = Color::Rgb(140, 140, 140);
 pub const SUCCESS: Color = Color::Rgb(80, 200, 120);
 
-pub fn message_prefix(kind: Kind) -> &'static str {
-    match kind {
-        Kind::Info | Kind::Success => "",
-        Kind::Warn | Kind::Error => "! ",
-        Kind::Note => "[note] ",
-    }
-}
-
 pub fn info_style() -> Style {
     Style::default().add_modifier(Modifier::BOLD).fg(INFO)
 }

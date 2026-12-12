@@ -1,4 +1,4 @@
 wait: too long
 key: down
-wait: not opened
+wait: 10000 lines
 screen: too long

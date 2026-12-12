@@ -11,6 +11,24 @@ pub enum Kind {
     Note,
 }
 
+impl Kind {
+    /// What a message of this kind leads with wherever it is drawn as a line of log: four
+    /// characters in brackets and the space after them, so every kind is seven columns and a
+    /// stack of them has one indent and one wrap column ([RFC-052][rfc]). The header draws a
+    /// message without it, because there the colour says the kind and every column is spent.
+    ///
+    /// [rfc]: ../../docs/rfc/RFC-052-message-kinds.md
+    pub fn lead(self) -> &'static str {
+        match self {
+            Self::Info => "[info] ",
+            Self::Success => "[ ok ] ",
+            Self::Warn => "[warn] ",
+            Self::Error => "[errr] ",
+            Self::Note => "[note] ",
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Panel {
     Files,

@@ -125,7 +125,7 @@ behave! {
                 .iter()
                 .map(|span| span.content.as_ref())
                 .collect();
-            must_contain(&last, "! title is 1025 bytes, the OPS limit is 1024");
+            must_contain(&last, "[warn] title is 1025 bytes, the OPS limit is 1024");
         }
 
         "the reason a row is refused is drawn on the screen under that row" {

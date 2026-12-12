@@ -63,7 +63,7 @@ pub fn notes(task: &Task, width: usize) -> Vec<Line<'static>> {
     }
     let lead = task.lead();
     let indent = UnicodeWidthStr::width(lead.as_str()).min(width);
-    let mark = crate::ui::helpers::consts::message_prefix(crate::state::message::Kind::Warn);
+    let mark = crate::state::message::Kind::Warn.lead();
     let style = crate::ui::helpers::consts::message_style(crate::state::message::Kind::Warn);
     let room = width
         .saturating_sub(indent)

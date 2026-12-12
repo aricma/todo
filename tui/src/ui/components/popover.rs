@@ -5,13 +5,14 @@ use ratatui::widgets::{Clear, Paragraph, Wrap};
 use ratatui::Frame;
 
 use crate::ui::field;
-use crate::ui::helpers::consts::{message_prefix, message_style};
+use crate::ui::helpers::consts::message_style;
 use crate::ui::helpers::consts::{
     ADD_MAX_WIDTH, FRAME_PADDING, KEYS_COLUMN_GAP, KEYS_MAX_WIDTH, KEYS_PAD_COLS, KEYS_PAD_ROWS,
     NARROWEST_WRAP_COLUMNS, POPOVER_BORDER_ROWS, POPOVER_HALF_DENOMINATOR, POPOVER_MIN_WIDTH,
     POPOVER_THIRD_DENOMINATOR, SEARCH_HEIGHT_DEN, SEARCH_HEIGHT_NUM, SEARCH_MIN_HEIGHT,
     SEARCH_MIN_WIDTH, SEARCH_WIDTH_DEN, SEARCH_WIDTH_NUM, TEXT_ROW_HEIGHT,
 };
+use crate::ui::messages;
 
 const RULE: &str = "─";
 const RULE_ROWS: u16 = 1;
@@ -448,10 +449,7 @@ pub fn draw_add(frame: &mut Frame, app: &App) {
         .collect();
     let mut rows = rows;
     if let Some(message) = panel {
-        rows.push(Line::from(Span::styled(
-            format!("{}{}", message_prefix(message.kind), message.text),
-            message_style(message.kind),
-        )));
+        rows.push(messages::marked(message.kind, &message.text));
     }
     frame.render_widget(Paragraph::new(rows).block(block), area);
 
@@ -469,10 +467,7 @@ pub fn draw_add(frame: &mut Frame, app: &App) {
 fn rows(app: &App, inner: Rect) -> Vec<Line<'static>> {
     let mut rows = vec![query_line(&app.search.query)];
     if let Some(message) = app.popover_message() {
-        rows.push(Line::from(Span::styled(
-            format!("{}{}", message_prefix(message.kind), message.text),
-            message_style(message.kind),
-        )));
+        rows.push(messages::marked(message.kind, &message.text));
     }
     let room = inner
         .height
