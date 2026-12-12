@@ -22,7 +22,7 @@ pub fn gather(entries: &[Entry], collection: &Collection) -> Result<Vec<Item>, E
         if !entry
             .collections
             .iter()
-            .any(|found| found.kind == collection.kind && found.name == collection.name)
+            .any(|found| found.is_same_collection(collection))
         {
             continue;
         }
