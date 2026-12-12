@@ -74,8 +74,8 @@ compares the two: `d` for `diff`, `g` for `git diff`, `v` for `vim -d`. `M` keep
 it, `T` keeps theirs and reads it back, both removing the copy, and `q` leaves without deciding,
 keeping it.
 
-A check, a rank, an edit or a delete now lands on the todo it is about even when the file
-changed since it was read: a heading or a todo added above, or an edit to another todo, no longer
+A check, a rank, an edit, a delete or a new todo now lands where it was meant to go even when the
+file changed since it was read: a heading or a todo added above, or an edit to another todo, no longer
 stops the write or asks a question. A change to that todo's own words, to the same rank, or
 to one of two todos that read the same after the file moved them, still asks.
 
