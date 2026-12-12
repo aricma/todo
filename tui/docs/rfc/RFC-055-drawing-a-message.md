@@ -18,8 +18,13 @@ was before is in version control ([RFC-057](RFC-057-what-takes-a-write-back.md))
 
 ## Behaviour
 
-1. **A stored message MUST be replaced by the next key press.** The key is the unit of attention:
-   what the screen said a keystroke ago has been read or has been abandoned.
+1. **A stored message MUST carry a time to live, counted in keystrokes.** The key is the unit of
+   attention: `1` means the next key takes it, `-1` means nothing but a replacement or `esc` does.
+   The **kind** sets it ([RFC-052](RFC-052-message-kinds.md)): a success, an info and a note are
+   answers to a keystroke, and a warn or an error is something still true — a refusal, a write that
+   did not land — so it stays while it is true instead of being read once and lost. A message
+   **MUST NOT** be given a life of its own by an event: the default is the kind's number, and a
+   shorter or longer one is a decision to write down where it is set.
 2. **A message that describes a state still true MUST stay while its cause does** — the file list
    growing, a row that cannot be redone — and **MUST** be derived rather than stored, so it cannot
    outlive its cause ([RFC-053](RFC-053-message-state.md) rule 6).
@@ -28,8 +33,10 @@ was before is in version control ([RFC-057](RFC-057-what-takes-a-write-back.md))
 4. **A message MUST be drawn as soon as its event happens**, in the same frame as the state change it
    describes: never on a timer, never on the next frame's refresh.
 5. **There MUST NOT be a timeout.** No message disappears because a clock passed.
-6. **There MUST NOT be a queue or a history of messages.** A scope holds its bound
-   ([RFC-051](RFC-051-message-scopes.md)) and the oldest goes; nothing is kept to be read later.
+6. **There MUST NOT be a queue or a history of messages.** A scope holds a bounded stack — fifty
+   — so that when the newest have run out there is still something to draw under them; nothing is
+   kept to be read later, no key opens it, and what is drawn is a *view* of the top: one line in the
+   header, three rows in a footer ([RFC-051](RFC-051-message-scopes.md) rules 2 and 3).
 7. **A message MUST NOT be redrawn in a scope it does not belong to** when the first scope is closed
    or full: it goes with its scope ([RFC-051](RFC-051-message-scopes.md) rule 6).
 8. **The mark MUST be drawn from the kind, and the header MUST NOT draw it.** A line of log — a
@@ -38,6 +45,9 @@ was before is in version control ([RFC-057](RFC-057-what-takes-a-write-back.md))
    the colour already says the kind and a column of the header is worth more than a repeated word.
    The two functions live together (`ui/messages.rs`) with the lead they share, so no place can
    invent a third treatment, and no message can carry a mark its kind did not give it.
+   **A derived line of log carries its lead too** — the reading line (`[info] reading files`) and a
+   tab's reason for being empty (`[info] no todo files in linux`) — because being computed is not
+   being different: a footer reads as a column of marks or it does not read at all.
 
 ## Why not the alternative
 

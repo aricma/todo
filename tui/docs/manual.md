@@ -69,7 +69,13 @@ files` in light blue while the files are still being read. A file view says
 header draws the same words without it.
 
 **Every panel's footer** is the same thing: the panel's own line about what it is doing, then
-what it last said, oldest on top and the newest on the row above the border. It takes one row
+what it last said, oldest on top and the newest on the row above the border.
+
+**A tab with nothing on it** says two things there: what the walk read
+(`[note] read 593 files, 593 listed`) and why this tab is empty
+(`[info] no todo files in linux`). Both
+stay while the tab is empty — they are the panel's situation, not an answer to a key — so a folder
+whose todos are all in code never reads as an empty folder. It takes one row
 at the least and half the panel at the most, never so many that the list loses its last three
 rows, so a second message pushes the first one up instead of taking a row the list needed. When
 there is no room the oldest goes whole, and one that cannot fit at all ends in `…`.
@@ -190,7 +196,7 @@ you are in first. `?`, `esc` and `q` close it.
 | `f` | open the search popover |
 | `ctrl+f` | the same key, where a terminal forwards it; it works inside a field too |
 | `ctrl+u` | empty the search query |
-| `esc` | dismiss the message under the thing it is about; the next key does too |
+| `esc` | dismiss the message under the thing it is about, in this panel only |
 | `?` | the help page |
 | `q` | quit, from anywhere it is not a letter being typed |
 | `ctrl+c` | quit, anywhere — the one key that works in a text field too |
@@ -592,7 +598,7 @@ happened.
 | `[warn] a todo needs a title` | orange | in the field, under what was typed |
 | `[warn] … more than 10000 lines, not opened` | orange | the bottom of the files panel |
 | `[warn] nothing below it to swap with` | orange | the focused panel's footer |
-| `[info] no todo matches` | blue | under the query, in the popover |
+| `[info] no todo matches`, `[info] no code files in web` | blue | under the query, and the footer of a tab that lists nothing |
 | `[note] nothing to tidy` | grey | the bottom of the panel showing the file |
 | `[ ok ] copied - [ ] pay rent #home`, `[ ok ] pasted 2 todos` | green | the right-hand end of the header |
 | `[errr] a write that did not land` | red | beside the thing that failed, until the save goes through |
@@ -607,8 +613,12 @@ long to open, a missing title — none of them is a failure, and a message for t
 the colour of one teaches a person to ignore red. A search that finds nothing is not a
 warning either.
 
-A message is cleared by the next key press, except the ones that describe a state that
-is still true.
+A message lives for a number of keystrokes, and the kind sets the number: a success, an info
+and a note are answers, so the next key takes them away; a warning and an error are about
+something still true, so they stay until something replaces them or `esc` clears them. `esc`
+clears the panel you are in and nothing else. A panel remembers the last fifty things it said
+and draws the newest three, so a warning that stays cannot push out the note that arrives after
+it.
 
 ## Limits
 

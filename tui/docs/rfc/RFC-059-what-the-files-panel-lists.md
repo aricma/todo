@@ -72,6 +72,13 @@ has to be told, row by row, which kind of thing it is standing on.
     comments has no done state ([RFC-016](RFC-016-a-comment-todo.md) rule 6), so it **MUST** say
     how many todos it holds and nothing else: `retry.rs  3`, never `0/3`.
 
+11. **A tab that lists nothing MUST say what the walk read and why it is empty**, as two rows of
+    the panel's own situation rather than as an answer to a keystroke: `[note] read 593 files, 593
+    listed` above `[info] no todo files in linux`. The first is what stops the second from reading as
+    "there is nothing here at all" — a tab's emptiness is about the filter, not about the folder —
+    and both stay until the tab lists something or the next walk starts. It is the walk's own
+    count, kept as a fact ([RFC-061](RFC-061-when-the-screen-reads-the-disk.md) rule 8), not a
+    message, because a message answers one key and this answers the screen.
 ## Why not the alternative
 
 **The words alone**, which is where this started. A border wide enough for `overview` and

@@ -45,10 +45,15 @@ refactor removes.
      entry's own id for a write in the history. A position is not an identity: the list moves under
      it. A row with no identity of its own — a line of the help page — carries no message today, and
      an index is what it would have to be given before one could be drawn there.
-3. **The capacity MUST be a fixed bound per scope** — one in the app, three in a panel, five under a
-   row ([RFC-051](RFC-051-message-scopes.md)) — and when a scope is full **the oldest message in it
-   MUST go**. There is no queue and no growth: a message that cannot fit replaces the one that has
-   been there longest.
+3. **A scope MUST hold a bounded stack, and the *drawing* MUST choose what of it is shown.** The
+   stack is fifty messages ([RFC-055](RFC-055-drawing-a-message.md) rule 6); the header draws the
+   newest one and a footer the newest three
+   ([RFC-051](RFC-051-message-scopes.md) rules 2 and 3). The two bounds answer two different
+   questions — how many can be *said* before the oldest is forgotten, and how many can be *read* at
+   once — and keeping them in the state made a warning that never expires push out the note that
+   arrived after it. Each message also carries a time to live in keystrokes
+   ([RFC-055](RFC-055-drawing-a-message.md) rule 1), so a stack empties by itself and the next three
+   are already there.
 4. **A message MUST be dropped when its row no longer exists** — a line deleted, a file reloaded, a
    panel closed — because a message about a line that is not there is a message about nothing.
 5. **A history entry's message MUST be in the map like every other row message**, keyed
