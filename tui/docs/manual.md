@@ -65,7 +65,8 @@ those todos.
 
 **The files panel's footer** carries the scan's warnings in orange, and `[info] reading
 files` in light blue while the files are still being read. A file view says
-`[info] reading` in the same place.
+`[info] reading` in the same place — the mark included, because a footer is a line of log. The
+header draws the same words without it.
 
 **Every panel's footer** is the same thing: the panel's own line about what it is doing, then
 what it last said, oldest on top and the newest on the row above the border. It takes one row
@@ -588,13 +589,18 @@ happened.
 
 | message | tone | where |
 | --- | --- | --- |
-| `a todo needs a title` | orange | in the field, under what was typed |
-| `… more than 10000 lines, not opened` | orange | the bottom of the files panel |
-| `nothing below it to swap with`, `nothing above it to swap with` | orange | the focused panel's footer |
-| `no todo matches` | blue | under the query, in the popover |
-| `[note] nothing to tidy` | grey | the bottom of the panel showing the file, prefixed because it is a line of log |
-| `copied - [ ] pay rent #home`, `pasted 2 todos` | green | the right-hand end of the header |
-| a write that did not land | red | beside the thing that failed, until the save goes through |
+| `[warn] a todo needs a title` | orange | in the field, under what was typed |
+| `[warn] … more than 10000 lines, not opened` | orange | the bottom of the files panel |
+| `[warn] nothing below it to swap with` | orange | the focused panel's footer |
+| `[info] no todo matches` | blue | under the query, in the popover |
+| `[note] nothing to tidy` | grey | the bottom of the panel showing the file |
+| `[ ok ] copied - [ ] pay rent #home`, `[ ok ] pasted 2 todos` | green | the right-hand end of the header |
+| `[errr] a write that did not land` | red | beside the thing that failed, until the save goes through |
+
+Every message leads with its kind, four characters in brackets and a space, so a stack of them
+lines up: `[info]`, `[ ok ]`, `[warn]`, `[errr]`, `[note]`. A wrapped line indents under its
+own mark. The one place without a mark is the header, where the colour already says the kind and
+the row is short: there a message is its words alone (`copied - [ ] pay rent #home`).
 
 Nothing that only explains a rule is red: a todo that cannot be checked yet, a file too
 long to open, a missing title — none of them is a failure, and a message for them in

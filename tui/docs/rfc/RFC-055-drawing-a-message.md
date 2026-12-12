@@ -32,6 +32,12 @@ was before is in version control ([RFC-057](RFC-057-what-takes-a-write-back.md))
    ([RFC-051](RFC-051-message-scopes.md)) and the oldest goes; nothing is kept to be read later.
 7. **A message MUST NOT be redrawn in a scope it does not belong to** when the first scope is closed
    or full: it goes with its scope ([RFC-051](RFC-051-message-scopes.md) rule 6).
+8. **The mark MUST be drawn from the kind, and the header MUST NOT draw it.** A line of log — a
+   panel's footer, a row, a popover — leads with the kind's lead
+   ([RFC-052](RFC-052-message-kinds.md) rule 7); the header draws the words alone, because there
+   the colour already says the kind and a column of the header is worth more than a repeated word.
+   The two functions live together (`ui/messages.rs`) with the lead they share, so no place can
+   invent a third treatment, and no message can carry a mark its kind did not give it.
 
 ## Why not the alternative
 

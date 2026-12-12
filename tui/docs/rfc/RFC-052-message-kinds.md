@@ -30,9 +30,15 @@ read-only file is not a defect in this program.
    asked.
 5. **Error** is for the program not being able to do what it promised: a write that did not land, a
    file that could not be read. It **MUST NOT** be used for a rule, a refusal or a preference.
-6. **Note** is for something the reader may want to know and cannot act on: `nothing to tidy`. It is
-   the quietest kind and the only one that carries its own word (`[note] `).
-7. **A kind MUST NOT decide the scope** ([RFC-051](RFC-051-message-scopes.md)) and **MUST NOT** be
+6. **Note** is for something the reader may want to know and cannot act on: `nothing to tidy`.
+   It is the quietest kind: grey, and never in the header.
+7. **Every kind MUST lead with a mark of the same width**: four characters in brackets and the space
+   after them — `[info] `, `[ ok ] `, `[warn] `, `[errr] `, `[note] ` — so a stack of messages has
+   one indent and one wrap column whatever kinds it holds, and a wrapped line indents under its own
+   mark. The mark is **drawn from the kind**, never typed into a message: the state holds the words
+   ([RFC-055](RFC-055-drawing-a-message.md) rule 5). `[errr]` is a word this program invented rather
+   than a misspelling: `[error]` is five characters and would move every line under it.
+8. **A kind MUST NOT decide the scope** ([RFC-051](RFC-051-message-scopes.md)) and **MUST NOT** be
    inferred from the text: the catalogue names the kind for each event
    ([RFC-056](RFC-056-message-catalogue.md)).
 
