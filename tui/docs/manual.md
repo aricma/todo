@@ -125,9 +125,12 @@ argument is always shown.
 
 A folder with no todo file in it does not fail: a `TODOs.md` is made with a `# <folder>
 todos` heading and opened. Making or deleting a file costs that file and not the folder: on a tree
-of ninety thousand files it takes as long as one, and not as long as the tree. A tab that lists nothing is not a dead end either: `n` there starts
-the first file of the kind the tab shows — `TODOs.md` on the todos tab, any other `.md` on the
-MD tab — from the folder of the open file.
+of ninety thousand files it takes as long as one, and not as long as the tree.
+
+`n` makes a file from the **overview** and the **todos** tab, and from nowhere else: those are the
+two tabs that can show what it makes, so a file never arrives somewhere you cannot see it. It works
+on a tab that lists nothing too, which is how a folder with no todo file gets one from the panel:
+the field starts in the open file's folder and `TODOs.md` is the first name it offers.
 
 ### A todo line
 
@@ -188,7 +191,7 @@ you are in first. `?`, `esc` and `q` close it.
 | `home` / `end` | the same |
 | `x` / `Space` | toggle the selected todo, where todos are shown |
 | `d` | delete the selected todo (then a capital `Y`), or the whole file in the files panel (the same capital) |
-| `n` | new: a todo file in the files panel, a todo in a todo panel, a heading in the index |
+| `n` | new: a todo file in the files panel (overview and todos), a todo in a todo panel, a heading in the index |
 | `e` | edit the selected todo's text, on its own row |
 | `K` / `J` | move the selected todo up or down |
 | `Ctrl+↑` / `Ctrl+↓` | the same |
