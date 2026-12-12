@@ -542,22 +542,59 @@ the next key is measured against, so nothing is asked twice.
   thing that tells them apart, and if it no longer reads the same, nothing does. The write asks
   rather than guessing, because a guess here changes the wrong todo and says nothing.
 
-The question is still the same one, and nothing is written until it is answered:
+Then the question stops the write and says so:
 
 ```
-╭ changed on disk ─────────────────────────────────╮
-│ web/TODOs.md changed on disk                     │
-│ ──────────────────────────────────────────────── │
-╰──────────── Y keep mine · t take theirs · q quit ╯
+╭ ! changed on disk ──────────────────────────────────────────────────╮
+│ web/TODOs.md changed on disk since it was read.                     │
+│ Your change could not be applied.                                   │
+│ Your version is in web/TODOs.md.new.                                │
+╰─────────────────────────────────────────────────────────────────────╯
+╭─────────────────────────────────────────────────────────────────────╮
+│ M keeps mine   web/TODOs.md.new (in memory)                         │
+│ T keeps theirs web/TODOs.md (on disk)                               │
+│ d copies "diff -u 'web/TODOs.md' 'web/TODOs.md.new'"                │
+│ g copies "git diff --no-index -- 'web/TODOs.md' 'web/TODOs.md.new'" │
+│ v copies "vim -d 'web/TODOs.md' 'web/TODOs.md.new'"                 │
+╰─────────────────────────────── M keep mine · T take theirs · q quit ╯
 ```
 
-- **`Y` keeps yours**: your document is written over the file, and stays the baseline. (Until
-  every key is a patch, this is the whole document; a patch would write only its own line.)
-- **`t` takes theirs**: the file is re-read and your edit is dropped.
-- **`q`** quits, and the edit goes with it.
+The box on top is a warning: `!` before its title and the warning orange, because a write that
+stopped is not a question to answer without looking. It says three things and nothing else — the
+file changed under you, your change could not be applied, and where your version went — because the
+box under it already says which key keeps which file.
 
-Nothing else dismisses it: every other question can be cancelled safely, but cancelling
-this one would have to pick a side.
+Your version is written beside the file **before** you are asked, so both texts are on disk
+from that moment on: a crash, a closed terminal or a `q` cannot take it away. **Mine** is the
+document in memory, which is the copy with `.new` after its name; **theirs** is the file on disk,
+which is the file itself.
+
+Each tool gets a key of its own, and the box prints the command that key copies: `d` for `diff`,
+which every Unix has; `g` for `git diff --no-index`, which is the nicer output; `v` for `vim -d`,
+which opens the two files side by side. All three are always listed, whether or not this machine has
+them: a command that fails in the shell is a better teacher than a line that was quietly left out.
+
+The commands are the only green words in the app and the only ones in quotes, because they are the
+only text here meant to be run rather than read. The green covers the command and stops at the
+quotes, which are the drawing's and not part of what the key copies: what lands on the clipboard is
+the command alone, ready to paste.
+
+| key | what it does |
+| --- | --- |
+| `M` | keep yours: write your version over the file, and remove the copy |
+| `T` | keep theirs: write nothing, read the file, and remove the copy |
+| `d` | copy `diff -u` for the two files |
+| `g` | copy `git diff --no-index` for the two files |
+| `v` | copy `vim -d` for the two files |
+| `q` | quit, and nothing was written; the copy stays |
+
+Pasting one into a shell shows what differs between the two, and `vim -d web/TODOs.md
+web/TODOs.md.new` opens them side by side. The merge is yours to make: save the file, and press `r`
+to read it again.
+
+Both answers take the copy away, because an answer is a decision. `q` does not, so a session that
+ends at the question — a `q`, a crash, a closed terminal — leaves your version in the `.new` file to
+come back to.
 
 **The screen is as old as the last time it read.** Nothing is read on a timer: no file is
 touched while you are not asking, so a session that sits open all afternoon costs nothing. A

@@ -28,7 +28,12 @@ can check is the folder.
    person asked it to make, the lines a person pasted. The one file it makes without being asked
    to make that file is the `TODOs.md` of a folder that was opened with nothing to work in, and
    it exists so the session has a place to put a todo
-   ([RFC-006](RFC-006-discovery-and-limits.md)). Nothing else is created.
+   ([RFC-006](RFC-006-discovery-and-limits.md)). Nothing else is created **except one copy**:
+   when a write cannot be placed, the version that could not be written is left beside its file as
+   `<name>.new`, because the question that follows is only answerable by hand if both texts
+   survive the session ([RFC-065](RFC-065-what-a-conflict-shows.md)). The copy is not a state
+   file: it holds a document, it is named for the file it belongs to, and the app reads it back
+   from nothing.
 3. **Every run MUST begin the same way**: the folder named on the command line, the files panel
    on the todos tab, no file open, no messages, the cursor on the first row; or, when a file was
    named instead of a folder, that file and nothing else. A session that remembers where it was is
