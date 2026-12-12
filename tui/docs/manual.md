@@ -124,7 +124,9 @@ a narrow terminal, so the marks are learned beside the words that explain them. 
 argument is always shown.
 
 A folder with no todo file in it does not fail: a `TODOs.md` is made with a `# <folder>
-todos` heading and opened.
+todos` heading and opened. A tab that lists nothing is not a dead end either: `n` there starts
+the first file of the kind the tab shows — `TODOs.md` on the todos tab, any other `.md` on the
+MD tab — from the folder of the open file.
 
 ### A todo line
 
