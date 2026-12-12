@@ -7,7 +7,7 @@ use crate::state::confirm::Confirm;
 use crate::state::conflict::Tool;
 use crate::state::prompt::{Mode, Prompt};
 use crate::state::tab::Tab;
-use crate::testing::{app, must_contain, press, press_with, save_text, screen, single, type_text};
+use crate::testing::{app, must_contain, press, press_with, screen, single, type_text};
 
 // The walk hands files over as it reads them, so the order they arrive in is the
 // disk's, not the panel's. Which file a session opens cannot depend on that: it is the
@@ -319,13 +319,13 @@ behave! {
                 Mode::Adding(crate::state::prompt::Prompt::new(""))
             );
             type_text(&mut app, "ship it #x @y");
-            let text = save_text(press(&mut app, KeyCode::Enter));
-            assert_eq!(
-                text,
-                "- [ ] a
-- [ ] ship it #x @y
-"
+            let action = press(&mut app, KeyCode::Enter);
+            assert!(
+                matches!(action, Some(Action::Patch(_))),
+                "a new todo hands a patch, not the whole document: {action:?}"
             );
+            crate::testing::act(&mut app, action);
+            assert_eq!(app.doc.render(), "- [ ] a\n- [ ] ship it #x @y\n");
             assert_eq!(app.task_idx, 1);
         }
 
@@ -1409,6 +1409,112 @@ behave! {
             // a letter that is not one of the tools answers nothing either
             assert_eq!(press(&mut app, KeyCode::Char('z')), None);
             assert!(matches!(app.mode, Mode::Conflicted(_)));
+        }
+
+        "a new todo lands between the two it was typed between when the one above was rewritten" {
+            let (tmp, mut app) = app(&[("TODOs.md", "- [ ] one\n- [ ] two\n")]);
+            app.pane = Pane::FileView;
+            let path = tmp.path().join("TODOs.md");
+
+            press(&mut app, KeyCode::Char('n'));
+            type_text(&mut app, "new");
+            // someone rewrites the todo above while the field is open: the todo below is still the
+            // anchor, so the line goes in front of it (RFC-057)
+            std::fs::write(&path, "- [ ] one, rewritten\n- [ ] two\n").unwrap();
+
+            let action = press(&mut app, KeyCode::Enter);
+            crate::testing::act(&mut app, action);
+
+            assert_eq!(
+                std::fs::read_to_string(&path).unwrap(),
+                "- [ ] one, rewritten\n- [ ] new\n- [ ] two\n"
+            );
+            assert_eq!(app.mode, Mode::Normal, "nothing to ask about");
+        }
+
+        "a new todo at the end of a block lands there when its last todo was rewritten" {
+            let (tmp, mut app) = app(&[("TODOs.md", "## later\n\n- [ ] one\n- [ ] two\n")]);
+            app.pane = Pane::FileView;
+            let path = tmp.path().join("TODOs.md");
+            press(&mut app, KeyCode::Down);
+            assert_eq!(app.current_task().map(|task| task.line), Some(3));
+
+            press(&mut app, KeyCode::Char('n'));
+            type_text(&mut app, "new");
+            // the last todo is rewritten, so the heading of the block is the anchor: the line lands
+            // at the end of the block that heading still starts
+            std::fs::write(&path, "## later\n\n- [ ] one\n- [ ] two, rewritten\n").unwrap();
+
+            let action = press(&mut app, KeyCode::Enter);
+            crate::testing::act(&mut app, action);
+
+            assert_eq!(
+                std::fs::read_to_string(&path).unwrap(),
+                "## later\n\n- [ ] one\n- [ ] two, rewritten\n- [ ] new\n"
+            );
+        }
+
+        "a new todo asks when both of its neighbours are gone" {
+            let (tmp, mut app) = app(&[("TODOs.md", "- [ ] one\n- [ ] two\n")]);
+            app.pane = Pane::FileView;
+            let path = tmp.path().join("TODOs.md");
+            let copy = tmp.path().join("TODOs.md.new");
+
+            press(&mut app, KeyCode::Char('n'));
+            type_text(&mut app, "new");
+            std::fs::write(&path, "- [ ] one, rewritten\n- [ ] two, rewritten\n").unwrap();
+
+            let action = press(&mut app, KeyCode::Enter);
+            crate::testing::act(&mut app, action);
+
+            assert_eq!(
+                std::fs::read_to_string(&path).unwrap(),
+                "- [ ] one, rewritten\n- [ ] two, rewritten\n",
+                "with no side left, nothing is written"
+            );
+            assert!(matches!(app.mode, Mode::Conflicted(_)), "the screen asks");
+            assert_eq!(
+                std::fs::read_to_string(&copy).unwrap(),
+                "- [ ] one\n- [ ] new\n- [ ] two\n",
+                "and our version, with the new todo in it, is beside the file"
+            );
+        }
+
+        "a paste lands after a todo that moved, in front of the one below it" {
+            let (tmp, mut app) = app(&[("TODOs.md", "- [ ] one\n- [ ] two\n")]);
+            app.pane = Pane::FileView;
+            let path = tmp.path().join("TODOs.md");
+
+            std::fs::write(&path, "- [ ] one, rewritten\n- [ ] two\n").unwrap();
+            let action = app.on_paste(PASTED);
+            crate::testing::act(&mut app, action);
+
+            let text = std::fs::read_to_string(&path).unwrap();
+            let lines: Vec<&str> = text.lines().collect();
+            assert_eq!(lines.len(), 4, "{text}");
+            assert_eq!(lines[0], "- [ ] one, rewritten");
+            assert!(lines[1].contains("pay rent"), "{text}");
+            assert!(lines[2].contains("already done"), "{text}");
+            assert_eq!(lines[3], "- [ ] two", "their line and ours, in order: {text}");
+        }
+
+        "a new heading is written at the end of a file that grew underneath it" {
+            let (tmp, mut app) = app(&[("TODOs.md", "# one\n\n- [ ] a\n")]);
+            app.pane = Pane::Outline;
+            let path = tmp.path().join("TODOs.md");
+
+            // the outline pane's `n` is a heading, not a todo
+            press(&mut app, KeyCode::Char('n'));
+            type_text(&mut app, "later");
+            std::fs::write(&path, "# one\n\n- [ ] a\n- [ ] theirs\n").unwrap();
+
+            let action = press(&mut app, KeyCode::Enter);
+            crate::testing::act(&mut app, action);
+
+            let text = std::fs::read_to_string(&path).unwrap();
+            assert!(text.contains("- [ ] theirs"), "their line stayed: {text}");
+            assert!(text.ends_with("# later\n"), "the heading went to the end: {text}");
+            assert_eq!(app.mode, Mode::Normal);
         }
 
         "keeping mine writes the document and takes the copy with it" {

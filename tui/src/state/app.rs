@@ -51,7 +51,7 @@ pub struct App {
     pub search: Search,
     pub last_sidebar: Pane,
     pub mode: Mode,
-    pub add: Option<(usize, usize)>,
+    pub add: Option<Add>,
     // Every message on screen, by where it belongs: the app, a panel, a row (RFC-053).
     pub messages: Messages,
     // Whether the next frame rings the bell; nothing asks for it (RFC-052).
@@ -81,6 +81,16 @@ pub struct App {
     // written for is open. It is the session's and not the question's: `M` writes our version
     // over the file, and once it lands the copy has no job left (RFC-065).
     left_a_copy: Option<PathBuf>,
+}
+
+/// A todo being typed: the row it waits in, the cursor to put back when it is cancelled, and the
+/// places its line goes — in the order they are tried, so a file that moved can still take it
+/// ([RFC-057](../../docs/rfc/RFC-057-what-takes-a-write-back.md)).
+#[derive(Clone, Debug)]
+pub struct Add {
+    pub line: usize,
+    pub before: usize,
+    pub at: Vec<aricma_todo_lib::write::Placement>,
 }
 
 impl App {
@@ -1121,6 +1131,36 @@ impl App {
 
     pub fn app_message(&self) -> Option<&Message> {
         self.messages.app()
+    }
+
+    /// Where a line being added goes, given the todo it follows, the one it precedes, and the
+    /// heading of the block it ends. They are tried in that order: one side surviving is enough.
+    pub fn where_it_goes(
+        &self,
+        after: Option<usize>,
+        before: Option<usize>,
+        heading: Option<usize>,
+    ) -> Vec<aricma_todo_lib::write::Placement> {
+        use aricma_todo_lib::write::Placement;
+        let mut at = Vec::new();
+        match after {
+            Some(line) => at.push(Placement::After(self.anchor_at(line))),
+            None => {
+                // nothing to follow: the end of the file is placeable wherever the file moved to
+                return vec![Placement::End];
+            }
+        }
+        if let Some(line) = before {
+            at.push(Placement::Before(self.anchor_at(line)));
+        } else if let Some(line) = heading {
+            at.push(Placement::BlockEnd(self.anchor_at(line)));
+        }
+        at
+    }
+
+    /// The line at `line` as it reads now, which is what an anchor is made of.
+    pub fn anchor_at(&self, line: usize) -> aricma_todo_lib::write::Anchor {
+        aricma_todo_lib::write::Anchor::new(line, self.doc.line(line).unwrap_or_default())
     }
 
     /// Ask which version wins, after leaving ours beside the file: the copy is what makes the

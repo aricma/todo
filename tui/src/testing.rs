@@ -57,18 +57,10 @@ pub fn type_text(app: &mut App, text: &str) {
     }
 }
 
-// The text a `Save` action wants written, or a panic naming what came instead.
 // Do what the terminal does with an action: the same write path, the same disk.
 pub fn act(app: &mut App, action: Option<Action>) {
     if let Some(action) = action {
         crate::terminal::perform::perform(app, action);
-    }
-}
-
-pub fn save_text(action: Option<Action>) -> String {
-    match action {
-        Some(Action::Save { text }) => text,
-        other => panic!("expected a save, got {other:?}"),
     }
 }
 

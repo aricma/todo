@@ -35,6 +35,26 @@ impl Anchor {
     }
 }
 
+/// Where an insertion goes, and what to recognise when the file moved under it.
+///
+/// An insertion point has more than one side: the todo it follows, the one it precedes, the block
+/// it ends. A patch carries them in the order they are tried, so one neighbour surviving is enough
+/// to place the lines, and only a file where every side is gone becomes a question (RFC-057).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Placement {
+    /// The first line of the file: no anchor to find, and none to lose.
+    Top,
+    /// The last line of the file.
+    End,
+    /// Right after the todo this anchor names, which may have moved.
+    After(Anchor),
+    /// Right before the todo this anchor names, which may have moved.
+    Before(Anchor),
+    /// The end of the block the heading starts: after its last line, or right under the heading
+    /// when the block holds nothing.
+    BlockEnd(Anchor),
+}
+
 /// What we were changing.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Patch {
@@ -50,6 +70,11 @@ pub enum Patch {
     Body { anchor: Anchor, body: String },
     /// Take the anchored todo's line out.
     Delete { anchor: Anchor },
+    /// Put `lines` in at the first placement that can still be found, in order.
+    Insert {
+        at: Vec<Placement>,
+        lines: Vec<String>,
+    },
 }
 
 /// What applying a patch to the file on disk did.
@@ -127,6 +152,18 @@ pub fn apply(patch: &Patch, fresh: &mut Doc) -> Outcome {
                 None => miss(fresh, anchor),
             }
         }
+        Patch::Insert { at, lines } => {
+            let Some(line) = at.iter().find_map(|place| placed(fresh, place)) else {
+                // every side of the insertion point is gone: which is the question, not a guess
+                return Outcome::Unresolved { line: hint(at) };
+            };
+            for (offset, text) in lines.iter().enumerate() {
+                if fresh.insert_line(line + offset, text).is_none() {
+                    return Outcome::Unresolved { line: hint(at) };
+                }
+            }
+            Outcome::Applied { line }
+        }
         // a delete is the one patch with nothing to compare: either its line is there or the screen
         // has to ask, because a todo someone else rewrote is not a todo to take away
         Patch::Delete { anchor } => {
@@ -139,6 +176,50 @@ pub fn apply(patch: &Patch, fresh: &mut Doc) -> Outcome {
             }
         }
     }
+}
+
+// Where a placement lands in the file as it is now, or `None` when what it names is gone.
+fn placed(fresh: &Doc, at: &Placement) -> Option<usize> {
+    match at {
+        Placement::Top => Some(0),
+        Placement::End => Some(fresh.lines().len()),
+        Placement::After(anchor) => locate(fresh, anchor).map(|task| task.line + 1),
+        Placement::Before(anchor) => locate(fresh, anchor).map(|task| task.line),
+        Placement::BlockEnd(anchor) => block_end(fresh, anchor),
+    }
+}
+
+// The end of the block a heading starts: after its last line that says something, or right under
+// the heading when the block holds nothing. The heading is found by the line it read as, since a
+// heading has no words of its own to be recognised by beyond the text it carries.
+fn block_end(fresh: &Doc, anchor: &Anchor) -> Option<usize> {
+    let headings = fresh.headings();
+    let at = headings
+        .iter()
+        .position(|heading| fresh.lines().get(heading.line) == Some(&anchor.text))?;
+    let start = headings[at].line + 1;
+    let stop = headings
+        .get(at + 1)
+        .map_or_else(|| fresh.lines().len(), |next| next.line);
+    let last = (start..stop).rev().find(|line| {
+        fresh
+            .lines()
+            .get(*line)
+            .is_some_and(|text| !text.trim().is_empty())
+    });
+    Some(last.map_or(start, |line| line + 1))
+}
+
+// Where the question points when an insertion has no side left: the line the first anchor was on.
+fn hint(at: &[Placement]) -> usize {
+    at.iter()
+        .find_map(|place| match place {
+            Placement::After(anchor) | Placement::Before(anchor) | Placement::BlockEnd(anchor) => {
+                Some(anchor.line)
+            }
+            Placement::Top | Placement::End => None,
+        })
+        .unwrap_or_default()
 }
 
 // The todo a patch is about, recognised by what the patch does not change: its words. The rank and
@@ -207,7 +288,7 @@ fn miss(fresh: &Doc, anchor: &Anchor) -> Outcome {
 
 #[cfg(test)]
 mod tests {
-    use super::{apply, Anchor, Outcome, Patch};
+    use super::{apply, Anchor, Outcome, Patch, Placement};
     use crate::doc::Doc;
     use crate::model::Prio;
 
@@ -383,6 +464,153 @@ mod tests {
             fresh.render(),
             "- [ ] same\n- [x] same\n- [ ] added below\n"
         );
+    }
+
+    // The insertion point is written down as the neighbours it sits between, so a file that moved
+    // under it can still place the lines: one neighbour surviving is enough (RFC-057).
+    fn between(above: Anchor, below: Anchor, line: &str) -> Patch {
+        Patch::Insert {
+            at: vec![Placement::After(above), Placement::Before(below)],
+            lines: vec![line.to_owned()],
+        }
+    }
+
+    fn end_of_block(last: Anchor, heading: Anchor, line: &str) -> Patch {
+        Patch::Insert {
+            at: vec![Placement::After(last), Placement::BlockEnd(heading)],
+            lines: vec![line.to_owned()],
+        }
+    }
+
+    #[test]
+    fn an_insert_between_two_todos_lands_between_them_when_nothing_moved() {
+        let mut fresh = doc("- [ ] one\n- [ ] two\n");
+        let outcome = apply(
+            &between(anchor(0, "- [ ] one"), anchor(1, "- [ ] two"), "- [ ] new"),
+            &mut fresh,
+        );
+        assert_eq!(outcome, Outcome::Applied { line: 1 });
+        assert_eq!(fresh.render(), "- [ ] one\n- [ ] new\n- [ ] two\n");
+    }
+
+    #[test]
+    fn an_insert_between_two_todos_lands_before_the_one_below_when_the_one_above_changed() {
+        let mut fresh = doc("- [ ] one, rewritten\n- [ ] two\n");
+        let outcome = apply(
+            &between(anchor(0, "- [ ] one"), anchor(1, "- [ ] two"), "- [ ] new"),
+            &mut fresh,
+        );
+        assert_eq!(
+            outcome,
+            Outcome::Applied { line: 1 },
+            "the todo below is still the anchor"
+        );
+        assert_eq!(
+            fresh.render(),
+            "- [ ] one, rewritten\n- [ ] new\n- [ ] two\n"
+        );
+    }
+
+    #[test]
+    fn an_insert_between_two_todos_asks_when_both_neighbours_changed() {
+        let mut fresh = doc("- [ ] one, rewritten\n- [ ] two, rewritten\n");
+        let outcome = apply(
+            &between(anchor(0, "- [ ] one"), anchor(1, "- [ ] two"), "- [ ] new"),
+            &mut fresh,
+        );
+        assert_eq!(outcome, Outcome::Unresolved { line: 0 });
+        assert_eq!(
+            fresh.render(),
+            "- [ ] one, rewritten\n- [ ] two, rewritten\n",
+            "nothing is written when nothing is found"
+        );
+    }
+
+    #[test]
+    fn an_append_lands_after_the_last_todo_of_the_block_when_nothing_moved() {
+        let mut fresh = doc("## later\n\n- [ ] one\n- [ ] two\n");
+        let outcome = apply(
+            &end_of_block(anchor(3, "- [ ] two"), anchor(0, "## later"), "- [ ] new"),
+            &mut fresh,
+        );
+        assert_eq!(outcome, Outcome::Applied { line: 4 });
+        assert_eq!(
+            fresh.render(),
+            "## later\n\n- [ ] one\n- [ ] two\n- [ ] new\n"
+        );
+    }
+
+    #[test]
+    fn an_append_lands_at_the_end_of_the_block_when_the_last_todo_changed_and_the_heading_is_there()
+    {
+        let mut fresh = doc("## later\n\n- [ ] one\n- [ ] two, rewritten\n");
+        let outcome = apply(
+            &end_of_block(anchor(3, "- [ ] two"), anchor(0, "## later"), "- [ ] new"),
+            &mut fresh,
+        );
+        assert_eq!(
+            outcome,
+            Outcome::Applied { line: 4 },
+            "the block still ends where it ended"
+        );
+        assert_eq!(
+            fresh.render(),
+            "## later\n\n- [ ] one\n- [ ] two, rewritten\n- [ ] new\n"
+        );
+    }
+
+    #[test]
+    fn an_append_lands_under_the_heading_when_its_block_has_no_todos_left() {
+        let mut fresh = doc("## later\n");
+        let outcome = apply(
+            &end_of_block(anchor(3, "- [ ] two"), anchor(0, "## later"), "- [ ] new"),
+            &mut fresh,
+        );
+        assert_eq!(outcome, Outcome::Applied { line: 1 });
+        assert_eq!(fresh.render(), "## later\n- [ ] new\n");
+    }
+
+    #[test]
+    fn an_append_asks_when_the_heading_and_its_todos_are_gone() {
+        let mut fresh = doc("# other\n\n- [ ] something else\n");
+        let outcome = apply(
+            &end_of_block(anchor(3, "- [ ] two"), anchor(0, "## later"), "- [ ] new"),
+            &mut fresh,
+        );
+        assert_eq!(outcome, Outcome::Unresolved { line: 3 });
+        assert_eq!(fresh.render(), "# other\n\n- [ ] something else\n");
+    }
+
+    #[test]
+    fn an_append_lands_after_the_last_todo_when_the_heading_is_gone() {
+        let mut fresh = doc("# other\n\n- [ ] one\n- [ ] two\n");
+        let outcome = apply(
+            &end_of_block(anchor(3, "- [ ] two"), anchor(0, "## later"), "- [ ] new"),
+            &mut fresh,
+        );
+        assert_eq!(
+            outcome,
+            Outcome::Applied { line: 4 },
+            "the last todo is still findable, heading or no heading"
+        );
+        assert_eq!(
+            fresh.render(),
+            "# other\n\n- [ ] one\n- [ ] two\n- [ ] new\n"
+        );
+    }
+
+    #[test]
+    fn an_insert_at_the_end_of_a_file_needs_no_anchor_at_all() {
+        let mut fresh = doc("- [ ] one\n");
+        let outcome = apply(
+            &Patch::Insert {
+                at: vec![Placement::End],
+                lines: vec!["# later".to_owned()],
+            },
+            &mut fresh,
+        );
+        assert_eq!(outcome, Outcome::Applied { line: 1 });
+        assert_eq!(fresh.render(), "- [ ] one\n# later\n");
     }
 
     #[test]

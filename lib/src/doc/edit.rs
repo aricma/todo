@@ -94,6 +94,17 @@ impl Doc {
         Some(at)
     }
 
+    /// Put a rendered line in at `at`, verbatim: what an insertion that lands somewhere else in a
+    /// file needs, where the line was rendered against the document as it was read.
+    pub fn insert_line(&mut self, at: usize, text: &str) -> Option<Inverse> {
+        let at = at.min(self.lines.len());
+        self.lines.insert(at, text.to_owned());
+        Some(Inverse::Insert {
+            line: at,
+            text: text.to_owned(),
+        })
+    }
+
     /// Insert a new unchecked task at a line index with an explicit indent,
     /// which is how a nested OPS tree is written back as indented todos.
     pub fn insert_at(&mut self, at: usize, indent: usize, body: &str) -> Option<Inverse> {

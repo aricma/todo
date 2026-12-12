@@ -5,7 +5,7 @@ use aricma_todo_lib::store::Loaded;
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 
 use super::action::{Action, Pane};
-use super::app::App;
+use super::app::{Add, App};
 use super::confirm::{Confirm, Facts};
 use super::conflict::{Conflict, Tool};
 use super::create::Create;
@@ -290,9 +290,19 @@ impl App {
     }
 
     fn add_heading(&mut self, text: &str) -> Option<Action> {
-        self.doc.add_heading(text)?;
+        let inverse = self.doc.add_heading(text)?;
         self.outline_idx = self.headings().len().saturating_sub(1);
-        Some(self.record())
+        let Inverse::Insert { line, .. } = inverse else {
+            return None;
+        };
+        let heading = self.doc.line(line)?.to_owned();
+        self.sync_item();
+        self.refresh_stats();
+        Some(Action::Patch(aricma_todo_lib::write::Patch::Insert {
+            // the end of the file is placeable wherever the rest of it moved to
+            at: vec![aricma_todo_lib::write::Placement::End],
+            lines: vec![heading],
+        }))
     }
 
     // The file changed and we could not place the write, so the question is a sentence and two
@@ -790,9 +800,27 @@ impl App {
             self.notify(&Event::PasteNotHere);
             return None;
         }
-        let after = self
-            .current_task()
-            .map_or_else(|| self.doc.lines().len(), |task| task.line + 1);
+        // the sides the pasted lines go between, read before the document grows them: the todo
+        // above, the todo below, and the heading of the block, so a file that moved can still take
+        // them (RFC-057)
+        let above = self.current_task();
+        let below = above.as_ref().and_then(|task| {
+            self.tasks()
+                .into_iter()
+                .find(|other| other.line > task.line)
+        });
+        let heading = above.as_ref().and_then(|task| {
+            self.headings()
+                .into_iter()
+                .rev()
+                .find(|heading| heading.line < task.line)
+        });
+        let at = self.where_it_goes(
+            above.as_ref().map(|task| task.line),
+            below.map(|task| task.line),
+            heading.map(|heading| heading.line),
+        );
+        let after = above.map_or_else(|| self.doc.lines().len(), |task| task.line + 1);
         let written = match aricma_todo_lib::ops::paste(&mut self.doc, text, after) {
             Ok(written) => written,
             Err(error) => {
@@ -805,17 +833,22 @@ impl App {
             self.notify(&Event::NoTodosInOps);
             return None;
         };
+        let mut lines: Vec<String> = Vec::with_capacity(written.len());
         for line in &written {
-            self.doc.lines().get(*line)?;
-            self.record();
+            lines.push(self.doc.lines().get(*line).cloned()?);
         }
+        self.sync_item();
+        self.refresh_stats();
         self.task_idx = self
             .tasks()
             .iter()
             .position(|task| task.line == first)
             .unwrap_or(0);
         self.notify(&Event::Pasted(written.len()));
-        Some(self.save_action())
+        Some(Action::Patch(aricma_todo_lib::write::Patch::Insert {
+            at,
+            lines,
+        }))
     }
 
     fn follow(&mut self, inverse: &Inverse) {
@@ -876,23 +909,48 @@ impl App {
         if self.is_comment_file() {
             return None;
         }
-        let after = self.current_task().map(|task| task.line);
-        let before = self.task_idx;
-        let line = self.doc.add_placeholder(after)?;
+        let above = self.current_task();
+        // the sides the new line goes between: the todo above, the todo below, and the heading of
+        // the block it lands at the end of, so a file that moved can still place it (RFC-057)
+        let below = above.as_ref().and_then(|task| {
+            self.tasks()
+                .into_iter()
+                .find(|other| other.line > task.line)
+        });
+        let heading = above.as_ref().and_then(|task| {
+            self.headings()
+                .into_iter()
+                .rev()
+                .find(|heading| heading.line < task.line)
+        });
+        let at = self.where_it_goes(
+            above.as_ref().map(|task| task.line),
+            below.map(|task| task.line),
+            heading.map(|heading| heading.line),
+        );
+        let cursor = self.task_idx;
+        let line = self
+            .doc
+            .add_placeholder(above.as_ref().map(|task| task.line))?;
         self.task_idx = self
             .tasks()
             .iter()
             .position(|task| task.line == line)
             .unwrap_or(0);
-        self.add = Some((line, before));
+        self.add = Some(Add {
+            line,
+            before: cursor,
+            at,
+        });
         self.mode = Mode::Adding(Prompt::new(""));
         None
     }
 
     fn drop_placeholder(&mut self) {
-        let Some((line, before)) = self.add.take() else {
+        let Some(add) = self.add.take() else {
             return;
         };
+        let (line, before) = (add.line, add.before);
         // never recorded in the history, so its inverse is not kept either
         self.doc.delete(line);
         self.task_idx = before.min(self.tasks().len().saturating_sub(1));
@@ -915,10 +973,16 @@ impl App {
     }
 
     fn add(&mut self, body: &str) -> Option<Action> {
-        let (line, _) = self.add?;
-        self.doc.set_body(line, body)?;
+        let pending = self.add.clone()?;
+        self.doc.set_body(pending.line, body)?;
+        let line = self.doc.line(pending.line)?.to_owned();
         self.add = None;
-        Some(self.record())
+        self.sync_item();
+        self.refresh_stats();
+        Some(Action::Patch(aricma_todo_lib::write::Patch::Insert {
+            at: pending.at,
+            lines: vec![line],
+        }))
     }
 
     fn move_task(&mut self, up: bool) -> Option<Action> {

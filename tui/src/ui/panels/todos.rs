@@ -98,7 +98,7 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect) {
 }
 
 pub(super) fn task_rows(app: &App, task: &Task, here: bool, width: usize) -> Vec<Line<'static>> {
-    let waiting = app.add.is_some_and(|(line, _)| line == task.line);
+    let waiting = app.add.as_ref().is_some_and(|add| add.line == task.line);
     if waiting {
         rows::waiting_rows(task, here, width)
     } else {
