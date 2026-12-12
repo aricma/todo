@@ -577,14 +577,14 @@ behave! {
             app.pane = Pane::Files;
             // the row under the cursor is not the file on screen: a tab step moves the
             // rows and reads nothing, so the two can differ
-            app.row_idx = app
+            app.move_cursor(app
                 .rows
                 .iter()
                 .position(|row| {
                     row.file()
                         .is_some_and(|at| app.files[at].path.ends_with("b/TODOs.md"))
                 })
-                .expect("the row for b/");
+                .expect("the row for b/"));
             assert_eq!(
                 app.current().path,
                 app.root.join("a/TODOs.md"),
@@ -704,7 +704,7 @@ behave! {
                 press(&mut app, KeyCode::Char(']'));
             }
             assert_eq!(app.tab, Tab::Tags);
-            app.row_idx = 0;
+            app.move_cursor(0);
             press(&mut app, KeyCode::Right);
             assert_eq!(app.pane, Pane::CollectionView);
 
@@ -746,11 +746,11 @@ behave! {
             ]);
             crate::testing::overview(&mut app);
             assert_eq!(app.tab, Tab::Overview);
-            app.row_idx = app
+            app.move_cursor(app
                 .rows
                 .iter()
                 .position(|row| row.collection().is_some())
-                .expect("the #home row");
+                .expect("the #home row"));
             press(&mut app, KeyCode::Right);
 
             // the second item is the code file's, and the overview is not its tab either
@@ -786,7 +786,7 @@ behave! {
                 ("b/TODOs.md", "- [ ] two #home\n"),
             ]);
             crate::testing::overview(&mut app);
-            app.row_idx = app.files.len();
+            app.move_cursor(app.files.len());
             press(&mut app, KeyCode::Right);
             assert_eq!(app.pane, Pane::CollectionView);
 
@@ -1215,6 +1215,171 @@ behave! {
             assert_eq!(app.doc.render(), "- [ ] first\n");
         }
 
+        "a file arriving above the cursor does not take it" {
+            let (scratch, done) = app(&[
+                ("a/retry.rs", "// TODO: the retry\n"),
+                ("m/TODOs.md", "- [ ] m\n"),
+            ]);
+            let mut reading = crate::state::App::open(scratch.path()).unwrap();
+            reading.tab = crate::state::Tab::Overview;
+            reading.rebuild_rows();
+
+            let document = done
+                .files
+                .iter()
+                .find(|entry| entry.path.ends_with("m/TODOs.md"))
+                .cloned()
+                .expect("the document");
+            let code = done
+                .files
+                .iter()
+                .find(|entry| entry.path.ends_with("a/retry.rs"))
+                .cloned()
+                .expect("the code file");
+
+            // the document arrives and the cursor is on it
+            reading.take_report(crate::state::load::Arrived::Entry(Box::new(document.clone())));
+            assert_eq!(reading.selected_file().unwrap().path, document.path);
+
+            // a file that sorts before it arrives, and it is not a better document, so the
+            // cursor has no reason to leave the row it is on
+            reading.take_report(crate::state::load::Arrived::Entry(Box::new(code)));
+
+            assert_eq!(
+                reading.selected_file().map(|entry| entry.path.clone()),
+                Some(document.path.clone()),
+                "the cursor stayed on its file, not on its row number"
+            );
+        }
+
+        "each tab keeps the place its cursor was on" {
+            let (_tmp, mut app) = app(&[
+                ("a/TODOs.md", "- [ ] one #home\n"),
+                ("b/TODOs.md", "- [ ] two\n"),
+                ("c/TODOs.md", "- [ ] three\n"),
+            ]);
+            app.pane = Pane::Files;
+            app.tab = crate::state::Tab::Overview;
+            app.rebuild_rows();
+            app.move_cursor(2);
+            assert!(app.selected_file().unwrap().path.ends_with("c/TODOs.md"));
+
+            // away to two tabs and back
+            press(&mut app, KeyCode::Char(']'));
+            assert_eq!(app.tab, crate::state::Tab::Todos);
+            press(&mut app, KeyCode::Char(']'));
+            assert_eq!(app.tab, crate::state::Tab::Markdown);
+            press(&mut app, KeyCode::Char('['));
+            press(&mut app, KeyCode::Char('['));
+            assert_eq!(app.tab, crate::state::Tab::Overview);
+            assert_eq!(
+                app.selected_file().map(|entry| entry.path.clone()),
+                Some(app.files[2].path.clone()),
+                "the overview came back on the file it was left on"
+            );
+        }
+
+        "a tab visited for the first time starts at the top" {
+            let (_tmp, mut app) = app(&[
+                ("a/TODOs.md", "- [ ] one\n"),
+                ("b/TODOs.md", "- [ ] two\n"),
+                ("c/retry.rs", "// TODO: the retry\n"),
+                ("d/main.c", "/* TODO: the main loop */\n"),
+            ]);
+            crate::testing::overview(&mut app);
+            app.move_cursor(3);
+            assert!(app.selected_file().unwrap().path.ends_with("d/main.c"));
+
+            // the code tab has never been opened: it lists two files, so a remembered row
+            // number from the overview would land on the second of them, not the first
+            for _ in 0..3 {
+                press(&mut app, KeyCode::Char(']'));
+            }
+            assert_eq!(app.tab, crate::state::Tab::Code);
+            assert_eq!(app.row_idx, 0, "the top, not the row the last tab was on");
+            assert!(app.selected_file().unwrap().path.ends_with("c/retry.rs"));
+        }
+
+        "a tab comes back to the file it remembers, and opens it" {
+            let (_tmp, mut app) = app(&[
+                ("a/TODOs.md", "- [ ] one\n"),
+                ("b/TODOs.md", "- [ ] two\n"),
+            ]);
+            app.pane = Pane::Files;
+            app.tab = crate::state::Tab::Overview;
+            app.rebuild_rows();
+            app.move_cursor(1);
+            press(&mut app, KeyCode::Char(']'));
+            assert_eq!(app.tab, crate::state::Tab::Todos);
+            press(&mut app, KeyCode::Char('['));
+
+            assert!(app.current().path.ends_with("b/TODOs.md"), "it opened it");
+            assert_eq!(app.doc.render(), "- [ ] two\n", "and the text is its own");
+        }
+
+        "a remembered file that is gone lands on the next one" {
+            let (tmp, mut app) = app(&[
+                ("a/TODOs.md", "- [ ] one\n"),
+                ("b/TODOs.md", "- [ ] two\n"),
+                ("c/TODOs.md", "- [ ] three\n"),
+            ]);
+            app.pane = Pane::Files;
+            app.tab = crate::state::Tab::Overview;
+            app.rebuild_rows();
+            app.move_cursor(1);
+            assert!(app.selected_file().unwrap().path.ends_with("b/TODOs.md"));
+
+            press(&mut app, KeyCode::Char(']'));
+            // b goes while the overview holds it in its memory
+            std::fs::remove_file(tmp.path().join("b/TODOs.md")).unwrap();
+            app.files.retain(|entry| !entry.path.ends_with("b/TODOs.md"));
+            app.rebuild_rows();
+            press(&mut app, KeyCode::Char('['));
+
+            assert_eq!(app.tab, crate::state::Tab::Overview);
+            assert_eq!(
+                app.selected_file().map(|entry| entry.path.clone()),
+                Some(tmp.path().join("c/TODOs.md")),
+                "the first file at or after the one that went"
+            );
+        }
+
+        "a collection is remembered by its name when the list re-sorts" {
+            let (_tmp, mut app) = app(&[
+                ("a/TODOs.md", "- [ ] one #home\n- [ ] two #work\n"),
+                ("b/TODOs.md", "- [ ] three #work\n"),
+            ]);
+            app.pane = Pane::Files;
+            app.tab = crate::state::Tab::Tags;
+            app.rebuild_rows();
+            // #work is biggest, so it is row 0; the cursor goes to #home
+            assert_eq!(app.rows.len(), 2);
+            app.move_cursor(1);
+            let marked = app.selected_row().unwrap().collection().cloned();
+            assert!(marked.is_some(), "the cursor is on a tag");
+
+            press(&mut app, KeyCode::Char(']'));
+            // #home becomes the bigger one, so the two rows swap places
+            if let Some(entry) = app.files.first_mut() {
+                entry.collections = vec![aricma_todo_lib::model::Collection {
+                    kind: aricma_todo_lib::model::Kind::Tag,
+                    name: "home".to_owned(),
+                    count: 9,
+                    done: 0,
+                }];
+            }
+            app.rebuild_rows();
+            press(&mut app, KeyCode::Char('['));
+
+            assert_eq!(app.tab, crate::state::Tab::Tags);
+            let here = app.selected_row().and_then(|row| row.collection());
+            let was = marked.expect("the cursor was on a tag");
+            assert!(
+                here.is_some_and(|now| now.is_same_collection(&was)),
+                "the same tag, wherever it is drawn now: {here:?} against {was:?}"
+            );
+        }
+
         "the tabs filter the same list of places" {
             let (_tmp, mut app) = app(&[
                 ("TODOs.md", "- [ ] a #home @sam\n"),
@@ -1352,7 +1517,7 @@ behave! {
                 ("b/TODOs.md", "- [ ] two #home\n"),
             ]);
             crate::testing::overview(&mut app);
-            app.row_idx = app.files.len();
+            app.move_cursor(app.files.len());
             press(&mut app, KeyCode::Right);
             assert_eq!(app.pane, Pane::CollectionView);
 
@@ -1400,8 +1565,8 @@ behave! {
 
         "a collection row in the file panel has nothing to delete and nothing to make" {
             let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] one #home\n")]);
-            app.pane = Pane::Files;
-            app.row_idx = app.files.len();
+            crate::testing::overview(&mut app);
+            app.move_cursor(app.files.len());
             assert!(
                 app.selected_file().is_none(),
                 "the cursor is on a collection"
@@ -1418,7 +1583,7 @@ behave! {
         "a collection refuses what a view cannot do" {
             let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] one #home\n- [ ] two #home\n")]);
             crate::testing::overview(&mut app);
-            app.row_idx = app.files.len();
+            app.move_cursor(app.files.len());
             press(&mut app, KeyCode::Right);
             assert_eq!(app.pane, Pane::CollectionView);
 
@@ -1469,7 +1634,7 @@ behave! {
                 "- [ ] one #home\n- [ ] two #home\n- [ ] three #home\n",
             )]);
             crate::testing::overview(&mut app);
-            app.row_idx = app.files.len();
+            app.move_cursor(app.files.len());
             press(&mut app, KeyCode::Right);
             assert_eq!(app.pane, Pane::CollectionView);
             press(&mut app, KeyCode::Down);
@@ -1687,7 +1852,7 @@ behave! {
                 app.pane = Pane::FileView;
                 press(&mut app, KeyCode::Char('x'));
                 app.pane = Pane::Files;
-                app.row_idx = 1;
+                app.move_cursor(1);
                 press(&mut app, KeyCode::Char('f'));
                 assert_eq!(app.mode, Mode::Searching, "the popover is open");
 

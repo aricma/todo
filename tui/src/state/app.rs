@@ -13,7 +13,7 @@ use super::catalogue::{Event, Place, Target};
 use super::load::{self, Loader};
 use super::message::{Message, Messages, Panel, PanelKey};
 use super::prompt::Mode;
-use super::row::Row;
+use super::row::{next_is_after, Here, Row};
 use super::search::Search;
 use super::tab::Tab;
 use crate::disk;
@@ -32,6 +32,9 @@ pub struct App {
     pub row_idx: usize,
     pub collection: Option<Collection>,
     pub items: Vec<Item>,
+    // what each tab's cursor was on when it was left: one place per tab, never a position, so a
+    // walk that inserts a file or a count that re-sorts a tag cannot move it (RFC-059 rule 12)
+    tab_cursor: BTreeMap<Tab, Here>,
     pub file_idx: usize,
     pub pane: Pane,
     pub task_idx: usize,
@@ -93,6 +96,7 @@ impl App {
             row_idx: 0,
             collection: None,
             items: Vec::new(),
+            tab_cursor: BTreeMap::new(),
             warnings: Vec::new(),
             search: Search::default(),
             file_idx: 0,
@@ -303,7 +307,7 @@ impl App {
             self.failed = Some(error);
             return;
         }
-        self.row_idx = index;
+        self.move_cursor(self.file_idx);
         self.last_sidebar = if self.single {
             Pane::Outline
         } else {
@@ -351,11 +355,16 @@ impl App {
         // in range before anything downstream asks which file is open
         self.file_idx = self.file_idx.min(self.files.len().saturating_sub(1));
         let collections = collections::list(&self.files);
-        let keep = self.selected_row().cloned();
+        // the cursor is the tab's place, drawn again at whatever row it is at now: a file that
+        // landed above it cannot take it, and a list that grew cannot move it (RFC-059 rule 12)
+        let here = self.tab_cursor.get(&self.tab).cloned();
         self.rows = Self::rows_for(self.tab, &self.files, &collections);
-        self.row_idx = keep
-            .and_then(|row| self.rows.iter().position(|candidate| *candidate == row))
-            .unwrap_or_else(|| self.row_idx.min(self.rows.len().saturating_sub(1)));
+        // a tab with no memory starts at the top: the row the last tab was on says nothing
+        // about this one, and the two do not even list the same files
+        self.row_idx = here
+            .as_ref()
+            .and_then(|here| self.row_of(here))
+            .unwrap_or(0);
         if let Some(open) = self.collection.clone() {
             let still_a_row = self.rows.iter().any(|row| {
                 row.collection()
@@ -388,6 +397,67 @@ impl App {
             self.files.len()
         );
         &self.files[self.file_idx.min(self.files.len().saturating_sub(1))]
+    }
+
+    // What the cursor is on, as an identity: a path or a collection, never a row's position.
+    fn here_of_row(&self, row: usize) -> Option<Here> {
+        match self.rows.get(row)? {
+            Row::File(at) => Some(Here::File(self.files.get(*at)?.path.clone())),
+            Row::Collection(collection) => Some(Here::Collection(collection.clone())),
+        }
+    }
+
+    // Put the cursor on a place: the one door, so the tab's memory and the row it is drawn at
+    // cannot drift apart (RFC-059 rule 12).
+    pub(crate) fn set_here(&mut self, here: &Here) {
+        if let Some(row) = self.row_of(here) {
+            self.row_idx = row;
+        }
+        self.tab_cursor.insert(self.tab, here.clone());
+    }
+
+    // Put the cursor on a row, and the tab's memory on what that row is. A row past the end is
+    // the clamp it always was, with nothing to remember.
+    pub(crate) fn move_cursor(&mut self, row: usize) {
+        match self.here_of_row(row) {
+            Some(here) => self.set_here(&here),
+            None => self.row_idx = row.min(self.rows.len().saturating_sub(1)),
+        }
+    }
+
+    // The row that identity is drawn at now. A file that is gone lands on the first file that
+    // sorts at or after it (or the last file, when it was the tail), which is where the eye
+    // already was; a collection that is gone, and a tab with no memory at all, start at the top.
+    fn row_of(&self, here: &Here) -> Option<usize> {
+        let mut next = None;
+        let mut last_file = None;
+        for (row, at) in self.rows.iter().enumerate() {
+            match here {
+                Here::File(path) => {
+                    let Some(held) = at.file().and_then(|index| self.files.get(index)) else {
+                        continue;
+                    };
+                    last_file = Some(row);
+                    if held.path == *path {
+                        return Some(row);
+                    }
+                    if next.is_none() && next_is_after(&held.path, path) {
+                        next = Some(row);
+                    }
+                }
+                Here::Collection(wanted) => {
+                    if at
+                        .collection()
+                        .is_some_and(|one| one.is_same_collection(wanted))
+                    {
+                        return Some(row);
+                    }
+                }
+            }
+        }
+        // past the last file: the last row that is one, so a deleted tail does not throw the
+        // cursor to the top of a list it was at the bottom of
+        next.or(last_file)
     }
 
     pub fn selected_row(&self) -> Option<&Row> {
@@ -657,10 +727,12 @@ impl App {
             return Ok(());
         }
         self.file_idx = self.file_idx.min(self.files.len() - 1);
-        self.rebuild_rows();
         if opened.as_deref() == Some(path) {
+            let survivor = self.files[self.file_idx].path.clone();
+            self.focus_file(&survivor);
             self.open_current()?;
         }
+        self.rebuild_rows();
         Ok(())
     }
 
@@ -767,11 +839,13 @@ impl App {
     }
 
     pub fn focus_file(&mut self, path: &Path) {
-        if let Some(index) = self.files.iter().position(|file| file.path == path) {
-            self.file_idx = index;
-            if let Some(row) = self.rows.iter().position(|row| row.file() == Some(index)) {
-                self.row_idx = row;
-            }
+        if self.files.iter().any(|file| file.path == path) {
+            self.file_idx = self
+                .files
+                .iter()
+                .position(|file| file.path == path)
+                .unwrap_or(self.file_idx);
+            self.set_here(&Here::File(path.to_path_buf()));
         }
     }
 
@@ -860,6 +934,7 @@ impl App {
             )));
         };
         self.file_idx = index;
+        self.set_here(&Here::File(path.to_path_buf()));
         self.rebuild_rows();
         self.open_current()
     }
@@ -1064,8 +1139,8 @@ impl App {
                 self.file_is_gone(&open);
                 return;
             }
-            if let Some(at) = self.files.iter().position(|entry| entry.path == open) {
-                self.file_idx = at;
+            if self.files.iter().any(|entry| entry.path == open) {
+                self.focus_file(&open);
             }
         }
         // nothing named for todos: the overview shows what the walk did find (RFC-059).
@@ -1075,7 +1150,15 @@ impl App {
             .iter()
             .any(|entry| tab.holds_file(entry) || entry.source == Source::Comment);
         if tab == Tab::Todos && !self.files.is_empty() && nothing_for_todos {
+            // the overview opens on the document the walk chose, so the panel that now shows
+            // what was found shows it with the cursor on the file itself
+            let open = self
+                .open_entry()
+                .map(|entry| Here::File(entry.path.clone()));
             self.tab = Tab::Overview;
+            if let Some(open) = open {
+                self.tab_cursor.insert(Tab::Overview, open);
+            }
         }
         if !self.has_a_file() && self.failed.is_none() {
             self.fail_with_no_files();
@@ -1198,7 +1281,7 @@ impl App {
             }
             return Ok(());
         };
-        self.row_idx = next;
+        self.move_cursor(next);
         self.preview_row()
     }
 

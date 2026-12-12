@@ -343,9 +343,10 @@ mod tests {
                     must_contain(&on_a_file, "[ overview");
                     must_contain(&on_a_file, "] MD");
 
-                    app.row_idx = app.files.len();
+                    crate::testing::overview(&mut app);
+                    app.move_cursor(app.files.len());
                     let on_a_collection = super::super::section_keys(&app).join(" · ");
-                    must_contain(&on_a_collection, "[ overview");
+                    must_contain(&on_a_collection, "] todos");
 
                     app.pane = Pane::CollectionView;
                     let elsewhere = super::super::section_keys(&app).join(" · ");
@@ -355,16 +356,17 @@ mod tests {
             "a collection row offers no new file and no delete" {
                     let (_tmp, mut app) = crate::testing::app(&[("TODOS.md", "- [ ] one #home\n")]);
                     app.pane = Pane::Files;
-                    app.row_idx = 0;
+                    app.move_cursor(0);
                     let on_a_file = super::super::section_keys(&app).join(" · ");
                     must_contain(&on_a_file, "new file");
                     must_contain(&on_a_file, "delete file");
 
-                    app.row_idx = app.files.len();
+                    crate::testing::overview(&mut app);
+                    app.move_cursor(app.files.len());
                     let on_a_collection = super::super::section_keys(&app).join(" · ");
                     must_not_contain(&on_a_collection, "new file");
                     must_not_contain(&on_a_collection, "delete");
-                    must_contain(&on_a_collection, "[ overview");
+                    must_contain(&on_a_collection, "] todos");
             }
 
             "the navigation names where it goes" {

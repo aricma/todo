@@ -24,7 +24,7 @@ pub fn app(sources: &[(&str, &str)]) -> (tempfile::TempDir, App) {
 
 pub fn overview(app: &mut App) {
     app.pane = Pane::Files;
-    app.row_idx = 0;
+    app.move_cursor(0);
     app.step_tab(-1);
 }
 

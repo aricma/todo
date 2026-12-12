@@ -114,7 +114,7 @@ behave! {
                 ("b/TODOs.md", "- [ ] three\n"),
             ]);
             app.pane = crate::state::action::Pane::Files;
-            app.row_idx = 1;
+            app.move_cursor(1);
             app.file_idx = 1;
             let lines = screen(&app);
             let row = lines
@@ -207,7 +207,7 @@ behave! {
             let (_tmp, mut app) = app(&files);
             app.pane = crate::state::action::Pane::Files;
 
-            app.row_idx = app.rows.len() - 1;
+            app.move_cursor(app.rows.len() - 1);
             let lines = screen_at(&app, 80, 24);
             let text = lines.join("\n");
             assert!(
@@ -534,7 +534,7 @@ behave! {
                 ("a/deeply/nested/place/where/TODOs.md", "- [ ] a\n"),
                 ("b/TASKS.md", "- [ ] b\n"),
             ]);
-            app.row_idx = 1; // the cursor is on the other file, so this one is not being read
+            app.move_cursor(1); // the cursor is on the other file, so this one is not being read
 
             let panel = crate::ui::tests::support::files_panel(&app);
             let row = panel
@@ -553,7 +553,7 @@ behave! {
                 ("a/deeply/nested/place/where/TODOs.md", "- [ ] a\n"),
                 ("b/TASKS.md", "- [ ] b\n"),
             ]);
-            app.row_idx = 0; // the cursor is on the long one
+            app.move_cursor(0); // the cursor is on the long one
 
             let panel = crate::ui::tests::support::files_panel(&app);
             let shown = panel.join("\n");
@@ -573,7 +573,7 @@ behave! {
 
         "a short path is drawn as it is" {
             let (_tmp, mut app) = app(&[("a/TODOs.md", "- [ ] a\n"), ("b/TASKS.md", "- [ ] b\n")]);
-            app.row_idx = 0;
+            app.move_cursor(0);
 
             let panel = crate::ui::tests::support::files_panel(&app);
             let row = panel
@@ -589,7 +589,7 @@ behave! {
             let (_tmp, mut app) = app(&[(long, "- [ ] a #home @sam\n"), ("b/TASKS.md", "- [ ] b\n")]);
             for width in [120, 80, 60, 50, 40] {
                 for row_idx in [0, 1] {
-                    app.row_idx = row_idx;
+                    app.move_cursor(row_idx);
                     let (rows, inner) = crate::ui::tests::files::panel_rows_at(&app, width);
                     for row in rows.iter().filter(|row| !row.is_empty()) {
                         assert!(
@@ -610,7 +610,7 @@ behave! {
                 ("a/TODOs.md", "- [ ] a #home @sam\n"),
                 ("b/TASKS.md", "- [ ] b\n"),
             ]);
-            app.row_idx = 1;
+            app.move_cursor(1);
 
             let (wide, _) = crate::ui::tests::files::panel_rows_at(&app, 120);
             let row = wide
@@ -644,7 +644,7 @@ behave! {
                 ("b/TASKS.md", "- [ ] b\n"),
             ]);
             overview(&mut app);
-            app.row_idx = 0;
+            app.move_cursor(0);
 
             let (rows, inner) = crate::ui::tests::files::panel_rows_at(&app, 80);
             let shown = rows.join("\n");
@@ -672,7 +672,7 @@ behave! {
                 ("b/TASKS.md", "- [ ] b\n"),
             ]);
             overview(&mut app);
-            app.row_idx = 1;
+            app.move_cursor(1);
 
             let (rows, _) = crate::ui::tests::files::panel_rows_at(&app, 80);
             let row = rows
@@ -687,7 +687,7 @@ behave! {
             let long = "a/deeply/nested/place/where/a-rather-long-file-name-with-lots-of-words.rs";
             let (_tmp, mut app) = app(&[(long, "// TODO: a\n"), ("b/TASKS.md", "- [ ] b\n")]);
             overview(&mut app);
-            app.row_idx = 0;
+            app.move_cursor(0);
 
             let (rows, _) = crate::ui::tests::files::panel_rows_at(&app, 80);
             for folder in ["a/deeply/", "nested/", "place/"] {
@@ -705,7 +705,7 @@ behave! {
             let long = "a/deeply/nested/place/where/the/file/sits/a-rather-long-file-name.rs";
             let (_tmp, mut app) = app(&[(long, "// TODO: a\n"), ("b/TASKS.md", "- [ ] b\n")]);
             overview(&mut app);
-            app.row_idx = 0;
+            app.move_cursor(0);
 
             let (rows, inner) = crate::ui::tests::files::panel_rows_at(&app, 40);
             let shown = rows.join("\n");
@@ -727,7 +727,7 @@ behave! {
             let person = "a-very-long-person-name-that-no-sidebar-could-hold";
             let (_tmp, mut app) = app(&[("TODOs.md", &format!("- [ ] pay rent #{tag} @{person}\n"))]);
             overview(&mut app);
-            app.row_idx = 0;
+            app.move_cursor(0);
 
             let (rows, inner) = crate::ui::tests::files::panel_rows_at(&app, 80);
             for (sigil, name) in [('#', tag), ('@', person)] {
@@ -753,7 +753,7 @@ behave! {
             let tag = "a-very-long-tag-name-that-no-sidebar-could-ever-hold";
             let (_tmp, mut app) = app(&[("TODOs.md", &format!("- [ ] pay rent #{tag}\n"))]);
             overview(&mut app);
-            app.row_idx = crate::ui::tests::files::collection_row_index(&app);
+            app.move_cursor(crate::ui::tests::files::collection_row_index(&app));
 
             let (rows, inner) = crate::ui::tests::files::panel_rows_at(&app, 60);
             let shown: String = rows.join("").split_whitespace().collect();
@@ -774,7 +774,7 @@ behave! {
             let tag = "tag-".repeat(40);
             let (_tmp, mut app) = app(&[("TODOs.md", &format!("- [ ] pay rent #{tag}\n"))]);
             overview(&mut app);
-            app.row_idx = crate::ui::tests::files::collection_row_index(&app);
+            app.move_cursor(crate::ui::tests::files::collection_row_index(&app));
 
             let (rows, inner) = crate::ui::tests::files::panel_rows_at(&app, 40);
             let shown: String = rows.join(" ").split_whitespace().collect();
@@ -794,7 +794,7 @@ behave! {
         "a collection row under the cursor keeps its colour behind the name" {
             let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] pay rent #home\n- [ ] buy milk #home\n")]);
             overview(&mut app);
-            app.row_idx = crate::ui::tests::files::collection_row_index(&app);
+            app.move_cursor(crate::ui::tests::files::collection_row_index(&app));
 
             let lines = screen(&app);
             let at = lines

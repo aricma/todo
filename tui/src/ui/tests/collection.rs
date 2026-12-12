@@ -15,7 +15,7 @@ behave! {
                 ("b/TODOs.md", "- [ ] cherry #home\n"),
             ]);
             overview(&mut app);
-            app.row_idx = app.files.len();
+            app.move_cursor(app.files.len());
             press(&mut app, ratatui::crossterm::event::KeyCode::Right);
 
             let text = screen_at(&app, 100, 24).join("\n");
@@ -39,7 +39,7 @@ behave! {
                 ("b/TODOs.md", "# b\n\n- [ ] buy milk #home\n"),
             ]);
             overview(&mut app);
-            app.row_idx = app.files.len();
+            app.move_cursor(app.files.len());
             press(&mut app, ratatui::crossterm::event::KeyCode::Right);
             let lines = screen_at(&app, 100, 24);
             let top = lines
@@ -123,7 +123,7 @@ behave! {
         "a collected todo is checked and ranked here and edited in its file" {
             let (_tmp, mut app) = app(&[("a/TODOs.md", "- [ ] pay rent #home\n")]);
             overview(&mut app);
-            app.row_idx = app.files.len();
+            app.move_cursor(app.files.len());
             press(&mut app, ratatui::crossterm::event::KeyCode::Right);
 
             press(&mut app, ratatui::crossterm::event::KeyCode::Char('e'));
@@ -146,7 +146,7 @@ behave! {
         "a collection highlights the todo and not the file it came from" {
             let (_tmp, mut app) = app(&[("a/TODOs.md", "# a\n\n- [ ] pay rent #home\n")]);
             overview(&mut app);
-            app.row_idx = app.files.len();
+            app.move_cursor(app.files.len());
             press(&mut app, ratatui::crossterm::event::KeyCode::Right);
             let lines = screen_at(&app, 100, 24);
             let buffer = terminal(&app, 100, 24).backend().buffer().clone();
@@ -184,7 +184,7 @@ behave! {
                 ("b/TODOs.md", "# b\n\n- [ ] buy milk #home\n"),
             ]);
             overview(&mut app);
-            app.row_idx = app.files.len() - 1;
+            app.move_cursor(app.files.len() - 1);
             press(&mut app, ratatui::crossterm::event::KeyCode::Down);
             let lines = screen_at(&app, 100, 24);
             let text = lines.join("\n");
@@ -214,7 +214,7 @@ behave! {
                 ("b/TODOs.md", "- [ ] early #home\n"),
             ]);
             overview(&mut app);
-            app.row_idx = app.files.len();
+            app.move_cursor(app.files.len());
             press(&mut app, ratatui::crossterm::event::KeyCode::Right);
 
             let lines = screen_at(&app, 96, 40);
