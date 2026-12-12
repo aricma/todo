@@ -79,6 +79,23 @@ has to be told, row by row, which kind of thing it is standing on.
     and both stay until the tab lists something or the next walk starts. It is the walk's own
     count, kept as a fact ([RFC-061](RFC-061-when-the-screen-reads-the-disk.md) rule 8), not a
     message, because a message answers one key and this answers the screen.
+12. **A tab MUST keep the place its cursor was on**, that memory **MUST** be the only one, and a place
+    is what a row *is*, never where
+    it sits: a file by its path, a collection by its kind and name. A row's number cannot be
+    remembered — the walk inserts files above it and a count re-sorts the collections, so the same
+    number becomes a different place without anything going wrong. A collection's **counts are not
+    part of it**: `#home` stays `#home` when its number changes. Arriving on a tab **MUST** put the
+    cursor back on that place and open it, the way pressing `→` on the row would, so what is
+    highlighted and what is on screen are never two different things. A remembered file that is
+    gone lands on the first file that sorts at or after it — the last file, when it **was** the
+    last — and a remembered collection that is gone (no todo carries it any more) starts the tab at
+    the top. A tab that has **never been opened** starts at the top too: the row the tab you came
+    from was on says nothing about this one, and the two do not even list the same files.
+    **The live cursor is that memory, drawn**: one door sets it (`set_here`), every row move goes
+    through it, and a rebuild only asks where the place is drawn *now*. A row number is never the
+    cursor's truth — while the first walk was still landing, a file that sorted above the cursor
+    took it, because the rebuild kept the number and the number had changed meaning.
+
 ## Why not the alternative
 
 **The words alone**, which is where this started. A border wide enough for `overview` and

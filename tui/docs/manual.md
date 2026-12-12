@@ -113,8 +113,11 @@ What git ignores is not read.
 The files panel has six tabs, and `[` / `]` step them — the bar names where each one
 lands (`[ overview`, `] md`). `overview` has every file and every collection, `todos` the
 files named for todos, `MD` the rest of the markdown, `code` the files with a `TODO:`
-comment, and `#` / `@` one row per tag and per assignment. A session opens on `todos`, and a
-tab stays where it was left when a file is opened and closed. The border says as much as it
+comment, and `#` / `@` one row per tag and per assignment. A session opens on `todos`, and each tab keeps
+its own place: leave `overview` on the fourth file, step away, come back, and the cursor is on that
+file again, with it open beside the list. A file that was deleted meanwhile is not a dead end — the
+cursor lands on the next file after it — and a tag that has gone, or a tab you have never opened,
+starts at the top. The border says as much as it
 can: `* overview ╷ ✔ todos ╷ MD ╷ </> code ╷ # tags ╷ @ assignments ──` where there is
 room, the words alone below that, and the marks alone `*`, `✔`, `MD`, `</>`, `#`, `@` on
 a narrow terminal, so the marks are learned beside the words that explain them. An explicit file
