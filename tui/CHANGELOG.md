@@ -67,6 +67,18 @@ that comes first.
 
 ## Changed
 
+A file that changed under a write now asks a simple question in a warning box, and your version of
+it is written beside the file as `<name>.new` before you are asked, so a crash or a quit cannot
+lose it. The box says what happened and which side is which file, and hands over a command that
+compares the two: `d` for `diff`, `g` for `git diff`, `v` for `vim -d`. `M` keeps yours and writes
+it, `T` keeps theirs and reads it back, both removing the copy, and `q` leaves without deciding,
+keeping it.
+
+A check, a rank, an edit or a delete now lands on the todo it is about even when the file
+changed since it was read: a heading or a todo added above, or an edit to another todo, no longer
+stops the write or asks a question. A change to that todo's own words, to the same rank, or
+to one of two todos that read the same after the file moved them, still asks.
+
 A warning and an error now stay until something replaces them or `esc` clears them, instead of
 disappearing on the next key. A success, an info and a note still answer the one key that asked,
 and a panel remembers the newest three of what it said.
