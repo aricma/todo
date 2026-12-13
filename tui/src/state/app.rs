@@ -679,11 +679,13 @@ impl App {
     }
 
     pub fn selected_folder(&self) -> String {
-        let Some(open) = self.files.get(self.file_idx) else {
-            // nothing open at all: the field starts at the root, which is where a new file goes
+        // the row under the cursor, and the root when the tab lists nothing: a tab that shows no
+        // file has no folder to offer, and whichever file happened to be open last is not the place
+        // a person is looking at
+        let Some(entry) = self.selected_file() else {
             return String::new();
         };
-        let folders = self.folders(&open.path);
+        let folders = self.folders(&entry.path);
         if folders.is_empty() {
             String::new()
         } else {

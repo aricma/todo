@@ -448,17 +448,45 @@ behave! {
         "`n` in the file panel opens a field on the selected folder" {
             let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] root\n"), ("web/TODOs.md", "- [ ] a\n")]);
             app.pane = Pane::Files;
-            app.file_idx = app
-                .files
-                .iter()
-                .position(|entry| entry.path.ends_with("web/TODOs.md"))
-                .unwrap();
+            // the row under the cursor is the folder the field opens on, and this session opens on
+            // the file that sorts first
+            assert!(app.current().path.ends_with("web/TODOs.md"));
             press(&mut app, KeyCode::Char('n'));
             let Mode::Creating(create) = &app.mode else {
                 panic!("the field is open: {:?}", app.mode);
             };
             assert_eq!(create.typed(), "web/");
             assert!(create.refusal.is_some(), "TODOs.md is already in ./web");
+        }
+
+        "a file made from an empty tab starts at the folder the session was opened on" {
+            // the file that is open is deep in the tree, and the tab lists nothing: the field must
+            // not start in the folder of a file this tab is not showing
+            let (tmp, mut app) = app(&[("arch/deep/retry.rs", "// TODO: the retry\n")]);
+            app.pane = Pane::Files;
+            assert_eq!(app.tab, Tab::Todos);
+            assert!(app.rows.is_empty(), "the todos tab lists nothing");
+            assert!(
+                app.current().path.ends_with("arch/deep/retry.rs"),
+                "a file far from the root is open"
+            );
+
+            press(&mut app, KeyCode::Char('n'));
+            let Mode::Creating(create) = &app.mode else {
+                panic!("the field opens: {:?}", app.mode);
+            };
+            assert_eq!(
+                create.typed(),
+                "",
+                "the root of the session, not arch/deep/"
+            );
+
+            type_text(&mut app, "TODOs.md");
+            press(&mut app, KeyCode::Enter);
+            assert!(
+                tmp.path().join("TODOs.md").is_file(),
+                "and the file lands at the root"
+            );
         }
 
         "a tab that lists nothing can still make its first file" {
