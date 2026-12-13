@@ -669,7 +669,16 @@ behave! {
                 .filter(|line| line.starts_with('│'))
                 .max_by_key(|line| line.chars().count())
                 .expect("a row of the page");
-            assert_eq!(widest.chars().rev().nth(1), Some(' '), "{widest:?}");
+            // one cell of air before the page's own right border, whichever cell it lands on
+            let cells: Vec<char> = widest.chars().collect();
+            let border = cells
+                .iter()
+                .rposition(|cell| *cell == '│')
+                .expect("a right border");
+            assert!(
+                border > 0 && cells[border - 1] == ' ',
+                "the page breathes before its border: {widest:?}"
+            );
         }
 
         "a search result jumps to its todo and its heading" {

@@ -2261,6 +2261,28 @@ behave! {
             );
         }
 
+
+
+
+        "a plain up and down in a description are still the lines" {
+            let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] one\n      first\n      second\n")]);
+            app.pane = Pane::FileView;
+            press(&mut app, KeyCode::Char('e'));
+            press(&mut app, KeyCode::Tab);
+            press(&mut app, KeyCode::End);
+            press(&mut app, KeyCode::Up);
+            press(&mut app, KeyCode::Home);
+            type_text(&mut app, ">");
+            let Mode::Editing(form) = &app.mode else {
+                panic!("the field: {:?}", app.mode);
+            };
+            assert_eq!(
+                form.description.text(),
+                ">first\nsecond",
+                "up is the line above, and home its start"
+            );
+        }
+
         "the title splits at the caret and the rest becomes the description" {
             let (tmp, mut app) = app(&[("TODOs.md", "- [ ] one\n")]);
             app.pane = Pane::FileView;
@@ -3192,7 +3214,10 @@ behave! {
 
                     let before = crate::state::tests::below(&app);
                     press_with(&mut app, code, modifiers);
-                    if app.mode != mode {
+                    // a field's own movement moves its caret, which is part of the mode's value;
+                    // what must not happen is the popover closing or the key reaching the panels
+                    let kind = std::mem::discriminant(&app.mode);
+                    if kind != std::mem::discriminant(&mode) {
                         leaks.push(format!("{what}: {code:?}+{modifiers:?} closed it"));
                     } else if crate::state::tests::below(&app) != before {
                         leaks.push(format!("{what}: {code:?}+{modifiers:?}"));
