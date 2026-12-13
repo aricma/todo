@@ -274,6 +274,9 @@ you are in first. `?`, `esc` and `q` close it.
 | `r` | read it again: the file you are looking at, or the kind of file the tab shows — `read code files` on the code tab, and nothing on a tab that shows every kind or none |
 | `R` | read all again: walk the folder and read everything, from any panel; this is the read that finds files made or deleted outside the session |
 | `y` | copy: a file's path, a heading's text, a collection's word, or the todo as an OPS document |
+| `m` | cut: copy the todo as an OPS document, then take it off the file. It does not ask — the copy is in hand |
+| `p` | paste the copied todo below the one under the cursor |
+| `P` | paste it above the one under the cursor |
 | `t` | a blank row between rows, or none |
 | `f` | open the search popover |
 | `ctrl+f` | the same key, where a terminal forwards it; it works inside a field too |
@@ -489,14 +492,17 @@ more, and the row goes with it.
 ```
 
 The title is the line minus its priority token; the tags and people stay inside it and
-ride along as metadata. There is no `id`: nothing in a copied document refers to one, and a
+ride along as metadata, and the description travels as `notes`, one line each, without the column
+it sat in. There is no `id`: nothing in a copied document refers to one, and a
 task only needs one where something does. The document also says where it came from, in one
 pointer: `origin` is `file://`, the file's absolute path on this machine, and `#L` with the line
 the todo sits on — `file:///home/sam/work/TODOs.md#L12`. Whoever receives the copy can open
 the todo where it lives, and the file name and the folder are read off that one path.
 
 A copy is confirmed in the header, in green, at the right-hand end:
-`copied - [ ] pay rent #home`. It never takes more than half the row.
+`copied - [ ] pay rent #home`. It never takes more than half the row. The same text is kept for
+the session, because a terminal's clipboard can be written and not read back: that kept copy is what
+`p` and `P` paste.
 
 OPS caps a title at 1024 bytes, so a todo past that cannot be taken out. The row says so
 itself, under itself, for as long as the file is open: `! title is 1200 bytes, the OPS limit is
@@ -505,13 +511,29 @@ has nothing to do with it, and `shift+f` leaves it alone: nothing here knows whi
 the title and which the description. `y` on such a todo answers in the header instead of
 putting a document on the clipboard: `not copied: title is 1200 bytes, the OPS limit is 1024`.
 
-### Pasting
+### Moving a todo: cut, then paste
 
-A paste in a field is text, at the cursor. A paste in a todo panel or the file view is
-read as an OPS document and written out as todo lines under the highlighted todo —
-`(A)` tokens, `#tags`, `@people` and checkboxes as this file writes them — and the
-header says `pasted 2 todos`. The file never receives JSON. A paste that is not OPS
-says so and writes nothing.
+`y` puts a todo on the clipboard and keeps it; `m` does the same and then takes the line off the
+file, so the todo is in hand and nowhere else. Either way the kept copy is what `p` and `P` paste:
+
+| key | what it does |
+| --- | --- |
+| `p` | paste below the todo under the cursor — after it and after its description |
+| `P` | paste above it, in front of its own line |
+
+`(A)` tokens, `#tags`, `@people`, the checkbox and the description are written as this file writes
+them, and the header says `pasted 1 todo`. The file never receives JSON. A cut never asks: unlike
+`d`, the copy is in hand, and the header says `cut - [ ] pay rent #home`. A finished todo that is
+cut and pasted is the todo that was cut, box and all.
+
+The paste lands where the file now reads, so a todo that moved between the yank and the paste still
+takes the copy in the right place. In a file with no todos `p` and `P` both write at the top, where
+the cursor is.
+
+A paste with nothing to paste says so in a box that any key closes — nothing yanked yet, or a yank
+that was not a todo, like a file's path. Nothing is written and nothing is guessed. The terminal's
+own paste (`cmd+v`) is text: in a field it goes in at the cursor, and in a panel it says that a todo
+is pasted with `p` and `P`.
 
 ### Searching
 
