@@ -1,2 +1,2 @@
 - [x] (B) a  #x  
-  * [x] plain
+  * [X] plain

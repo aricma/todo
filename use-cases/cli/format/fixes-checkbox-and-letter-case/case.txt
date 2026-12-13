@@ -1,1 +1,2 @@
-format lowercases the checkbox and uppercases the priority letter, nothing else.
+format lowercases the checkbox and uppercases the priority letter, nothing else — an indented
+checkbox is a description line, and a description is left exactly as it is.
