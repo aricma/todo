@@ -183,7 +183,11 @@ fn placed(fresh: &Doc, at: &Placement) -> Option<usize> {
     match at {
         Placement::Top => Some(0),
         Placement::End => Some(fresh.lines().len()),
-        Placement::After(anchor) => locate(fresh, anchor).map(|task| task.line + 1),
+        // after the whole todo: a line put between a todo and its description would be part of
+        // that description (RFC-066)
+        Placement::After(anchor) => {
+            locate(fresh, anchor).map(|task| fresh.description(task.line).end)
+        }
         Placement::Before(anchor) => locate(fresh, anchor).map(|task| task.line),
         Placement::BlockEnd(anchor) => block_end(fresh, anchor),
     }

@@ -412,6 +412,18 @@ behave! {
             );
         }
 
+        "the delete question says how much goes under the todo" {
+            let (_tmp, mut app) = app(&[(
+                "TODOs.md",
+                "- [ ] pay rent\n  call them\n  before friday\n",
+            )]);
+            app.pane = crate::state::action::Pane::FileView;
+            press(&mut app, ratatui::crossterm::event::KeyCode::Char('d'));
+            let text = screen(&app).join("\n");
+            must_contain(&text, "pay rent");
+            must_contain(&text, "and the 2 description lines under it");
+        }
+
         "the delete question is a modal and the bar keeps its two rows" {
             let (_tmp, mut app) = app(&[("TODOs.md", "# inbox\n\n- [ ] pay rent #home\n")]);
             app.pane = crate::state::action::Pane::FileView;

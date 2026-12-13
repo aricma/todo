@@ -209,7 +209,18 @@ fn draw_confirm(frame: &mut Frame, app: &App) {
     let width = asking_width(screen);
     let room = usize::from(width.saturating_sub(2 * FRAME_PADDING + 2)).max(NARROWEST_WRAP_COLUMNS);
     let what: Vec<String> = match confirm {
-        Confirm::Todo => vec![app.current_task().map(|task| task.body).unwrap_or_default()],
+        Confirm::Todo => {
+            let task = app.current_task();
+            // the description goes with it, so the question says how much that is
+            let under = task
+                .as_ref()
+                .map_or(0, |task| app.doc.description(task.line).len());
+            let mut what = vec![task.map_or_else(String::new, |task| task.body)];
+            if under > 0 {
+                what.push(text::delete_under(under));
+            }
+            what
+        }
         Confirm::File(facts) => vec![
             shorten(&app.display(&facts.path), room),
             text::file_facts(facts),

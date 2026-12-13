@@ -15,21 +15,15 @@ pub enum Inverse {
     Insert { line: usize, text: String },
     /// Remove the line at `line`, which must still read `expect`.
     Remove { line: usize, expect: String },
-    /// Exchange two lines, which must still read as they did. A move is one edit,
-    /// so it is one undo, not two.
-    Swap {
-        a: usize,
-        b: usize,
-        expect_a: String,
-        expect_b: String,
-    },
-    /// Lift one line out and put it down at `to`, which is where it ends up: the
-    /// lines between close the gap and keep their order. This is how a move crosses
-    /// a heading without dragging the todo it would have swapped with.
-    Move {
-        from: usize,
-        to: usize,
-        expect: String,
+    /// Replace the run of lines at `line`, which must still read `expect`, with `text`.
+    ///
+    /// A todo and its description are one run, so the three edits that touch a description — write
+    /// it, delete it with the todo, move it with the todo — are one shape: these lines became those
+    /// ([RFC-066](../../docs/rfc/RFC-066-what-a-description-is.md)).
+    SetRun {
+        line: usize,
+        expect: Vec<String>,
+        text: Vec<String>,
     },
 }
 
@@ -45,21 +39,10 @@ impl Inverse {
             },
             Self::Insert { line, text } => Self::Remove { line, expect: text },
             Self::Remove { line, expect } => Self::Insert { line, text: expect },
-            Self::Swap {
-                a,
-                b,
-                expect_a,
-                expect_b,
-            } => Self::Swap {
-                a,
-                b,
-                expect_a: expect_b,
-                expect_b: expect_a,
-            },
-            Self::Move { from, to, expect } => Self::Move {
-                from: to,
-                to: from,
-                expect,
+            Self::SetRun { line, expect, text } => Self::SetRun {
+                line,
+                expect: text,
+                text: expect,
             },
         }
     }
@@ -112,41 +95,21 @@ mod tests {
     }
 
     #[test]
-    fn a_swap_flips_its_two_sides() {
-        let swap = Inverse::Swap {
-            a: 1,
-            b: 4,
-            expect_a: "a".into(),
-            expect_b: "b".into(),
+    fn a_run_flips_its_two_sides() {
+        let run = Inverse::SetRun {
+            line: 1,
+            expect: vec!["- [ ] a".into(), "  and more".into()],
+            text: vec!["- [ ] b".into()],
         };
         assert_eq!(
-            swap.clone().flip(),
-            Inverse::Swap {
-                a: 1,
-                b: 4,
-                expect_a: "b".into(),
-                expect_b: "a".into(),
+            run.clone().flip(),
+            Inverse::SetRun {
+                line: 1,
+                expect: vec!["- [ ] b".into()],
+                text: vec!["- [ ] a".into(), "  and more".into()],
             }
         );
-        assert_eq!(swap.clone().flip().flip(), swap);
-    }
-
-    #[test]
-    fn a_move_flips_between_its_two_ends() {
-        let moved = Inverse::Move {
-            from: 5,
-            to: 1,
-            expect: "- [ ] a".into(),
-        };
-        assert_eq!(
-            moved.clone().flip(),
-            Inverse::Move {
-                from: 1,
-                to: 5,
-                expect: "- [ ] a".into(),
-            }
-        );
-        assert_eq!(moved.clone().flip().flip(), moved);
+        assert_eq!(run.clone().flip().flip(), run);
     }
 
     #[test]

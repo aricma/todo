@@ -1702,6 +1702,67 @@ behave! {
             assert_eq!(app.mode, Mode::Normal);
         }
 
+        "a todo moves with its description, and the cursor with the todo" {
+            let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] a\n  about a\n- [ ] b\n")]);
+            app.pane = Pane::FileView;
+            assert_eq!(app.current_task().map(|task| task.body.clone()), Some("a".to_owned()));
+
+            press(&mut app, KeyCode::Char('J'));
+
+            assert_eq!(
+                app.doc.render(),
+                "- [ ] b\n- [ ] a\n  about a\n",
+                "the description went with the todo"
+            );
+            assert_eq!(
+                app.current_task().map(|task| (task.line, task.body.clone())),
+                Some((1, "a".to_owned())),
+                "and the cursor is still on the todo, on its new line"
+            );
+        }
+
+        "a todo with a description stays selected when it moves down and back up" {
+            let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] a\n  about a\n- [ ] b\n")]);
+            app.pane = Pane::FileView;
+            let selected = |app: &crate::state::App| {
+                app.current_task().map(|task| (task.line, task.body.clone()))
+            };
+            assert_eq!(selected(&app), Some((0, "a".to_owned())));
+
+            press(&mut app, KeyCode::Char('J'));
+            assert_eq!(
+                selected(&app),
+                Some((1, "a".to_owned())),
+                "a is below b, and still the one selected"
+            );
+
+            press(&mut app, KeyCode::Char('K'));
+            assert_eq!(app.doc.render(), "- [ ] a\n  about a\n- [ ] b\n");
+            assert_eq!(
+                selected(&app),
+                Some((0, "a".to_owned())),
+                "and back on top, still a and not b"
+            );
+        }
+        "a new todo is typed under the description of the one above it" {
+            let (tmp, mut app) = app(&[("TODOs.md", "- [ ] a\n  about a\n- [ ] b\n")]);
+            app.pane = Pane::FileView;
+            let path = tmp.path().join("TODOs.md");
+
+            press(&mut app, KeyCode::Char('n'));
+            type_text(&mut app, "new");
+            // someone adds a todo while the field is open: the anchor is the todo above, and the
+            // line still goes after its description
+            std::fs::write(&path, "- [ ] a\n  about a\n- [ ] b\n- [ ] theirs\n").unwrap();
+            let action = press(&mut app, KeyCode::Enter);
+            crate::testing::act(&mut app, action);
+
+            assert_eq!(
+                std::fs::read_to_string(&path).unwrap(),
+                "- [ ] a\n  about a\n- [ ] new\n- [ ] b\n- [ ] theirs\n",
+                "under the description, and their line kept"
+            );
+        }
         "keeping mine writes the document and takes the copy with it" {
             let (tmp, mut app) = app(&[("TODOs.md", "- [ ] one\n")]);
             app.pane = Pane::FileView;

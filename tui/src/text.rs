@@ -267,6 +267,14 @@ pub fn new_file(folder: &str) -> String {
 pub const NEEDS_A_HEADING: &str = "a heading needs a title";
 
 pub const NEEDS_A_TITLE: &str = "a todo needs a title";
+
+// What a delete takes besides the todo: the description under it is the todo's (RFC-066).
+pub fn delete_under(count: usize) -> String {
+    match count {
+        1 => "and the description line under it".to_owned(),
+        count => format!("and the {count} description lines under it"),
+    }
+}
 pub const STILL_READING: &str = "still reading the folder";
 
 pub fn copied(what: &str) -> String {

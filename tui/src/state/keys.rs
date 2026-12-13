@@ -858,26 +858,6 @@ impl App {
         }))
     }
 
-    fn follow(&mut self, inverse: &Inverse) {
-        let landed = match inverse {
-            Inverse::Swap { a, b, .. } => {
-                let Some(task) = self.current_task() else {
-                    return;
-                };
-                if task.line == *a {
-                    *b
-                } else {
-                    *a
-                }
-            }
-            Inverse::Move { to, .. } => *to,
-            _ => return,
-        };
-        if let Some(index) = self.tasks().iter().position(|task| task.line == landed) {
-            self.task_idx = index;
-        }
-    }
-
     // `d`: delete the selected todo, or the selected file.
     //
     // Deleting a todo asks first, because the line is gone afterwards, and it is the file
@@ -1012,15 +992,18 @@ impl App {
             return None;
         }
         let line = self.current_task()?.line;
-        let inverse = match self.doc.move_task(line, up) {
-            Ok(inverse) => inverse,
+        let (_, landed) = match self.doc.move_task(line, up) {
+            Ok(moved) => moved,
             Err(Blocker::Edge) => {
                 let way = if up { "above" } else { "below" };
                 self.notify(&Event::NothingToSwap(way));
                 return None;
             }
         };
-        self.follow(&inverse);
+        // the todo and its description moved as one block, and the cursor moves with it
+        if let Some(index) = self.tasks().iter().position(|task| task.line == landed) {
+            self.task_idx = index;
+        }
         Some(self.record())
     }
 
