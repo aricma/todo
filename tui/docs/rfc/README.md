@@ -101,6 +101,8 @@ Everything a person reads on screen has a name, and the names are in
 | 063 | [What happens between keys](RFC-063-what-happens-between-keys.md) | a key starts the work, one task runs off the draw loop, and an idle session does nothing at all |
 | 064 | [What a component takes](RFC-064-what-a-component-takes.md) | props in, rows out: a component never sees the session, and the seam stays outside it |
 | 065 | [What a conflict shows](RFC-065-what-a-conflict-shows.md) | a sentence, our version left beside the file as `.new`, and two answers that write |
+| 066 | [What a description is](RFC-066-what-a-description-is.md) | the indented lines under a todo are the todo's: they move, count, search and delete with it |
+| 067 | [An indented todo](RFC-067-an-indented-todo.md) | a checkbox under a todo is description, not a todo, and `F` does not convert it |
 
 ### Next
 
