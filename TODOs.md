@@ -2,29 +2,25 @@
 
 ## open, in the order to do them
 
-- [ ] (A) the pty screen cases are unix-only: under ConPTY the child dies at startup
-      (STATUS_DLL_INIT_FAILED, 0xC0000142) or draws nothing, so the TUI on Windows is
-      unproven by the screen suite and has only been seen to start
 - [ ] (B) add a achore/grant pipeline so that we do not use anything that our license does not allow for, we want to stay open source and do not violate any other closed licesnes
-- [ ] (B) the pipeline releases `tui` only, and the input is a bare version, so
-      another package needs its own workflow: `cli` and `lib` have versions and
+- [ ] (B) the pipeline releases `tui` only, and the input is a bare version
+      so another package needs its own workflow: `cli` and `lib` have versions and
       changelogs already, but nothing builds or tags them
 - [ ] (B) we need to refine the README
 - [ ] (C) add a gitleaks pipeline that uses a git leaks template that we can run one the last commit or oif no commit is given runs on the entire history and flags all secrets we might expose, we run the step for the current commit in ci and we prepare the pipeline as a manual trigger that can be run manually if needed
 - [ ] (C) add release docs
+- [ ] (C) publish `tui` on crates.io: the binaries half is done (see `Done ✅`)
+      this is the part that is blocked. `cargo publish` fails before any pipeline can help — `lazytodo`
+      because `aricma-todo-lib` is a path dependency with no `version`, and `aricma-todo-lib`
+      because `ops-lib` is a git dependency with no `version`. Needs a decision on whether
+      `ops-lib` is a public crate at all, then `ops-lib` on crates.io, a `version` beside both
+      dependencies, publishing in the order `ops-lib` → `lib` → `tui`, and a credential: either a
+      `CARGO_REGISTRY_TOKEN` secret or crates.io trusted publishing through OIDC, which needs no
+      secret. A `cargo publish --dry-run` step belongs back in the release pipeline once it can
+      pass, so the dry run is what proves the order before anything is published #feat #release
 - [ ] add a PR comment for every PR we check if changelog needs to be written during CI
 - [ ] add CI step to check basic release pipeline interface like files paths references etc.
 - [ ] add git-cliff to fromat --check the changelog in CI
-- [ ] release 0.1.0 for tui on cargo + binaries on github — the binaries half is done and
-      shipped by hand once; cargo is blocked before any pipeline can help. A
-      `cargo publish --dry-run` step was tried in the release pipeline and removed again,
-      because it fails at the same place CI and a laptop both do: `lazytodo` because
-      `aricma-todo-lib` is a path dependency with no `version`, and `aricma-todo-lib`
-      because `ops-lib` is a git dependency with no `version`. Needs a decision on
-      whether `ops-lib` is a public crate at all, then `ops-lib` on crates.io, a `version`
-      beside both dependencies, publishing in order `ops-lib` → `lib` → `tui`, and a
-      credential: either a `CARGO_REGISTRY_TOKEN` secret or crates.io trusted publishing
-      through OIDC, which needs no secret
 
 
 ## Done ✅
@@ -34,6 +30,20 @@
 - [x] (B) install.sh: written, tested against a real release, and moved to the `_aricma`
       repository with its registry, which is where aricma.app will serve it from
 - [x] (B) need to add windows to the CI envs
+- [x] (B) release `tui` for the first time: binaries on GitHub, **not** on cargo — the
+      number was 0.1.1 and not 0.1.0, because 0.1.0 was released and pulled back, and the
+      program is the same either way. What shipped is the `release` workflow: one version per
+      run, `lazytodo-v<version>` as the tag, six targets (x86_64 and aarch64 for
+      Linux on musl, macOS and Windows), one archive each with the binary, a sha256 file per release,
+      and the changelog's first `##` section as the notes — written only after the `release`
+      environment is approved, with `dryrun` writing nothing. `lazytodo-v0.1.0` and
+      `lazytodo-v0.1.1` both exist, and 0.1.1 is installed from them.
+      **Not done, and it was the other half of this item:** nothing is on crates.io. `cargo
+      publish` is blocked before any pipeline can help — `lazytodo` because `aricma-todo-lib` is
+      a path dependency with no `version`, and `aricma-todo-lib` because `ops-lib` is a git
+      dependency with no `version`. A `cargo publish --dry-run` step was tried in the release
+      pipeline and removed again, because it fails at the same place CI and a laptop both do.
+      That work is its own item now.
 - [x] (C) the `v0.1.0` tag predates per-package tags; it is the only tag that does
       not name a package, so it cannot be released by the pipeline as it stands — gone,
       the remote carries no tags at all now
