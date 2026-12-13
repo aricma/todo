@@ -12,6 +12,11 @@ release.
 
 ## Added
 
+A todo moves with three keys instead of the terminal's paste: `y` copies it, `m` cuts it, and `p` or
+`P` puts it below or above the todo under the cursor, whole — with its tags, its priority, its box
+and its description. A cut does not ask, and a paste with nothing to paste says so in a box any key
+closes.
+
 A todo can carry a description: the lines indented under it belong to it, are deleted and moved with
 it, and are searched with it, and the tags and names written in them count as the todo's. A checkbox
 indented under a todo is one of those lines: it is not a todo, so it is not counted and cannot be
@@ -72,6 +77,10 @@ already reads right is left alone, and nothing is written unless `Y` answers the
 that comes first.
 
 ## Changed
+
+The terminal's own paste no longer pastes a todo: in a field it is still text at the cursor, and in a
+panel it says that a todo is pasted with `p` and `P`, so where the line lands is the person's
+answer and not the app's guess.
 
 A file that changed under a write now asks a simple question in a warning box, and your version of
 it is written beside the file as `<name>.new` before you are asked, so a crash or a quit cannot
