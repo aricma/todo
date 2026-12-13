@@ -46,7 +46,7 @@ pub(super) fn masked(app: &crate::state::App, screen: &str) -> String {
         .rsplit(' ')
         .next()
         .unwrap_or(crate::text::APP);
-    screen
+    let masked = screen
         .lines()
         .map(|line| {
             let Some(at) = line.find(app) else {
@@ -81,7 +81,33 @@ pub(super) fn masked(app: &crate::state::App, screen: &str) -> String {
             }
         })
         .collect::<Vec<_>>()
-        .join("\n")
+        .join("\n");
+    hide_a_version_tail(masked)
+}
+
+/// The version is drawn in the last row's corner, and a modal can cover all of it but its tail:
+/// what is left is the one character beside the border that stopped it. That fragment is the same
+/// thing as the whole version, so a snapshot does not change when the number does.
+fn hide_a_version_tail(masked: String) -> String {
+    let version = crate::text::VERSION;
+    let mut lines: Vec<String> = masked.split('\n').map(str::to_owned).collect();
+    let Some(line) = lines.last_mut() else {
+        return masked;
+    };
+    let fragment = (1..version.len())
+        .rev()
+        .map(|length| &version[version.len() - length..])
+        .find(|tail| {
+            line.strip_suffix(tail).is_some_and(|rest| {
+                // a single character is only the version's when a border is what cut it
+                tail.len() > 1 || rest.ends_with(['╮', '│', '╯', '╰', '╭'])
+            })
+        });
+    if let Some(tail) = fragment {
+        let cut = line.len() - tail.len();
+        *line = format!("{}<version>", &line[..cut]);
+    }
+    lines.join("\n")
 }
 
 pub(super) fn numbers_style(app: &crate::state::App) -> ratatui::style::Style {

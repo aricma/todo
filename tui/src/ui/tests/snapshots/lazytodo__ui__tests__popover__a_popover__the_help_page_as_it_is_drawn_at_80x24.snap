@@ -25,4 +25,4 @@ expression: "masked(&app, &screen(&app).join(\"\\n\"))"
 ││  esc     cancel                                   enter  open file        │ │
 ╰│  enter   submit                                   the keys above, but     │ ╯
  │  ctrl+u  empty the search                         no n, e, d or K / J     │
- ╰ last key: ? ─────────────────────────────────────────────────── esc close ╯1
+ ╰ last key: ? ─────────────────────────────────────────────────── esc close ╯<version>
