@@ -109,6 +109,7 @@ Everything a person reads on screen has a name, and the names are in
 | 071 | [Where a description sits](RFC-071-where-a-description-sits.md) | its column is the todo's words' column; anything else is a row and `F` puts it right |
 | 072 | [How quiet text is drawn](RFC-072-how-quiet-text-is-drawn.md) | one grey for a description, prose, a heading, a note and a finished todo; the chrome keeps the terminal's dim |
 | 073 | [How a todo moves](RFC-073-how-a-todo-moves.md) | `y` yanks, `m` cuts without asking, `p` and `P` paste below or above, and the clipboard is written but never read |
+| 074 | [What the walk opens](RFC-074-what-the-walk-opens.md) | text is decided by name before anything is opened; a screenshot, a font or an archive is not read and not listed, and nothing is said about it |
 
 ### Next
 

@@ -110,7 +110,11 @@ name loses its end (`#a-very-long-ta…`). `t` puts a blank row between rows, on
 In a folder: `.md` files named `TODO*`, `TASK*` or `README.md` that hold at least one
 todo, a line that meant to be one, or nothing but headings. Any other text file that
 holds a `TODO:`-style comment is listed too, because a note can be in any of them.
-What git ignores is not read.
+**Text** is the point: markdown, a file with no extension (`NOTES`, `Makefile`), a `.txt`,
+and a file whose extension the tool knows a comment marker for — the languages under
+[A todo in a comment](#a-todo-in-a-comment). Anything else is not read and not listed: a
+screenshot, a font, an archive or a video holds no todo, never appears in the list, and a
+folder full of them costs the walk nothing. What git ignores is not read either.
 
 The files panel has six tabs, and `[` / `]` step them — the bar names where each one
 lands (`[ overview`, `] md`). `overview` has every file and every collection, `todos` the
@@ -801,6 +805,9 @@ it.
 | lines in one file | 10 000 | the file is listed, dimmed and marked `too long`, and never opened |
 
 A file that is not UTF-8, or that holds a NUL byte, is not a text file and is not read.
+Nor is a file the tool has no language for: a screenshot, a font, an archive, a video. The
+size and line limits above are asked about the files it *does* read, so a big image is not a
+todo file that was too long.
 
 A warning is a message like every other one: the warning orange, at the bottom of the files
 panel, wrapped under its own mark, and cleared by `esc` while you are in the panel. It names the
