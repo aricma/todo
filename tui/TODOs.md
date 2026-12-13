@@ -58,9 +58,16 @@ they were written in; `## Done ✅` is the record of how each one was decided.
       which has no such protocol #ux #keys
 - [ ] (D) the marks on messages are uneven: `[note]` comes from `message_prefix`, while `[info]` is typed into `text::READING` by hand, and success and info wear no mark at all. Give info a real prefix (`[info] `) and drop the hand-typed one, or give success `[ok] ` beside `[note]` — RFC-052 rule 3 wants the first, the marks are better spent on the kinds a person can act on, so it is a taste call left open on purpose #ux #messages
 - [ ] (D) the new todo modal allows selecting but the enter key never changes its action title when selecting to create or submit
-- [ ] (D) the pty screen cases are unix-only: under ConPTY the child dies at startup
-      (STATUS_DLL_INIT_FAILED, 0xC0000142) or draws nothing, so the TUI on Windows is
-      unproven by the screen suite and has only been seen to start
+- [ ] (D) the TUI on Windows is unproven by a screen: under ConPTY the child dies at
+      startup (STATUS_DLL_INIT_FAILED, 0xC0000142) or draws nothing, and the run that
+      proved it ended with three tests hanging until CI was cancelled. The gate is now
+      explicit and the hang cannot come back: `tests/cases.rs` was already unix-only, and
+      the three pty tests in `tests/tui.rs` (`a terminal smaller than 80x24`, `the
+      terminal does not scroll`, `the screen arrives`) carry `#[cfg(unix)]` with the reason
+      at the top of the file, and each one also kills its child after half a minute so a pty
+      that never closes its output fails a test instead of holding the suite. What stays open
+      is the point: a Windows run compiles the screen and never sees it, so ConPTY plus
+      crossterm is a platform question, not a test question
 - [ ] (D) to improve the search we should be able to filter by tags, assignments, done status, prio and finally title and description #us #search #feat
 - [ ] (D) VIM let's add a vim mode where we basically read the vimrc and replace all our current keybindings with the vim  equivilant maybe we find a vim lib in rust that translates the keybinding into an action #vim #feat #keys
 - [ ] (D) we need to add a configuration for the lazytodo tui that is read on open and holds settings like limits and patterns colors etc. maybe actions and even key bindings #feat #config
