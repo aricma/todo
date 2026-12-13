@@ -170,7 +170,7 @@ mod tests {
     use super::Create;
 
     fn tree() -> tempfile::TempDir {
-        let tmp = tempfile::tempdir().unwrap();
+        let tmp = crate::testing::scratch();
         for folder in ["src", "tmp", "tests"] {
             std::fs::create_dir_all(tmp.path().join(folder)).unwrap();
         }

@@ -53,9 +53,13 @@ pub(super) fn masked(app: &crate::state::App, screen: &str) -> String {
                 return line.trim_end().to_owned();
             };
             match line[at..].split_once(&*name) {
-                Some((_, rest)) => {
-                    format!("{}{app} · …/<tree>{}", &line[..at], rest.trim_end())
-                }
+                // the room after the path is the path's own length, and the platform decides that:
+                // one space, so a snapshot does not carry a temp folder's depth
+                Some((_, rest)) => format!(
+                    "{}{app} · …/<tree>{}",
+                    &line[..at],
+                    rest.split_whitespace().collect::<Vec<_>>().join(" ")
+                ),
                 None => line.trim_end().to_owned(),
             }
         })
@@ -118,6 +122,28 @@ pub(super) fn unwrapped(rows: &[String]) -> String {
         .join(" ")
 }
 
+pub(super) fn index_panel(app: &crate::state::App) -> Vec<String> {
+    panel_rows(app, "[2] index")
+}
+
+fn panel_rows(app: &crate::state::App, title: &str) -> Vec<String> {
+    screen(app)
+        .iter()
+        .skip_while(|line| !line.contains(title))
+        .skip(1)
+        .take_while(|line| !line.contains('╰'))
+        .map(|line| {
+            line.chars()
+                .skip(1)
+                .take_while(|character| *character != '│')
+                .collect::<String>()
+                .trim_end()
+                .to_owned()
+        })
+        .filter(|row| !row.is_empty())
+        .collect()
+}
+
 pub(super) fn files_panel(app: &crate::state::App) -> Vec<String> {
     let mut rows: Vec<String> = screen(app)
         .iter()
@@ -155,7 +181,10 @@ pub(super) fn painted(app: &crate::state::App, width: u16, height: u16) -> Strin
 
     let buffer = terminal(app, width, height).backend().buffer().clone();
     let mut out = String::new();
-    for y in 0..height {
+    // the header's own row is left out: how much of it is chrome is how long the fixture's path is,
+    // and that is the platform's decision, not this screen's. Its words and its grey have their own
+    // tests.
+    for y in 1..height {
         for x in 0..width {
             let cell = &buffer[(x, y)];
             let behind = cell.bg != Color::Reset;

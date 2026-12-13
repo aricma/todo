@@ -138,7 +138,7 @@ behave! {
             insta::assert_snapshot!(masked(&app, &screen(&app).join("\n")));
         }
 
-        "the whole screen as it is painted at 80x24" {
+        "the screen under the header as it is painted at 80x24" {
             let (_tmp, mut app) = app(&[
                 (
                     "a/TODOs.md",
@@ -168,7 +168,7 @@ behave! {
         }
 
         "the header loses the front of a path too long for its row" {
-            let tmp = tempfile::tempdir().unwrap();
+            let tmp = crate::testing::scratch();
             let deep = tmp
                 .path()
                 .join("a-folder-that-takes-up-the-row/and-another-one/and-one-more/deepest");
@@ -201,7 +201,7 @@ behave! {
         "a read the session does itself is a success and a read you asked for is a note" {
             use crate::state::message::Kind;
 
-            let tmp = tempfile::tempdir().unwrap();
+            let tmp = crate::testing::scratch();
             std::fs::write(tmp.path().join("TODOs.md"), "- [ ] a\n").unwrap();
             let mut app = crate::state::App::open(tmp.path()).unwrap();
             app.wait();

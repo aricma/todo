@@ -2,7 +2,7 @@
 source: tui/src/ui/tests/loading.rs
 expression: "masked(&app, &text)"
 ---
- ✅  lazytodo · …/<tree>/retry.rs                           reading files
+ ✅  lazytodo · …/<tree>/retry.rs reading files
 ╭ ● [0] retry.rs ──────────────────────────────────────────────────────────────╮
 │                                                                              │
 │                                                                              │

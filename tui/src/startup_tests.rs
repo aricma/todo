@@ -46,7 +46,7 @@ fn millis(elapsed: Duration) -> String {
 
 #[test]
 fn open_a_large_tree_without_walking_it() {
-    let scratch = tempfile::tempdir().unwrap();
+    let scratch = crate::testing::scratch();
     for n in 0..500 {
         let folder = scratch.path().join(format!("f{n:03}"));
         std::fs::create_dir_all(&folder).unwrap();
@@ -151,7 +151,7 @@ fn the_scan_on_its_own() {
 // A step reads nothing, so a step costs a redraw (RFC-061).
 #[test]
 fn a_tab_step_never_waits_for_a_file() {
-    let scratch = tempfile::tempdir().unwrap();
+    let scratch = crate::testing::scratch();
     for n in 0..400 {
         let folder = scratch.path().join(format!("f{n:03}"));
         std::fs::create_dir_all(&folder).unwrap();

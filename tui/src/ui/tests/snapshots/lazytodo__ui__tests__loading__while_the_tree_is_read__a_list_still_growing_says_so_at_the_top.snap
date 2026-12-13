@@ -2,7 +2,7 @@
 source: tui/src/ui/tests/loading.rs
 expression: "masked(&app, &screen(&app).join(\"\\n\"))"
 ---
- ✅  lazytodo · …/<tree>                                    reading files
+ ✅  lazytodo · …/<tree>reading files
 ╭ ● [1] files ────── ‹ ✔ › ──╮╭ [0] a/TODOs.md ────────────────────────────────╮
 │a/TODOs.md  0/1             ││1 - [ ] a                                       │
 │b/TASKS.md  0/1             ││                                                │

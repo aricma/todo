@@ -95,7 +95,7 @@ mod tests {
             }
 
             "pbcopy reads the text off stdin" {
-                    let dir = tempfile::tempdir().unwrap();
+                    let dir = crate::testing::scratch();
                     let fake = dir.path().join("pbcopy");
                     let caught = dir.path().join("clip");
                     std::fs::write(

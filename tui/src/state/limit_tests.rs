@@ -4,7 +4,7 @@ use aricma_todo_lib::limits::MAX_LINES;
 use behave::prelude::*;
 
 fn folder(files: &[(&str, usize)]) -> tempfile::TempDir {
-    let tmp = tempfile::tempdir().unwrap();
+    let tmp = crate::testing::scratch();
     for (name, lines) in files {
         let text: String = std::iter::repeat_n("- [ ] a line\n", *lines).collect();
         std::fs::write(tmp.path().join(name), text).unwrap();

@@ -83,7 +83,7 @@ behave! {
         }
 
         "a session on a file says what it cannot read" {
-            let scratch = tempfile::tempdir().unwrap();
+            let scratch = crate::testing::scratch();
             let code = scratch.path().join("main.rs");
             std::fs::write(&code, "fn main() {}\n").unwrap();
             let Err(error) = crate::state::App::loaded(&code) else {
@@ -110,7 +110,7 @@ behave! {
         }
 
         "an empty folder gets a todo file instead of an error" {
-            let scratch = tempfile::tempdir().unwrap();
+            let scratch = crate::testing::scratch();
             let app = crate::state::App::loaded(scratch.path()).expect("an empty folder opens");
             let path = scratch.path().canonicalize().unwrap().join("TODOs.md");
             let title = scratch
@@ -1197,7 +1197,7 @@ behave! {
         }
 
         "a session that has finished reading says how many files it read" {
-            let tmp = tempfile::tempdir().unwrap();
+            let tmp = crate::testing::scratch();
             std::fs::write(tmp.path().join("TODOs.md"), "- [ ] a\n").unwrap();
             let mut app = crate::state::App::open(tmp.path()).unwrap();
             app.wait();
@@ -1236,7 +1236,7 @@ behave! {
         }
 
         "`r` in the file view reads the file again and leaves no note" {
-            let tmp = tempfile::tempdir().unwrap();
+            let tmp = crate::testing::scratch();
             let path = tmp.path().join("TODOs.md");
             std::fs::write(&path, "- [ ] a\n").unwrap();
             let mut app = crate::state::App::loaded(&path).unwrap();

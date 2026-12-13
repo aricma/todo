@@ -37,7 +37,7 @@ mod tests {
 
     #[test]
     fn the_copy_on_disk_holds_the_text_it_was_given() {
-        let folder = tempfile::tempdir().unwrap();
+        let folder = crate::testing::scratch();
         let path = folder.path().join("TODOs.md");
         std::fs::write(&path, "- [ ] a\n").unwrap();
         let copy = leave_a_copy(&path, "- [x] a\n").unwrap();

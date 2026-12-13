@@ -43,7 +43,7 @@ behave! {
         }
 
         "a single file is laid out before it is read" {
-            let scratch = tempfile::tempdir().unwrap();
+            let scratch = crate::testing::scratch();
             let path = scratch.path().join("retry.rs");
             std::fs::write(&path, "fn a() {}\n// TODO: (A) b\n").unwrap();
             let app = App::open(&path).unwrap();
@@ -116,7 +116,7 @@ fn partly_read(sources: &[(&str, &str)]) -> (tempfile::TempDir, App) {
 }
 
 fn untouched(sources: &[(&str, &str)]) -> (tempfile::TempDir, App) {
-    let scratch = tempfile::tempdir().unwrap();
+    let scratch = crate::testing::scratch();
     for (name, text) in sources {
         let path = scratch.path().join(name);
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();

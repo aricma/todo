@@ -164,7 +164,7 @@ behave! {
         }
 
         "the file panel scrolls to the file that is selected" {
-            let scratch = tempfile::tempdir().unwrap();
+            let scratch = crate::testing::scratch();
             for number in 0..24 {
                 let folder = scratch.path().join(format!("f{number:02}"));
                 std::fs::create_dir_all(&folder).unwrap();
@@ -292,7 +292,7 @@ behave! {
         }
 
         "a warning names its folder the way the screen names every path" {
-            let tmp = tempfile::tempdir().unwrap();
+            let tmp = crate::testing::scratch();
             std::fs::write(tmp.path().join("TODOs.md"), "- [ ] a\n").unwrap();
             let too_deep = "d/".repeat(aricma_todo_lib::limits::MAX_DEPTH + 1);
             let deep = tmp.path().join(too_deep.trim_end_matches('/'));
@@ -316,7 +316,7 @@ behave! {
         }
 
         "the scan warnings live in the files panel not the status bar" {
-            let tmp = tempfile::tempdir().unwrap();
+            let tmp = crate::testing::scratch();
             std::fs::write(tmp.path().join("TODOs.md"), "- [ ] a\n").unwrap();
             let too_deep = "d/".repeat(aricma_todo_lib::limits::MAX_DEPTH + 1);
             let deep = tmp.path().join(too_deep.trim_end_matches('/'));
@@ -364,7 +364,7 @@ behave! {
         }
 
         "a too long file is marked and not opened" {
-            let tmp = tempfile::tempdir().unwrap();
+            let tmp = crate::testing::scratch();
             let long: String =
                 std::iter::repeat_n("- [ ] a line\n", aricma_todo_lib::limits::MAX_LINES + 1).collect();
             std::fs::write(tmp.path().join("TODOs.md"), &long).unwrap();

@@ -27,7 +27,7 @@ behave! {
         }
 
         "a save that hits a stale file keeps the edit and asks which version wins" {
-            let tmp = tempfile::tempdir().unwrap();
+            let tmp = crate::testing::scratch();
             let path = tmp.path().join("TODOs.md");
             fs::write(&path, "- [ ] a\n").unwrap();
             let mut app = App::loaded(&path).unwrap();
@@ -63,7 +63,7 @@ behave! {
         }
 
         "keeping mine writes over the file that moved" {
-            let tmp = tempfile::tempdir().unwrap();
+            let tmp = crate::testing::scratch();
             let path = tmp.path().join("TODOs.md");
             fs::write(&path, "- [ ] a\n").unwrap();
             let mut app = App::loaded(&path).unwrap();
@@ -83,7 +83,7 @@ behave! {
             assert_eq!(fs::read_to_string(&path).unwrap(), "- [x] a\n");
         }
         "a write into a file that is gone says so instead of reporting an io error" {
-            let tmp = tempfile::tempdir().unwrap();
+            let tmp = crate::testing::scratch();
             for (name, text) in [("a/TODOs.md", "- [ ] a\n"), ("b/TODOs.md", "- [ ] b\n")] {
                 let path = tmp.path().join(name);
                 fs::create_dir_all(path.parent().unwrap()).unwrap();

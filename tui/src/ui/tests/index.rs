@@ -175,10 +175,11 @@ behave! {
 
         "a heading that fits reads whole" {
             let (_tmp, app) = app(&[("TODOs.md", "# short\n\n## second\n\n- [ ] a\n")]);
-            let text = texts(&app);
-            must_contain(&text, "# short");
-            must_contain(&text, "## second");
-            assert!(!text.contains('…'), "nothing was cut: {text}");
+            // the index alone: the header carries the fixture's path, and that is not a heading
+            let index = crate::ui::tests::support::index_panel(&app).join("\n");
+            must_contain(&index, "# short");
+            must_contain(&index, "## second");
+            assert!(!index.contains('…'), "nothing was cut: {index}");
         }
 
         "a chapter with its numbers and ranks as it is drawn at 80x24" {

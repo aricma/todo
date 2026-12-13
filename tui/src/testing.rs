@@ -11,8 +11,31 @@ use crate::ui;
 pub const WIDTH: u16 = ui::MIN_WIDTH;
 pub const HEIGHT: u16 = ui::MIN_HEIGHT;
 
+// A fixture folder whose path is short and already the real one: `/var/folders/…` on a Mac is a
+// symlink to `/private/var/…`, so a tree made under it comes back with a different prefix than the
+// one the test typed, and a snapshot of the header would carry the platform's own path length.
+pub fn scratch() -> tempfile::TempDir {
+    let short = std::path::Path::new("/tmp");
+    let base = if short.is_dir() {
+        short.to_path_buf()
+    } else {
+        std::env::temp_dir()
+    };
+    let base = base.canonicalize().unwrap_or(base);
+    tempfile::Builder::new().tempdir_in(base).unwrap()
+}
+
+#[test]
+fn a_scratch_folder_is_already_the_real_one() {
+    // a session resolves the folder it opens, so a test that compares a path compares it with the
+    // one the session will hold
+    let (one, other) = (scratch(), scratch());
+    assert_eq!(one.path(), one.path().canonicalize().unwrap());
+    assert_ne!(one.path(), other.path(), "two tests get two folders");
+}
+
 pub fn app(sources: &[(&str, &str)]) -> (tempfile::TempDir, App) {
-    let scratch = tempfile::tempdir().unwrap();
+    let scratch = scratch();
     for (name, text) in sources {
         let path = scratch.path().join(name);
         fs::create_dir_all(path.parent().unwrap()).unwrap();
@@ -33,7 +56,7 @@ pub fn single(source: &str) -> (tempfile::TempDir, App) {
 }
 
 pub fn single_named(name: &str, source: &str) -> (tempfile::TempDir, App) {
-    let scratch = tempfile::tempdir().unwrap();
+    let scratch = scratch();
     let path = scratch.path().join(name);
     fs::write(&path, source).unwrap();
     let app = App::loaded(&path).unwrap();

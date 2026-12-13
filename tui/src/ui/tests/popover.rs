@@ -102,7 +102,7 @@ behave! {
         }
 
         "the new file field offers the two names and then the folders" {
-            let tmp = tempfile::tempdir().unwrap();
+            let tmp = crate::testing::scratch();
             for folder in ["src", "tmp"] {
                 std::fs::create_dir_all(tmp.path().join(folder)).unwrap();
             }
@@ -143,7 +143,7 @@ behave! {
         }
 
         "the create popover as it is drawn at 80x24" {
-            let tmp = tempfile::tempdir().unwrap();
+            let tmp = crate::testing::scratch();
             for folder in ["src", "tmp"] {
                 std::fs::create_dir_all(tmp.path().join(folder)).unwrap();
             }
@@ -159,7 +159,7 @@ behave! {
         }
 
         "the create popover as it is drawn at 120x40" {
-            let tmp = tempfile::tempdir().unwrap();
+            let tmp = crate::testing::scratch();
             for folder in ["src", "tmp"] {
                 std::fs::create_dir_all(tmp.path().join(folder)).unwrap();
             }
@@ -444,9 +444,22 @@ behave! {
                 crate::ui::helpers::consts::SUCCESS,
                 "and the command itself is green, because it is what the key copies"
             );
+            let boxed: String = {
+                let first = lines
+                    .iter()
+                    .position(|line| line.contains("╭ ! changed on disk"))
+                    .unwrap_or_else(|| panic!("the warning: {text}"));
+                let last = lines
+                    .iter()
+                    .position(|line| line.contains("q quit"))
+                    .unwrap_or_else(|| panic!("the keys: {text}"));
+                lines[first..=last].join("\n")
+            };
+            // the box alone: the header carries the fixture's path, and the platform decides how
+            // much of it fits
             assert!(
-                !text.contains('…'),
-                "the box is wide enough for the longest command: {text}"
+                !boxed.contains('…'),
+                "the box is wide enough for the longest command: {boxed}"
             );
 
             // the warning is the warning colour, and the keys are on the frame under it

@@ -152,7 +152,7 @@ mod tests {
             }
 
             "a hit names the file and the line to jump to" {
-                    let tmp = tempfile::tempdir().unwrap();
+                    let tmp = crate::testing::scratch();
                     let path = tmp.path().join("TODOs.md");
                     fs::write(&path, "- [ ] buy milk\n").unwrap();
                     let files = aricma_todo_lib::discover::scan(&path).unwrap().entries;
