@@ -1,0 +1,28 @@
+---
+source: tui/src/ui/tests/files.rs
+expression: "masked(&app, &screen(&app).join(\"\\n\"))"
+---
+ ✅  lazytodo · …/<tree>
+╭ ● [1] files ────── ‹ * › ──╮╭ [0] a/TODOs.md ────────────────────────────────╮
+│a/TODOs.md  0/1  #1  @1     ││1 - [ ] one #home @sam                          │
+│b/TODOs.md  0/1  #1         ││                                                │
+│#home  0/2                  ││                                                │
+│@sam  0/1                   ││                                                │
+│                            ││                                                │
+│                            ││                                                │
+│                            ││                                                │
+│                            ││                                                │
+│                            ││                                                │
+╰────────────────────────────╯│                                                │
+╭ [2] index ─────────────────╮│                                                │
+│                            ││                                                │
+│                            ││                                                │
+│                            ││                                                │
+│                            ││                                                │
+│                            ││                                                │
+│                            ││                                                │
+│                            ││                                                │
+│                            ││                                                │
+╰────────────────────────────╯╰─────────────────────────────────── 0/1  #1  @1 ╯
+ tab index · shift+tab index · → a/TODOs.md · f search · ? help · q quit
+ ↑/↓ nav · n new file · d delete file · [ assignments · ] todos · y copy <version>

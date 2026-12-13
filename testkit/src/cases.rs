@@ -33,6 +33,9 @@ pub struct Case {
     /// `details.txt`: what this use case is for. Never asserted — it is the part a
     /// person reads.
     pub details: Option<String>,
+    /// `expect-<name>`: what a file of the case must hold afterwards, for the cases whose
+    /// file is not `TODOs.md` — a code file whose comment was ranked, a file the case made.
+    pub others: Vec<(String, String)>,
 }
 
 impl Case {
@@ -52,11 +55,34 @@ impl Case {
             }
             fs::write(&input, text)?;
         }
+        // `{folder}` is the scratch directory's own name, so a file the app makes can be expected
+        // without the case knowing what the harness called the folder
+        let folder_name = scratch
+            .path()
+            .file_name()
+            .map(|name| name.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        let expect = read_optional(&folder.join("expect.md"))?
+            .map(|text| text.replace("{folder}", &folder_name));
+        let mut others: Vec<(String, String)> = Vec::new();
+        for entry in fs::read_dir(folder)?.flatten() {
+            let name = entry.file_name().to_string_lossy().into_owned();
+            let Some(file) = name.strip_prefix("expect-") else {
+                continue;
+            };
+            if file.is_empty() {
+                continue;
+            }
+            let text = fs::read_to_string(entry.path())?.replace("{folder}", &folder_name);
+            others.push((file.to_owned(), text));
+        }
+        others.sort();
         Ok(Self {
             before: fs::read(&input).ok(),
-            expect: read_optional(&folder.join("expect.md"))?,
+            expect,
             stdout: read_optional(&folder.join("stdout.md"))?,
             details: read_optional(&folder.join("details.txt"))?,
+            others,
             input,
             scratch,
         })
@@ -89,7 +115,7 @@ impl Case {
 /// `cli.txt`: the argv a command-line user would type, then what the run must
 /// print and return.
 ///
-/// ```
+/// ```text
 /// import {dir}/tasks.json --into {input}
 /// exit: 0
 /// stdout: 1 added
@@ -151,21 +177,27 @@ impl Cli {
 
 /// `tui.txt`: what a screen user presses, and what must be drawn.
 ///
-/// ```
+/// ```text
 /// open: file
 /// key: x
 /// screen: [x] (A) pay rent
 /// ```
 ///
 /// `open:` is the only directive that is not a step: `file` opens `TODOs.md`
-/// itself (single-file mode), `dir` — the default — opens the folder it sits in.
+/// itself (single-file mode), `file retry.rs` opens that file of the case, `dir` —
+/// the default — opens the folder they sit in.
 pub struct Tui {
-    /// `key:`, `text:` and `wait:`, in the order they happen.
+    /// `key:`, `text:`, `wait:` and `wait-gone:`, in the order they happen.
     pub steps: Vec<String>,
     /// `screen:` lines: text the finished screen must show.
     pub screens: Vec<String>,
-    /// Whether the case opens the file rather than its folder.
+    /// Whether the case opens a file rather than its folder.
     pub open_file: bool,
+    /// Which file, when the case names one; `TODOs.md` when it does not.
+    pub open_path: Option<String>,
+    /// `gone:` lines: files of the case that must not be there when it ends — a delete
+    /// is proved by an absence, and nothing else in a case can assert one.
+    pub gone: Vec<String>,
 }
 
 impl Tui {
@@ -173,11 +205,20 @@ impl Tui {
         let mut steps = Vec::new();
         let mut screens = Vec::new();
         let mut open_file = false;
+        let mut open_path = None;
+        let mut gone = Vec::new();
         for line in driver_lines(&fs::read_to_string(driver)?) {
             if let Some(value) = line.strip_prefix("screen:") {
                 screens.push(value.trim().to_owned());
+            } else if let Some(value) = line.strip_prefix("gone:") {
+                gone.push(value.trim().to_owned());
             } else if let Some(value) = line.strip_prefix("open:") {
-                open_file = value.trim() == "file";
+                let value = value.trim();
+                // `file` alone is `TODOs.md`; `file <name>` is a file of the case
+                open_file = value == "file" || value.starts_with("file ");
+                if let Some(name) = value.strip_prefix("file ") {
+                    open_path = Some(name.trim().to_owned());
+                }
             } else {
                 steps.push(line);
             }
@@ -194,12 +235,16 @@ impl Tui {
             steps,
             screens,
             open_file,
+            open_path,
+            gone,
         })
     }
 }
 
 fn ends_with_wait(steps: &[String]) -> bool {
-    steps.last().is_some_and(|line| line.starts_with("wait:"))
+    steps
+        .last()
+        .is_some_and(|line| line.starts_with("wait:") || line.starts_with("wait-gone:"))
 }
 
 /// The lines of a driver file: leading whitespace and comments dropped, trailing

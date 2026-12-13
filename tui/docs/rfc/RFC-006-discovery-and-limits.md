@@ -13,7 +13,7 @@ program hanging.
 
 So there are two questions and they are answered separately: **which files are even
 candidates** (a name convention), and **which of those are worth a row** (content).
-Both answers come from `lib/`, not from the screen, because `aricma-todo --check`
+Both answers come from the program's own model, not from the screen, because `aricma-todo --check`
 walks the same tree and the two must never disagree about what "the files" means.
 
 ## Behaviour
@@ -28,20 +28,27 @@ walks the same tree and the two must never disagree about what "the files" means
    listed: it is not about todos.
 3. The scan **MUST** stop at ten levels below the path it was given, keep at most
    1,000 files and treat a file over 10,000 lines as **listed but not opened**. Each
-   of those numbers **MUST** live in `lib/src/limits.rs` and nowhere else.
+   of those numbers **MUST** be named in one place and nowhere else: a limit written
+   twice is two limits that will disagree.
 4. Reaching a limit **MUST** be reported, never silent: a line in the files panel's own
    footer, above the list's bottom, naming the folder or the count.
-5. A file over the line limit **MUST** be marked in its row and skipped by search and
+5. The walk **MUST** go by level, so a limit that stops it stops in the deepest level it
+   reached and the files kept are the shallowest — a folder's own `TODOs.md` rather than
+   one three levels down. How a walk reads, and why by level,
+   is [RFC-034](RFC-034-walking-the-tree.md)'s to answer.
+6. A file over the line limit **MUST** be marked in its row and skipped by search and
    by collection gathering — the program will not show half a document as if it were
    the document.
-6. `h` **MUST** widen the scan to every `*.md` in the tree, and back. Widening goes
-   through the same scan, so the files panel, the search and the collections widen
-   together: one switch, one meaning.
-7. An explicit file argument **MUST** always be shown, whatever it holds and whatever
+7. **The walk MUST widen to every `*.md` in the tree when a tab of the files panel asks
+   for the files the convention does not name**, and **MUST NOT** narrow afterwards
+   ([RFC-059](RFC-059-what-the-files-panel-lists.md)). Widening goes through the same
+   scan, so the files panel, the search and the collections widen together: one walk, one
+   meaning.
+8. An explicit file argument **MUST** always be shown, whatever it holds and whatever
    its name is — the person named it.
-8. The header **MUST** name the **resolved** root, not the argument, so two sessions on
+9. The header **MUST** name the **resolved** root, not the argument, so two sessions on
    two checkouts can be told apart.
-9. A **session opened on a file** — not a folder — **MUST** refuse a file it cannot read
+10. A **session opened on a file** — not a folder — **MUST** refuse a file it cannot read
    as one of the three sources: a `.md` file is a todo document wherever it lives, and any
    other file **MUST** hold at least one `TODO:` comment (RFC-016, RFC-019). Otherwise the
    session **MUST** fail with a sentence naming the file and what is missing — *neither a
@@ -49,12 +56,18 @@ walks the same tree and the two must never disagree about what "the files" means
    empty panel and nothing to type into. Being **shown** in a listing (rule 7) and being
    **opened as a session** are two different promises, and only the second is broken here.
 
+11. The walk **MUST** run after the first frame, not in front of it: opening a path
+    settles only what the argument says, and the files arrive while the screen is up
+    (RFC-032). The limits are unchanged and still apply to that walk, and a session
+    **MUST** open on the file a whole scan would have opened, whenever it arrives.
+
 ## Why not the alternative
 
 **Every markdown file by default** was rejected: a large repository has a hundred files
 that are not todos, and a list that hides the useful ones behind ninety useless ones is
-a worse list than one that assumes a convention. `h` exists for the team that never made
-that convention, and it is one keystroke away.
+a worse list than one that assumes a convention. The `MD` tab exists for the team that never
+made that convention, and it is one keystroke away
+([RFC-059](RFC-059-what-the-files-panel-lists.md)).
 
 **A config file listing the paths** was rejected as a second place to keep the same
 promise as the file names: the convention is already written in the tree, and a config

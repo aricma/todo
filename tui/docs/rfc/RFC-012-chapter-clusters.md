@@ -1,7 +1,7 @@
 # RFC-012: Todos cluster at the end of a chapter
 
 - **Date:** 2026-10-02
-- **Related:** [RFC-001](RFC-001-panels-and-their-names.md), [RFC-008](RFC-008-history-and-undo.md), [RFC-009](RFC-009-keys.md)
+- **Related:** [RFC-001](RFC-001-panels-and-their-names.md), [RFC-009](RFC-009-keys.md)
 
 ## Context
 
@@ -81,9 +81,8 @@ feature.
 
 ## Consequences
 
-- A crossing is one `Inverse::Move` — one lift, one landing — so it is one history entry
-  and one undo (RFC-008), and the line numbers of the clipboard copy (RFC-002) still
-  mean what they meant.
+- A crossing is one move — one lift, one landing — so it is one write, and the line
+  numbers of the clipboard copy (RFC-002) still mean what they meant.
 - The rule is *placement*, so it needs no state: the landing is derived from the lines
   around the heading, and a file that ignores the shape still behaves predictably (the
   nearest todo wins).

@@ -1,0 +1,5 @@
+wait: [1] files
+key: f
+text: zzzz
+wait: no todo matches
+screen: no todo matches

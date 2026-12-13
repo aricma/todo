@@ -1,0 +1,1 @@
+A search result shows the todo's checkbox, so a finished todo is not mistaken for an open one before enter lands on it.

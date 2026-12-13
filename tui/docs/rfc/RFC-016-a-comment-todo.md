@@ -1,7 +1,7 @@
 # RFC-016: A comment todo is one line of code
 
 - **Date:** 2026-10-16
-- **Related:** [RFC-013](RFC-013-a-todo-is-a-checkbox.md), [RFC-014](RFC-014-a-copied-todo-is-a-document.md), [RFC-015](RFC-015-sources-and-kinds.md), [RFC-018](RFC-018-reading-a-comment-todo-file.md), [RFC-019](RFC-019-not-every-todo-is-a-todo.md), [RFC-020](RFC-020-four-words-and-a-marker-per-language.md), [RFC-021](RFC-021-the-parentheses-name-a-person-or-a-tag.md)
+- **Related:** [RFC-013](RFC-013-a-todo-is-a-checkbox.md), [RFC-014](RFC-014-copying-a-todo.md), [RFC-015](RFC-015-sources-and-kinds.md), [RFC-018](RFC-018-reading-a-comment-todo-file.md), [RFC-019](RFC-019-not-every-todo-is-a-todo.md), [RFC-020](RFC-020-four-words-and-a-marker-per-language.md), [RFC-021](RFC-021-the-parentheses-name-a-person-or-a-tag.md)
 
 ## Context
 
@@ -44,7 +44,9 @@ This RFC is about the *grammar* of what a hit contains.
    after it on the same line is untouched.
 6. A comment todo **MUST** be able to be: edited, copied, priced, deleted. It **MUST NOT**
    be checked, added to by the tool, or moved:
-   - **no check** — a comment has no checkbox, and its only "done" is being removed;
+   - **no check** — a comment has no checkbox, and its only "done" is being removed, which is
+     why its file is counted and not scored: the panel says how many todos the file holds, never
+     how many of them are done ([RFC-059](RFC-059-what-the-files-panel-lists.md));
    - **no add** — where in the code the thought belongs is the person's decision, and the
      comment syntax is the language's;
    - **no move** — the line sits next to the code it is about, and moving it would move

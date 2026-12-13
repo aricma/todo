@@ -27,6 +27,7 @@ env:
 jobs:
   prepare:
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     outputs:
       tag: ${{ steps.version.outputs.tag }}
       version: ${{ steps.version.outputs.version }}
@@ -164,6 +165,8 @@ jobs:
           - os: windows-11-arm
             target: aarch64-pc-windows-msvc
     runs-on: ${{ matrix.os }}
+    # one target built from nothing, on a machine that is not ours
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
         with:
@@ -240,6 +243,7 @@ jobs:
   checksums:
     needs: [prepare, archives]
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - uses: actions/download-artifact@v8
         with:
@@ -277,6 +281,7 @@ jobs:
     if: ${{ !inputs.dryrun }}
     runs-on: ubuntu-24.04
     environment: release
+    timeout-minutes: 15
     steps:
       - name: The release notes
         uses: actions/download-artifact@v8

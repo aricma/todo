@@ -10,6 +10,12 @@
 //! what "the files" means — `--check` walking further than the screen would be
 //! the worst kind of disagreement.
 
+/// The size of a todo's own text, in UTF-8 bytes: the title a task carries and the notes a
+/// description becomes. They are OPS's numbers, taken from the library that would refuse the
+/// copy, so a line this app writes is never one OPS turns away. The fields stop here.
+pub const MAX_TITLE_BYTES: usize = ops_lib::v0::limits::MAX_TITLE_BYTES;
+pub const MAX_NOTES_BYTES: usize = ops_lib::v0::limits::MAX_NOTES_BYTES;
+
 /// Folders below the path given on the command line. The path itself is depth 0,
 /// so a file in its tenth nested folder is still found and an eleventh is not.
 pub const MAX_DEPTH: usize = 10;

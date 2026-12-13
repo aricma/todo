@@ -1,0 +1,1 @@
+`d` on a file asks what goes with it: the size, the todos and how many are done, the tags, the people and the ranks, read at the moment of asking.

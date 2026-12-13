@@ -1,33 +1,49 @@
-//! Draw, read, update: the loop, and nothing else in it.
-
 use aricma_todo_lib::error::Error;
 
-use super::consts::TICK;
+use super::consts::READING_WAIT;
 use super::perform::perform;
 use crate::state::App;
 use crate::ui;
+use crate::ui::{MIN_HEIGHT, MIN_WIDTH};
 
 pub fn pump(terminal: &mut ratatui::DefaultTerminal, app: &mut App) -> Result<(), Error> {
+    use ratatui::crossterm::cursor::SetCursorStyle;
     use ratatui::crossterm::event::{self, Event, KeyEventKind};
 
+    let mut bar = false;
     while !app.quit {
+        let size = terminal.size()?;
+        if size.width < MIN_WIDTH || size.height < MIN_HEIGHT {
+            return Err(Error::Ops(format!(
+                "the terminal is {}x{}; the minimum is {MIN_WIDTH}x{MIN_HEIGHT}",
+                size.width, size.height
+            )));
+        }
+        app.take_reports();
         terminal.draw(|frame| ui::draw(frame, app))?;
-        if !event::poll(TICK)? {
-            if let Err(error) = app.refresh_from_disk() {
-                app.set_error(error.to_string());
-            }
+        // a bar, not the block a terminal defaults to: a block hides the letter the caret
+        // sits on, and a search is read one letter at a time
+        if app.in_a_field() != bar {
+            bar = app.in_a_field();
+            let shape = if bar {
+                SetCursorStyle::SteadyBar
+            } else {
+                SetCursorStyle::DefaultUserShape
+            };
+            let _ = ratatui::crossterm::execute!(std::io::stdout(), shape);
+        }
+        if let Some(error) = app.failed.take() {
+            return Err(error);
+        }
+        // nothing is on a timer: only a walk in flight asks to be woken (RFC-061 rule 1).
+        if app.reading() && !event::poll(READING_WAIT)? {
             continue;
         }
-        // A paste is not a hundred key presses: bracketed paste is on, so the
-        // terminal hands over what was copied as one string, and `state` decides what
-        // it means — text in a field, a todo anywhere todos live.
         let action = match event::read()? {
             Event::Key(key) if key.kind == KeyEventKind::Press => app.on_key(key),
             Event::Paste(text) => app.on_paste(&text),
             _ => continue,
         };
-        // one place decides what a key means, and the whole map is in `state`:
-        // this loop only draws, reads, and performs what came back
         if let Some(action) = action {
             perform(app, action);
         }

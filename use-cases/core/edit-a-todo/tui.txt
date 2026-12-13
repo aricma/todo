@@ -1,4 +1,6 @@
 wait: pay rent
+# the keyboard starts in the index in a folder session; editing is the file view's
+key: right
 key: e
 key: home
 text: big 

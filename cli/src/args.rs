@@ -2,14 +2,18 @@
 
 use std::path::PathBuf;
 
-use clap::{Args as ClapArgs, Parser, Subcommand};
+use clap::{ArgAction, Args as ClapArgs, Parser, Subcommand};
 
 /// Check, format, export and import todo lines in markdown files.
 #[derive(Debug, Parser)]
-#[command(name = "aricma-todo", version, about)]
+#[command(name = "aricma-todo", version, about, disable_version_flag = true)]
 pub struct Args {
     #[command(subcommand)]
     pub command: Command,
+
+    /// Print the version and exit.
+    #[arg(short = 'v', long, action = ArgAction::Version, value_parser = clap::value_parser!(bool))]
+    version: (),
 }
 
 #[derive(Debug, Subcommand)]

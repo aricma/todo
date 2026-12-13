@@ -1,6 +1,8 @@
-wait: TODOs.md
+wait: [0] TODOs.md
+# a file is only made once the walk has landed, because the walk would sweep it away
+wait-gone: reading files
 key: n
 wait: new todos file
-text: extra/work
+text: extra/work/TODOs.md
 key: enter
-wait: work/
+wait: extra/work/TODOs.md

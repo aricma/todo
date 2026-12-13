@@ -13,6 +13,10 @@ permissions:
 
 jobs:
   checks:
+    # A hung pty or a checkout that never finishes must fail, not sit on the runner: the
+    # suites take a couple of minutes cold, and the kernel tree the perf step measures on is
+    # cloned once. GitHub's own default is six hours.
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
@@ -49,6 +53,31 @@ jobs:
         run: |
           cargo test --workspace --all-targets
           echo "test: every suite passed"
+
+      # The screen has to be drawn before the tree is read, and that is measured on a
+      # kernel checkout rather than on a fixture: one runner, after the suites that need
+      # no checkout, on the tree the promise is about.
+      - name: Keep the measuring tree between runs
+        if: matrix.os == 'ubuntu-24.04'
+        uses: actions/cache@v6
+        with:
+          path: tmp/linux
+          key: linux-master
+
+      - name: Performance
+        if: matrix.os == 'ubuntu-24.04'
+        shell: bash
+        run: |
+          if [ ! -d tmp/linux/.git ]; then
+            git clone --depth=1 --single-branch --quiet https://github.com/torvalds/linux tmp/linux
+          else
+            git -C tmp/linux fetch --depth=1 --quiet origin master
+            git -C tmp/linux reset --hard --quiet FETCH_HEAD
+          fi
+          echo "tree: $(git -C tmp/linux rev-parse --short HEAD), $(git -C tmp/linux ls-files | wc -l) files"
+          cd tui
+          cargo test --release --bin lazytodo -- --ignored --nocapture --test-threads=1
+          echo "perf: the first frame is drawn before the tree is read"
 
       - name: Build
         shell: bash

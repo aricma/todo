@@ -1,5 +1,7 @@
 //! Todo lines out to OPS tasks.
 
+use std::path::Path;
+
 use ops_lib::v0::{Format, Metadata, MetadataValue, Status, Task as OpsTask};
 
 use super::Exported;
@@ -18,7 +20,7 @@ pub fn write(files: &[Entry], format: Format) -> Result<Exported, Error> {
         let doc = Doc::parse_at(&file.path, &loaded.text);
         for task in doc.tasks() {
             let where_ = format!("{}:{}", file.path.display(), task.line + 1);
-            match ops(&task, tasks.len() + 1) {
+            match ops(&task, Some(format!("md-{}", tasks.len() + 1))) {
                 Some(one) => tasks.push(one),
                 None => exported.skipped.push(skip(&task, &where_)),
             }
@@ -29,30 +31,66 @@ pub fn write(files: &[Entry], format: Format) -> Result<Exported, Error> {
     Ok(exported)
 }
 
+/// Where a copy came from: one key, holding one pointer — `file:///abs/path/TODOs.md#L12`
+/// (RFC-041).
+pub const ORIGIN: &str = "origin";
+
 /// One todo as one OPS document, in JSON: what `c` puts on the clipboard.
 ///
 /// A copied todo is structured data, not a line of text, so the todo it becomes on
 /// the other side of a paste is the todo that was copied — status, priority, tags and
 /// people included — and an OPS document from anywhere else (an export, an agent, a
 /// chat) pastes the same way (RFC-014).
-pub fn one(task: &Task) -> Result<String, Error> {
+///
+/// `path` is the file the todo was read from: the document says where it came from, so
+/// whoever receives it can open the todo where it lives. The task carries no `id`: it is a
+/// root with nothing under it, and the format only needs one where something references it.
+pub fn one(task: &Task, path: &Path) -> Result<String, Error> {
     let where_ = format!("line {}", task.line + 1);
-    let one = ops(task, 1).ok_or_else(|| Error::Ops(skip(task, &where_)))?;
+    let mut one = ops(task, None).ok_or_else(|| Error::Ops(skip(task, &where_)))?;
+    one.metadata.get_or_insert_with(Metadata::new).insert(
+        ORIGIN.to_owned(),
+        MetadataValue::String(origin(path, task.line)),
+    );
     ops_lib::v0::write(Format::Json, &[one]).map_err(|error| Error::Ops(error.to_string()))
+}
+
+/// The pointer to the line the copy came from: `file://`, the absolute path, `#L` and the
+/// 1-based line (RFC-041).
+fn origin(path: &Path, line: usize) -> String {
+    // absolute even when the session was opened on a relative path: the document is read
+    // somewhere else, where a relative one means nothing
+    let absolute = std::path::absolute(path).unwrap_or_else(|_| path.to_path_buf());
+    pointer(&absolute.display().to_string(), line + 1)
+}
+
+/// The pointer itself, apart from the filesystem: a Windows path is made URI-shaped first,
+/// so `C:\work\x.md` reads `file:///C:/work/x.md`. The path is not percent-encoded, because
+/// the value is read rather than parsed (RFC-041 rule 6).
+fn pointer(path: &str, line: usize) -> String {
+    let path = path.replace('\\', "/");
+    let path = if path.starts_with('/') {
+        path
+    } else {
+        format!("/{path}")
+    };
+    format!("file://{path}#L{line}")
 }
 
 /// One task as OPS, or `None` when OPS would not take it: no title, or a title past
 /// the spec's 1 KiB bound.
-fn ops(task: &Task, index: usize) -> Option<OpsTask> {
+fn ops(task: &Task, id: Option<String>) -> Option<OpsTask> {
     if task.title.trim().is_empty() {
         return None;
     }
-    let title = title(task);
-    if title.len() > ops_lib::v0::limits::MAX_TITLE_BYTES {
+    if !super::problems(task).is_empty() {
         return None;
     }
+    let title = title(task);
     let mut ops = OpsTask::new(title, status(task));
-    ops.id = Some(format!("md-{index}"));
+    ops.id = id;
+    // the lines under a todo travel as its notes, so a copied todo arrives whole (RFC-073)
+    ops.notes = task.notes();
     let metadata = metadata(task);
     if !metadata.is_empty() {
         ops.metadata = Some(metadata);
@@ -65,11 +103,10 @@ fn skip(task: &Task, where_: &str) -> String {
     if task.title.trim().is_empty() {
         return format!("{where_}: no title");
     }
-    format!(
-        "{where_}: title is {} bytes, the OPS limit is {}",
-        title(task).len(),
-        ops_lib::v0::limits::MAX_TITLE_BYTES
-    )
+    match super::problems(task).first() {
+        Some(problem) => format!("{where_}: {problem}"),
+        None => format!("{where_}: OPS would not take it"),
+    }
 }
 
 /// The body without the positional priority token: that is metadata.
@@ -158,9 +195,26 @@ mod tests {
     }
 
     #[test]
+    fn a_description_travels_as_notes() {
+        let doc =
+            Doc::parse("- [ ] pay rent #home\n      before the fifth\n      the landlord knows\n");
+        let copied = super::one(&doc.tasks()[0], Path::new("/tree/TODOs.md")).unwrap();
+        let json: Value = serde_json::from_str(&copied).unwrap();
+        assert_eq!(
+            json["notes"], "before the fifth\nthe landlord knows",
+            "the description, without the column it sat in"
+        );
+        // a todo with no description writes no notes at all
+        let doc = Doc::parse("- [ ] pay rent\n");
+        let copied = super::one(&doc.tasks()[0], Path::new("/tree/TODOs.md")).unwrap();
+        let json: Value = serde_json::from_str(&copied).unwrap();
+        assert!(json.get("notes").is_none(), "{json}");
+    }
+
+    #[test]
     fn one_todo_copies_as_a_one_task_document() {
         let doc = Doc::parse("- [ ] (B) pay rent #home @sam\n");
-        let copied = super::one(&doc.tasks()[0]).unwrap();
+        let copied = super::one(&doc.tasks()[0], Path::new("/tree/TODOs.md")).unwrap();
         // ops-lib writes a bare task object when the document holds one, and a
         // person reading their clipboard sees a task, not a document with a list
         let json: Value = serde_json::from_str(&copied).unwrap();
@@ -169,6 +223,68 @@ mod tests {
         assert_eq!(json["metadata"]["priority"], "B");
         assert_eq!(json["metadata"]["tags"], serde_json::json!(["home"]));
         assert_eq!(json["metadata"]["assignee"], "sam");
+        // and where it came from: one pointer, path and line in one value
+        assert_eq!(
+            json["metadata"][super::ORIGIN],
+            want_origin("/tree/TODOs.md", 1)
+        );
+        // and no id: nothing refers to a copied task, so there is nothing to name
+        assert!(json.get("id").is_none(), "{json}");
+    }
+
+    /// The origin is the whole of what a plain todo carries: no priority, no tag, no
+    /// person, and the document still says where it was copied from.
+    #[test]
+    fn a_plain_todo_still_carries_its_origin() {
+        let doc = Doc::parse("\n- [ ] pay rent\n");
+        let copied = super::one(&doc.tasks()[0], Path::new("/tree/TODOs.md")).unwrap();
+        let json: Value = serde_json::from_str(&copied).unwrap();
+        assert_eq!(
+            json["metadata"],
+            serde_json::json!({ "origin": want_origin("/tree/TODOs.md", 2) }),
+            "the second line of the file, and nothing else"
+        );
+    }
+
+    /// What the origin of a copy from `path` must be: the file's own absolute path, in the
+    /// pointer's spelling. The spelling is `a_pointer_is_uri_shaped_on_every_platform`'s
+    /// claim; these tests are about *which path* is named, and on a machine whose root is
+    /// `D:\` the unix-shaped `/tree/…` is not the path they meant.
+    fn want_origin(path: &str, line: usize) -> String {
+        let absolute = std::path::absolute(path).unwrap();
+        super::pointer(&absolute.display().to_string(), line)
+    }
+
+    /// The pointer is spelled the same way on a machine whose paths do not start with a
+    /// slash, and a space stays a space: the value is read, not parsed.
+    #[test]
+    fn a_pointer_is_uri_shaped_on_every_platform() {
+        assert_eq!(
+            super::pointer("/home/sam/My Todos.md", 3),
+            "file:///home/sam/My Todos.md#L3"
+        );
+        assert_eq!(
+            super::pointer(r"C:\work\x.md", 12),
+            "file:///C:/work/x.md#L12"
+        );
+    }
+
+    /// A relative path is made absolute against the working directory, because a path
+    /// in a document is read somewhere else.
+    #[test]
+    fn a_relative_path_is_copied_absolute() {
+        let doc = Doc::parse("- [ ] pay rent\n");
+        let copied = super::one(&doc.tasks()[0], Path::new("TODOs.md")).unwrap();
+        let json: Value = serde_json::from_str(&copied).unwrap();
+        assert_eq!(
+            json["metadata"]["origin"],
+            want_origin("TODOs.md", 1),
+            "absolute, so it means something where the copy is read"
+        );
+        assert!(
+            !json["metadata"]["origin"].to_string().contains('\\'),
+            "and spelled the way a pointer is, whatever the platform: {json}"
+        );
     }
 
     #[test]
@@ -176,7 +292,7 @@ mod tests {
         // the parentheses name who it is for, in the same list the body's `@alice` goes
         // in; the tool reads the task rather than the body, or this one would be lost
         let doc = Doc::parse_comment("// TODO(@alice): #102 fix the retry @bob\n");
-        let copied = super::one(&doc.tasks()[0]).unwrap();
+        let copied = super::one(&doc.tasks()[0], Path::new("/tree/retry.rs")).unwrap();
         let json: Value = serde_json::from_str(&copied).unwrap();
         assert_eq!(
             json["metadata"]["assignees"],
@@ -190,7 +306,7 @@ mod tests {
         use ops_lib::v0::Format;
         let doc = Doc::parse("  * [x] (A) ship it #x @dave\n");
         let task = doc.tasks()[0].clone();
-        let copied = super::one(&task).unwrap();
+        let copied = super::one(&task, Path::new("/tree/TODOs.md")).unwrap();
         let mut into = Doc::parse("## todos\n");
         let written =
             crate::ops::import::insert_document(&mut into, &copied, Format::Json, 1).unwrap();

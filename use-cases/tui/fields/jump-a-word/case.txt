@@ -1,0 +1,2 @@
+The two fields a todo is typed in take the movements of a text input: a word at a time with
+`ctrl` or `alt`, and up and down between the lines a description has.

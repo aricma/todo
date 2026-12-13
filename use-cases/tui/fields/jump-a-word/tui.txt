@@ -1,0 +1,22 @@
+wait: pay the rent
+key: right
+key: e
+# the caret starts at the end of the title: two words back and one forward is the last word's start
+# (shift+arrow, because that is the pair a Mac keyboard can send; ctrl+arrow is taken there)
+key: shift-left
+key: shift-left
+key: shift-right
+text: X
+wait: pay the rent on Xmonday
+# and in the description the lines a person typed are a keystroke apart
+key: tab
+key: up
+key: alt-left
+text: Y
+wait: first Yline
+# the way out is the title's, so `tab` back to save
+key: tab
+key: enter
+wait: second line
+screen: pay the rent on Xmonday
+screen: first Yline

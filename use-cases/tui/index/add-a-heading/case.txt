@@ -1,0 +1,1 @@
+A heading is added from the index, and a level already typed is kept.

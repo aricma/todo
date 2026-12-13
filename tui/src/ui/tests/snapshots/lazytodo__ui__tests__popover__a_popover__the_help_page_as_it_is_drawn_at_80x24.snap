@@ -1,0 +1,28 @@
+---
+source: tui/src/ui/tests/popover.rs
+expression: "masked(&app, &screen(&app).join(\"\\n\"))"
+---
+ ╭ help ─────────────────────────────────────────────────────────────────────╮
+╭│                                                                           │─╮
+││  general                    ● files               file view               │ │
+││  tab        next section    ↑/↓  nav              { / }      prev / next  │ │
+││  shift+tab  prev            n    new file         ↑/↓        nav          │ │
+││  0-2        that panel      d    delete file      x / space  toggle       │ │
+││  →          into view       [    previous tab     K / J      move         │ │
+││  ←          back out        ]    next tab         ctrl+↑/↓   move         │ │
+││  g / G      first / last    y    copy             A-D        prio         │ │
+││  home/end   first / last    r    read file        n          add          │ │
+││  shift+↑/↓  first / last                          e          edit         │ │
+╰│  f          search          index                 d          delete       │ │
+╭│  ?          help            opt+↑/↓  prev / next  y          copy         │ │
+││  q          quit            ↑/↓      nav          m          cut          │ │
+││  ctrl+c     quit anywhere   n        new heading  p          paste below  │ │
+││  t          line height     y        copy         P          paste above  │ │
+││  R          read all again  r        read file    r          read file    │ │
+││  esc        dismiss it                            F          tidy         │ │
+││                                                                           │ │
+││  typing                                           collection              │ │
+││  esc     cancel                                   enter  open file        │ │
+╰│  enter   submit                                   the keys above, but     │ ╯
+ │  ctrl+u  empty the search                         no n, e, d or K / J     │
+ ╰ last key: ? ─────────────────────────────────────────────────── esc close ╯1

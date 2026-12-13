@@ -1,7 +1,7 @@
 # RFC-010: The two fields
 
 - **Date:** 2026-10-02
-- **Related:** [RFC-003](RFC-003-editing-in-place.md), [RFC-011](RFC-011-where-messages-go.md)
+- **Related:** [RFC-003](RFC-003-editing-in-place.md), [RFC-051](RFC-051-message-scopes.md)
 
 ## Context
 
@@ -10,7 +10,7 @@ text someone has to type. Typing is the one part of a TUI that cannot be avoided
 it is also the part people judge first: a field that loses a keystroke or wraps
 wrongly is remembered longer than any feature.
 
-Both fields are the same component (`state/prompt.rs` for the text): a cursor that
+Both fields are one component — a cursor that
 can sit anywhere in the text, a line that wraps in what the panel leaves, and
 `esc`/`enter`. What differs is where the field *is*: a new todo is typed into the row
 it will become — the empty line goes into the file first, the highlight moves onto it,
@@ -30,8 +30,8 @@ floats in the middle, because nothing on screen is the folder it will land in.
    says what it says, and neither is left to be imagined. The waiting row **MUST** be
    drawn with a `…` after its checkbox — the row itself says a title is on its way —
    and that hint **MUST** be the screen's only: the file receives the title, never the
-   dots. The field's text **MUST** be styled as the todo will read — priority yellow,
-   tags cyan, people magenta.
+   dots. The field's text **MUST** be styled as the todo will read — a priority, a tag and
+   a person in the colours the row gives them ([RFC-039](RFC-039-priority-colour.md)), tags cyan, people magenta.
 4. A field **MUST** submit with `enter` and cancel with `esc`. Submitting a new todo
    **MUST** write the typed words into the row that was waiting for them. Cancelling
    **MUST** take that row out and put the cursor back on the row it came from, so the
@@ -41,8 +41,8 @@ floats in the middle, because nothing on screen is the folder it will land in.
 4a. The prepared row **MUST** be a task the document already holds: counted in the
    file's own numbering, listed in the view, and parsed like any other line. It is an
    empty todo while it waits, which `--check` reports as `no title` (RFC-013).
-4b. A new todo's history entry **MUST** be the line appearing — one `Insert` — so
-   undoing "new todo" takes the row out and redoing puts that same line back.
+4b. A new todo **MUST** reach the file in one write: the row and the lines under it
+   arrive together, so a cancel is the only state and there is no half-typed row on disk.
 5. A field that knows its own refusal **MUST** say so above its controls and **MUST**
    block `enter`. The new-file field refuses a path with `..` (nothing outside the root)
    and a folder that already holds a `TODOS.md` (nothing is overwritten).

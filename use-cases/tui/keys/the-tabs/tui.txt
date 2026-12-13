@@ -1,0 +1,11 @@
+wait: TODOs.md  0/1
+# the tabs are the files panel's, and the title says which one is drawn
+key: ]
+wait: ‹ MD ›
+key: ]
+wait: ‹ </> ›
+screen: ✔
+key: [
+wait: ‹ MD ›
+key: [
+wait: ‹ ✔ ›

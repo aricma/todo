@@ -1,7 +1,7 @@
 # RFC-019: Not every line with a `TODO` in it is a todo
 
 - **Date:** 2026-10-16
-- **Related:** [RFC-007](RFC-007-search.md), [RFC-015](RFC-015-sources-and-kinds.md), [RFC-016](RFC-016-a-comment-todo.md), [RFC-017](RFC-017-the-tree-is-what-git-sees.md), [RFC-020](RFC-020-four-words-and-a-marker-per-language.md)
+- **Related:** [RFC-007](RFC-007-search.md), [RFC-015](RFC-015-sources-and-kinds.md), [RFC-016](RFC-016-a-comment-todo.md), [RFC-017](RFC-017-files-to-ignore.md), [RFC-020](RFC-020-four-words-and-a-marker-per-language.md)
 
 ## Context
 
@@ -27,8 +27,8 @@ listed its own files for todos they did not have:
 
 | what it listed | why | the condition that stopped it |
 | --- | --- | --- |
-| `tui/src/ui/hints.rs` | a doc comment reading ``/// the todos are `TODO:` comments`` | a marker must stand in front of the word |
-| `lib/src/doc/parse.rs` (16 rows) | its own test fixtures: `Doc::parse_comment("// TODO: x")` | a quote in front of the marker means the marker is quoted |
+| a source file's own doc comment | a line reading ``/// the todos are `TODO:` comments`` | a marker must stand in front of the word |
+| the rule's own test fixtures, 16 rows of them | each one quotes a marker in order to test it: `"// TODO: x"` | a quote in front of the marker means the marker is quoted |
 | a test's own comment | `// a file that no longer holds a todo: the panels …` | capitals |
 
 Three conditions, three false positives, and the fourth class — prose that writes an HTML
@@ -57,14 +57,13 @@ comment marker without quoting it — is still there and is admitted below.
 4. The costs of each condition **MUST** be documented where a person will look for them,
    and the table in this RFC **MUST** be proven by a test, so a rule change fails the
    test before this document starts lying.
-5. A file with no hit **MUST NOT** be listed (RFC-017), so a file's absence from the tree
+5. A file with no hit **MUST NOT** be listed (RFC-006), so a file's absence from the tree
    is evidence of nothing but the rule's silence.
 
 ## The table
 
-Normative, and asserted line for line by `the_rule_is_narrow_and_its_misses_are_known` in
-`lib/src/doc/parse.rs`. It is stated for `Syntax::Any` — a file whose language is unknown —
-which is what `Doc::parse_comment` means.
+Normative, and checked line for line. It is stated for a file whose language is unknown,
+where the marker has to stand on its own; rule 6 above says what a known language changes.
 
 | line | listed | why |
 | --- | --- | --- |
@@ -103,7 +102,7 @@ which is what `Doc::parse_comment` means.
 ### What a known language changes
 
 RFC-020 reads the marker from the file's extension, so the same line is a todo in one file
-and not in another. Asserted by `only_the_marker_this_language_uses_opens_a_comment`.
+and not in another.
 
 | line | listed | why |
 | --- | --- | --- |
@@ -147,10 +146,10 @@ quiet behaviour of the tree.
   reads.
 - **A miss is discoverable.** The note is in the file, at the line the person wrote it; the
   escape from a miss is reading the code, which is where the note already is.
-- **The rule is two small steps, and the words are a table.** Where a file's comments are
-  is `doc::comment`; which one is a todo is `todo_in`, and the four words are
-  `Severity::ALL` (RFC-020). The table's test is still the guard, and changing a condition
-  is still a small diff plus an RFC amendment.
+- **The rule is two small steps, and the words are a table.** Finding where a file's
+  comments are is one step; deciding which of them is a todo is the other, and the four
+  words are a table (RFC-020). The table's check is still the guard, and changing a
+  condition is still an amendment to this document.
 - **The tool's own test fixtures are not todos** — and a real project's fixtures will be,
   if they put `TODO:` at the start of a comment line. There is no way to know a fixture
   from a note, and this RFC does not pretend otherwise.
@@ -159,13 +158,12 @@ quiet behaviour of the tree.
 
 ## How it is proven
 
-- `the_rule_is_narrow_and_its_misses_are_known` (`lib/src/doc/parse.rs`) — the whole
-  table above, both directions, plus the admitted false positive.
-- The repository itself: before the three conditions, `scan` returned seven comment todo
-  files; after them, one — `use-cases/tui/read-a-comment-todo/fixture-retry.rs`, which
-  really does hold two `TODO:` comments on their own lines.
-- `use-cases/tui/read-a-comment-todo` reads a file of that shape end to end through a pty
-  (RFC-018).
+- The whole table above, both directions, plus the admitted false positive — checked line
+  for line, so a condition cannot be loosened without the table changing with it.
+- The repository itself, which is the ground truth this rule was written against: before
+  the three conditions its own scan listed seven comment todo files; after them, one — a
+  fixture that really does hold two `TODO:` comments on their own lines.
+- A use case reads a file of that shape end to end, through a real terminal (RFC-018).
 
 ## Open questions
 

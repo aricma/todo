@@ -1,0 +1,5 @@
+wait: [1] files
+key: f
+text: pay
+wait: TASKS.md:1  [✔] pay the invoice
+screen: TODOs.md:3  [ ] pay rent

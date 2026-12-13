@@ -1,11 +1,14 @@
-wait: files
-# the collections are rows after the files, so two downs reach the tag
-key: down
+wait: [1] files
+# the collections are rows on the tab that lists everything: one bracket from todos
+key: [
+# the row after the file is the tag — the panel is narrow, so the tab reads as a symbol
+wait: #home  0/2
 key: down
 # landing on the row is enough: the collection is drawn beside it before `→`
 wait: tag home todo collection
 key: right
-# the first todo of the collection is alpha's: checking it writes there
+# the first todo of the collection is the file's A, which is also the first by rank,
+# and checking it writes there and drops it into the file's done cluster below
 key: x
-wait: 3 - [x] (A) pay rent #home
+wait: 3 - [✔] (A) pay rent #home
 screen: # tag home todo collection

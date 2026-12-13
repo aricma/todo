@@ -1,0 +1,1 @@
+A comment todo has no checkbox, so `x` and `space` are not offered in a comment file: the bar says so, and the key answers with nothing at all rather than a sentence about a key that does not exist.

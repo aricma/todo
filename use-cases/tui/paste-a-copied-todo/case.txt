@@ -1,3 +1,2 @@
-A todo copied out of this tool is an OPS document, and pasting one writes todo lines:
-the file gets markdown, the paste says how many todos arrived, and a document from
-somewhere else (an export, an agent) pastes the same way.
+A todo is copied with `y` and pasted with `p` or `P`: below the todo under the cursor or above it.
+A todo that carries a description is copied and pasted whole.

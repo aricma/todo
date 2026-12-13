@@ -1,4 +1,9 @@
 wait: first
 key: right
-paste: [{"id":"x-1","status":"open","metadata":{"priority":"B","tags":["home"]},"title":"pay rent #home"},{"id":"x-2","status":"done","title":"already done"}]
-wait: pasted 2 todos
+# `y` puts the todo on the clipboard and in the session's own keeping; `p` puts it below
+key: y
+wait: copied
+key: p
+wait: pasted 1 todo
+key: P
+wait: pasted 1 todo

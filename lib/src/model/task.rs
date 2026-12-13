@@ -19,6 +19,10 @@ pub struct Task {
     pub body: String,
     /// The body with the priority token and the tags/assignees set aside.
     pub title: String,
+    /// The lines under this todo that are its description, verbatim: deeper than it, up to the
+    /// first non-blank line at or left of its indent. A checkbox in there is description and not a
+    /// todo ([RFC-066](../../../docs/rfc/RFC-066-what-a-description-is.md), RFC-067).
+    pub description: Vec<String>,
     pub tags: Vec<Tag>,
     pub assignees: Vec<Assignee>,
     /// The bullet that opened the line (`-`, `*`, `+`, `1.`), kept verbatim.
@@ -45,6 +49,27 @@ impl Task {
         }
         let checkbox = if self.done { 'x' } else { ' ' };
         format!("{}{} [{checkbox}] ", " ".repeat(self.indent), self.marker)
+    }
+
+    /// The column a description of this todo belongs in: the column its own words start in, which
+    /// is as wide as the lead. A description aligned with the title reads as one block with it
+    /// (RFC-071).
+    pub fn description_indent(&self) -> usize {
+        self.lead().chars().count()
+    }
+
+    /// The description as OPS wants it: its lines with the description's own indent taken off,
+    /// joined by newlines. `None` when there is none, so an empty description writes no `notes`.
+    pub fn notes(&self) -> Option<String> {
+        let mut lines: Vec<&str> = self
+            .description
+            .iter()
+            .map(|line| line.trim_start_matches(' '))
+            .collect();
+        while lines.last().is_some_and(|line| line.is_empty()) {
+            lines.pop();
+        }
+        (!lines.is_empty()).then(|| lines.join("\n"))
     }
 
     /// Whether this todo is a comment in a code file rather than a checkbox

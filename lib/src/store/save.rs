@@ -13,15 +13,15 @@ use crate::error::Error;
 /// original's permissions, is flushed to disk, and only then is renamed over
 /// the original — so a crash leaves either the old file or the new one.
 pub fn save(loaded: &Loaded, text: &str) -> Result<Loaded, Error> {
-    if fs::read(&loaded.path)? != loaded.text.as_bytes() {
-        return Err(Error::StaleFile(loaded.path.clone()));
+    let theirs = fs::read_to_string(&loaded.path)?;
+    if theirs != loaded.text {
+        // the text read here is the other side of the question the caller has to ask
+        return Err(Error::StaleFile {
+            path: loaded.path.clone(),
+            theirs,
+        });
     }
-    let temporary = temporary_path(&loaded.path);
-    let written = write_through(&loaded.path, &temporary, text);
-    if written.is_err() {
-        let _ = fs::remove_file(&temporary);
-        written?;
-    }
+    write_through(&loaded.path, text)?;
     Ok(Loaded {
         path: loaded.path.clone(),
         text: text.to_owned(),
@@ -34,12 +34,7 @@ pub fn save(loaded: &Loaded, text: &str) -> Result<Loaded, Error> {
 /// keep their version. The write is the same atomic one — only the staleness check
 /// is skipped — so choosing "mine" cannot leave a half-written file either.
 pub fn overwrite(loaded: &Loaded, text: &str) -> Result<Loaded, Error> {
-    let temporary = temporary_path(&loaded.path);
-    let written = write_through(&loaded.path, &temporary, text);
-    if written.is_err() {
-        let _ = fs::remove_file(&temporary);
-        written?;
-    }
+    write_through(&loaded.path, text)?;
     Ok(Loaded {
         path: loaded.path.clone(),
         text: text.to_owned(),
@@ -47,16 +42,23 @@ pub fn overwrite(loaded: &Loaded, text: &str) -> Result<Loaded, Error> {
 }
 
 /// Write, match permissions, flush, and rename into place.
-fn write_through(original: &Path, temporary: &Path, text: &str) -> io::Result<()> {
-    fs::write(temporary, text)?;
-    if let Ok(metadata) = fs::metadata(original) {
-        fs::set_permissions(temporary, metadata.permissions())?;
+pub(super) fn write_through(original: &Path, text: &str) -> Result<(), Error> {
+    let temporary = temporary_path(original);
+    let written = (|| -> io::Result<()> {
+        fs::write(&temporary, text)?;
+        if let Ok(metadata) = fs::metadata(original) {
+            fs::set_permissions(&temporary, metadata.permissions())?;
+        }
+        fs::OpenOptions::new()
+            .write(true)
+            .open(&temporary)?
+            .sync_all()?;
+        fs::rename(&temporary, original)
+    })();
+    if written.is_err() {
+        let _ = fs::remove_file(&temporary);
     }
-    fs::OpenOptions::new()
-        .write(true)
-        .open(temporary)?
-        .sync_all()?;
-    fs::rename(temporary, original)
+    written.map_err(Error::from)
 }
 
 fn temporary_path(path: &Path) -> std::path::PathBuf {
@@ -118,7 +120,7 @@ mod tests {
         fs::write(&baseline.path, "- [ ] written by someone else\n").unwrap();
         assert!(matches!(
             save(&baseline, "- [ ] a\n- [x] b\n"),
-            Err(Error::StaleFile(_))
+            Err(Error::StaleFile { .. })
         ));
         assert_eq!(
             fs::read_to_string(&baseline.path).unwrap(),

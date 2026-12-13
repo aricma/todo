@@ -16,11 +16,18 @@ pub fn find(files: &[Entry], query: &str) -> Result<Vec<Hit>, Error> {
     for file in files.iter().filter(|entry| !entry.too_long) {
         let loaded = store::load(&file.path)?;
         for task in Doc::parse_at(&file.path, &loaded.text).tasks() {
-            if let Some(score) = fuzzy::score(query, &task.body) {
+            // the description is part of the todo, so its words find it too — and the best line
+            // decides the score, while the result stays the todo (RFC-066 rule 7)
+            let score = std::iter::once(task.body.as_str())
+                .chain(task.description.iter().map(String::as_str))
+                .filter_map(|line| fuzzy::score(query, line))
+                .max();
+            if let Some(score) = score {
                 hits.push(Hit {
                     path: file.path.clone(),
                     line: task.line,
                     body: task.body,
+                    done: task.done,
                     score,
                 });
             }
@@ -51,6 +58,22 @@ mod tests {
             fs::write(path, text).unwrap();
         }
         scan(root).unwrap().entries
+    }
+
+    #[test]
+    fn a_description_finds_its_todo_and_the_hit_is_the_todo() {
+        let tmp = tempfile::tempdir().unwrap();
+        let files = files(
+            tmp.path(),
+            &[(
+                "TODOs.md",
+                "- [ ] pay rent\n  the landlord changed the code\n",
+            )],
+        );
+        let hits = find(&files, "landlord").unwrap();
+        assert_eq!(hits.len(), 1);
+        assert_eq!(hits[0].line, 0, "the todo, not the line that matched");
+        assert_eq!(hits[0].body, "pay rent", "and the row shows the todo");
     }
 
     #[test]
@@ -92,6 +115,29 @@ mod tests {
         );
         let hits = find(&files, "").unwrap();
         assert_eq!(hits.len(), 3);
+    }
+
+    #[test]
+    fn a_hit_carries_whether_the_todo_is_done() {
+        let tmp = tempfile::tempdir().unwrap();
+        let files = files(
+            tmp.path(),
+            &[
+                ("TODOs.md", "- [ ] pay rent\n- [x] pay the invoice\n"),
+                ("notes.rs", "// TODO: pay the water bill\n"),
+            ],
+        );
+        let hits = find(&files, "pay").unwrap();
+        let done = |body: &str| {
+            hits.iter()
+                .find(|hit| hit.body == body)
+                .unwrap_or_else(|| panic!("{body} was not found: {hits:?}"))
+                .done
+        };
+        assert!(!done("pay rent"));
+        assert!(done("pay the invoice"));
+        // a comment todo has no box to tick: it is undone until it is deleted
+        assert!(!done("pay the water bill"));
     }
 
     #[test]

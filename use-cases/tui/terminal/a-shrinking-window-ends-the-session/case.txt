@@ -1,0 +1,1 @@
+A window that shrinks under the session ends it, rather than drawing a cropped screen.

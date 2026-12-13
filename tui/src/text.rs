@@ -1,129 +1,269 @@
-//! Every word the user reads: the names of things, the controls on a border, and
-//! the sentences that say why something did not happen.
-//!
-//! One file because a product has one voice. If two places draw the same idea,
-//! they say it the same way, and fixing a sentence is one edit.
+use crate::helpers::shorten;
+use crate::state::conflict::Tool;
 
-// --- what things are called -------------------------------------------------
-
-/// The name the window carries, and the wave that it is a list you can finish.
-///
-/// `aricma-todo` is the project; this is its screen, `lazytodo`.
 pub const APP: &str = "✅ lazytodo";
 
-/// The version the status bar's corner shows and `--version` prints: one number,
-/// from the crate that is the binary, with the `v` a release tag carries.
 pub const VERSION: &str = concat!("v", env!("CARGO_PKG_VERSION"));
+
+pub const ABOUT: &str = concat!(
+    "One tui to browse, edit, and prioritize your todos. It reads TODOs.md, Tasks.md,\n",
+    "*.md and the TODO: comments already in your folders, and lets you work them from a\n",
+    "terminal in the shape of lazygit. Your files are the source of truth: no database,\n",
+    "no account, no state.",
+);
+
+// The tick a done todo's box is drawn with. The file keeps `[x]`, because that is what
+// markdown reads; the tick is one cell, so the box stays three cells wide and nothing on a row
+// shifts (RFC-060 rule 5).
+pub const TICK: &str = "✔";
+
+pub const CHECKED: &str = "[✔]";
 
 pub const FILES: &str = "files";
 pub const INDEX: &str = "index";
-pub const HISTORY: &str = "history";
 pub const TODOS: &str = "todos";
 
-/// A panel's title: `[n] files`, the number being the key that jumps to it.
-///
-/// Fixed numbers, not reading order: the layout changes between a folder session and
-/// a single-file one, and a number that moved with the layout would be a different key
-/// in each (RFC-001).
-pub fn titled(number: u8, name: &str) -> String {
-    format!("[{number}] {name}")
-}
-pub const COLLECTION: &str = "collection";
-pub const VIEW: &str = "view";
-pub const GENERAL: &str = "general";
-/// The keys a field takes: a modal rather than a panel, but it is still a place the
-/// keyboard can be, and the page has to say what works there.
-pub const TYPING: &str = "typing";
-/// Under the collection's own key: the rest are the todo panel's rows, save two. Two
-/// lines, because one row of forty cells is wider than a column of keys.
-pub const COLLECTION_KEYS_NOTE: [&str; 2] = ["the todo keys above,", "but no n and no K / J"];
+// A panel with nothing in it *yet*: the tree is being read, and saying so is the
+// difference between "still coming" and "there is none" (RFC-032). The bracketed word
+// is the shape a warning already uses — a line from the program about itself.
+pub const READING: &str = "reading";
 
-// --- what a history entry calls what it did ---------------------------------
-//
-// One shape for all of them — a verb and its object, in the same three or four
-// words — because a column of entries is read down, not across, and "add" beside
-// "priority B" makes the eye do the work. `set prio B` not `priority B`: the letter
-// is a value, and what happened to it is `set`.
-
-// `new todo` and `delete todo` are the popups' titles too: one word for one thing
-pub const EDIT_TODO: &str = "edit todo";
-pub const MOVE_TODO: &str = "move todo";
-pub const CHECK_TODO: &str = "check todo";
-pub const UNCHECK_TODO: &str = "uncheck todo";
-pub const CLEAR_PRIO: &str = "clear prio";
-
-/// The priority a todo was given: `set prio B`.
-pub fn set_prio(letter: char) -> String {
-    format!("set prio {letter}")
+// What is being read while it is being read: a walk of one kind says which, because a tab
+// that reads its own kind is a shorter read and the line is where that is visible.
+pub fn reading(kind: Option<aricma_todo_lib::discover::Wanted>) -> String {
+    use aricma_todo_lib::discover::Wanted;
+    let files = match kind {
+        None => return READING.to_owned(),
+        Some(Wanted::TODO) => "todo files",
+        Some(kind) if kind == Wanted::MARKDOWN => "md files",
+        Some(kind) if kind == Wanted::CODE => "code files",
+        Some(_) => "files",
+    };
+    format!("reading {files}")
 }
 
-// --- the one switch that says which way it goes -----------------------------
-//
-// `h` is a toggle, so the bar names what pressing it *now* would do rather than
-// what it did: a key that says "hide" while everything is visible is a key that
-// reads as its opposite.
+// What a tab says when it lists nothing: a finding, so an info like `no todo matches`, and the
+// footer draws its mark like any other line of log (RFC-052 rule 3, RFC-059 rule 11).
+pub fn nothing_here(what: &str, where_it_is: &str) -> String {
+    format!("{what} in {where_it_is}")
+}
 
-pub const HIDE_MD: &str = "hide *.md";
-pub const UNHIDE_MD: &str = "unhide *.md";
-/// The history panel's `h`: a write's label clipped to one row, or wrapped. The bar
-/// names the action, so `hide` is what pressing it would do while the labels are
-/// wrapped, and `unhide` while they are one line.
-pub const HIDE: &str = "hide";
-pub const UNHIDE: &str = "unhide";
+pub const TIDY_NOTHING: &str = "nothing to tidy";
 
-// --- popup titles -----------------------------------------------------------
+// What a read did, said when it lands and taken away by the next key. The second number is
+// how many of them had anything to show: a walk opens code files to look for a todo comment
+// and keeps the ones that had one, so `read 40 files` alone would not explain the three rows.
+pub fn read(counts: crate::state::load::Counts) -> String {
+    let files = match counts.read {
+        1 => "read 1 file".to_owned(),
+        read => format!("read {read} files"),
+    };
+    if counts.listed == counts.read {
+        files
+    } else {
+        format!("{files}, {} listed", counts.listed)
+    }
+}
+pub fn tidied() -> String {
+    "tidied".to_owned()
+}
+
+// a statement, not a question: any key is the acknowledgement, and the key says what it does
+// rather than that it is allowed (RFC-061 rule 7).
+pub const GONE: &str = "gone";
+pub fn gone_what(path: &str) -> String {
+    format!("{path} is not there any more, so nothing was done")
+}
+// the verb reads like `esc close` and `Y delete`: the row is a key and what it does, and
+// "any key" alone leaves a person guessing whether it acts on the file or on the box
+pub const ACKNOWLEDGE: &str = " any key close ";
 
 pub const SEARCH: &str = "search";
 
-/// How many todos a query found: `12 matches`, `1 match`.
+/// What a `d` on a whole file takes with it: the size first, then what is inside, and only
+/// the parts that are there — a zero is not worth a sentence in a question.
+pub fn file_facts(facts: &crate::state::confirm::Facts) -> String {
+    let mut said = Vec::new();
+    match (facts.too_long, facts.lines) {
+        (true, _) => said.push("too long to read".to_owned()),
+        (false, 1) => said.push("1 line".to_owned()),
+        (false, lines) => said.push(format!("{lines} lines")),
+    }
+    match facts.todos {
+        0 => said.push("no todos".to_owned()),
+        1 => said.push("1 todo".to_owned()),
+        todos => said.push(format!("{todos} todos")),
+    }
+    if facts.done > 0 {
+        said.push(format!("{} done", facts.done));
+    }
+    if facts.tags > 0 {
+        said.push(match facts.tags {
+            1 => "1 tag".to_owned(),
+            tags => format!("{tags} tags"),
+        });
+    }
+    if facts.assignees > 0 {
+        said.push(match facts.assignees {
+            1 => "1 person".to_owned(),
+            people => format!("{people} people"),
+        });
+    }
+    for (rank, count) in ['A', 'B', 'C', 'D'].into_iter().zip(facts.prios) {
+        if count > 0 {
+            said.push(format!("{rank}{count}"));
+        }
+    }
+    said.join(", ")
+}
+
 pub fn matches(count: usize) -> String {
     match count {
         1 => "1 match".to_owned(),
         count => format!("{count} matches"),
     }
 }
-pub const NEW_TODO: &str = "new todo";
+pub const NEW_TODO: &str = "new · todo title";
+pub const EDIT_TODO: &str = "edit · todo title";
+pub const DESCRIPTION: &str = "description";
+
+/// A field that has reached the size OPS would accept: what is full, the number, and what that
+/// means for the next keystroke. The number is the standard's, so it is not rounded into KiB.
+pub fn field_full(on_description: bool, limit: usize) -> String {
+    let what = if on_description { DESCRIPTION } else { "title" };
+    format!("{what} is at the OPS limit of {limit} bytes, so nothing more fits")
+}
 pub const NEW_HEADING: &str = "new heading";
 pub const CONFLICT: &str = "changed on disk";
-pub const KEEP_MINE: &str = "Y keep mine";
-pub const TAKE_THEIRS: &str = "t take theirs";
-pub const CONFLICT_KEYS: &str = " Y keep mine · t take theirs · q quit ";
+pub const KEEP_MINE: &str = "M keep mine";
+pub const TAKE_THEIRS: &str = "T take theirs";
+// The answers live on the border; the tools are named beside their own commands in the body,
+// because a command is what resolves a conflict and the letter that copies it is the easiest thing
+// in a box to miss.
+pub const CONFLICT_KEYS: &str = " M keep mine · T take theirs · q quit ";
+// The message in the box that carries the warning: what happened, and where our version went. Three
+// short facts and no advice — the box under it says which key keeps which file, and the commands are
+// printed beside it.
+pub fn conflict_what(disk: &str, copy: Option<&str>) -> Vec<String> {
+    let mut rows = vec![
+        format!("{} changed on disk since it was read.", at_the_end(disk)),
+        "Your change could not be applied.".to_owned(),
+    ];
+    match copy {
+        Some(copy) => rows.push(format!("Your version is in {}.", at_the_end(copy))),
+        // the rare case: the folder refused the copy, so there is nowhere to point at
+        None => rows.push("Your version could not be saved beside it.".to_owned()),
+    }
+    rows
+}
+
+// A path read from its end: the file's own name is what says which file it is.
+fn at_the_end(path: &str) -> String {
+    shorten(path, SHORTENED_PATH)
+}
+
+// How much of a path the question keeps when it has to cut one.
+const SHORTENED_PATH: usize = 60;
+
+// Which version is which, in the box under the warning. The two sides name the file they are in,
+// because *mine* and *theirs* are only clear once a person can see which of the two they keep.
+pub fn conflict_sides(disk: &str, copy: Option<&str>) -> Vec<String> {
+    let Some(copy) = copy else {
+        return Vec::new();
+    };
+    // one label width, so the two files sit under each other
+    let label = 14_usize;
+    vec![
+        format!("{:<label$} {copy} (in memory)", "M keeps mine"),
+        format!("{:<label$} {disk} (on disk)", "T keeps theirs"),
+    ]
+}
+
+// The commands that show the two files, one per tool: the words that name the key, and the command
+// itself, which the drawing sets apart because it is the one text in the box that is meant to be run.
+pub fn conflict_tools(disk: &str, copy: Option<&str>) -> Vec<(String, String)> {
+    let Some(copy) = copy else {
+        return Vec::new();
+    };
+    Tool::ALL
+        .iter()
+        .map(|tool| {
+            (
+                format!("{} copies ", tool.key()),
+                command(*tool, disk, copy),
+            )
+        })
+        .collect()
+}
+
+// The command that shows the two files, one per tool, ready to paste: the file on disk first, our
+// copy second, the way the question asks. Both paths are quoted for the shell, so a folder with a
+// space or a dollar sign in its name is still one word.
+pub fn command(tool: Tool, disk: &str, copy: &str) -> String {
+    let (disk, copy) = (quoted(disk), quoted(copy));
+    match tool {
+        Tool::Diff => format!("diff -u {disk} {copy}"),
+        Tool::Git => format!("git diff --no-index -- {disk} {copy}"),
+        Tool::Vim => format!("vim -d {disk} {copy}"),
+    }
+}
+
+// A path a shell reads as one word, whatever is in it.
+fn quoted(path: &str) -> String {
+    format!("'{}'", path.replace('\'', r"'\''"))
+}
+
 pub const NEW_FILE: &str = "new todos file";
-pub const KEYS: &str = "keys";
+pub const HELP: &str = "help";
 pub const DELETE_TODO: &str = "delete todo";
 pub const DELETE_FILE: &str = "delete file";
-
-// --- controls, right-aligned in a popup's bottom border ---------------------
-//
-// Padded, because a border title is drawn between two corners and needs a column
-// either side of it.
+// What a deleted file costs, in the same shape the tidy's question uses: the cost, then
+// nothing to reassure (RFC-046, RFC-057 rule 4).
+pub const DELETE_LOSE: &str = "The whole file goes, and there is no undo.";
+pub const TIDY_FILE: &str = "tidy";
+// What the tidy is, in the words the question uses: the reassurance first, then the
+// one thing it costs, then the ask (RFC-046).
+// What it rebuilds is the list a person is agreeing to: the order, the blank lines, and the column
+// a description sits in (RFC-071 rule 6).
+pub const TIDY_WHAT: &str =
+    "Tidying is not destructive: every todo stays, and the order, blank lines and indentation are rebuilt.";
+pub const TIDY_LOSE: &str = "The whole file is rewritten in place, though, and there is no undo.";
+pub const TIDY_ASK: &str = "Confirm to proceed.";
 
 pub const CANCEL_ADD: &str = " esc cancel · enter add ";
+// A todo is typed into two fields: the title, and the description under it. The title's frame says
+// how to reach the description and how to save; the description's says the way back and what
+// `enter` means there, and offers no `esc` because it has none (RFC-066 rule 8).
+pub const TITLE_ADD: &str = " esc cancel · tab description · enter add ";
+pub const TITLE_EDIT: &str = " esc cancel · tab description · enter save ";
+pub const DESCRIPTION_KEYS: &str = " tab title · enter new line ";
 pub const CANCEL_CREATE: &str = " esc cancel · enter create ";
 pub const CANCEL_DELETE_TODO: &str = " esc cancel · Y delete ";
 pub const CANCEL_DELETE_FILE: &str = " esc cancel · Y delete ";
+pub const CANCEL_TIDY_FILE: &str = " esc cancel · Y tidy ";
 pub const CLOSE_KEYS: &str = " esc close ";
 pub const LAST_KEY: &str = " press a key to see what arrives ";
-
-// --- the same controls, as the bar spells them ------------------------------
-//
-// Unpadded and separate: the bar joins its keys with ` · ` itself, so a padded
-// string there would be a double space.
 
 pub const ESC_CANCEL: &str = "esc cancel";
 pub const ENTER_ADD: &str = "enter add";
 pub const ENTER_SAVE: &str = "enter save";
+pub const TAB_DESCRIPTION: &str = "tab description";
+pub const TAB_TITLE: &str = "tab title";
+/// The title's own split: what was typed past the caret becomes the description. Offered only
+/// while there are words on both sides of the caret, because that is the only time it does
+/// anything (RFC-070).
+pub const B_SPLIT: &str = "b split";
+pub const ENTER_NEW_LINE: &str = "enter new line";
 pub const ENTER_CREATE: &str = "enter create";
 pub const ENTER_JUMP: &str = "enter jump";
 pub const ESC_CLOSE: &str = "esc close";
 pub const Q_QUIT: &str = "q quit";
 pub const Y_DELETE: &str = "Y delete";
+pub const Y_TIDY: &str = "Y tidy";
 pub const PICK: &str = "↑/↓ pick";
 pub const SEARCH_KEY: &str = "f";
 pub const CLEAR_SEARCH: &str = "ctrl+u clear";
 
-/// The keys in a search's own border: leaving is always possible, going somewhere
-/// is not, so `enter` is only offered while a hit is selected.
 pub fn search_keys(can_jump: bool) -> String {
     if can_jump {
         format!(" {ESC_CANCEL} · {ENTER_JUMP} ")
@@ -132,53 +272,43 @@ pub fn search_keys(can_jump: bool) -> String {
     }
 }
 
-// --- what went wrong, or would ---------------------------------------------
-
-/// The heading a collection shows above its todos. Rendered, never written: a
-/// collection is a view of files, not a file.
+// The heading a collection must_contain above its todos. Rendered, never written: a
+// collection is a view of files, not a file.
 pub fn collection_heading(kind: &str, name: &str) -> String {
     format!("# {kind} {name} todo collection")
 }
 
-/// What the history panel is showing while a collection is open.
-pub fn history_of(path: &str) -> String {
-    format!("{} · {path}", titled(3, HISTORY))
-}
-
-/// A collection is a view, not a place: there is no line to move a todo to.
-pub const NO_MOVING: &str = "a collection has no order of its own to move in";
-
-/// A conflict, resolved by taking the file's version.
-pub fn took_theirs() -> String {
-    "took the file's version".to_owned()
-}
-
-/// A conflict, resolved by keeping ours.
-pub fn kept_mine() -> String {
-    "kept your version".to_owned()
-}
-
-/// The heading a new file is born with: the folder it lives in.
 pub fn new_file(folder: &str) -> String {
     if folder.is_empty() {
         String::new()
     } else {
-        format!("# {folder} todos\n\n")
+        // no blank line after the heading: a new file is a tidy file, and the tidy puts the
+        // blank line in front of the first block that arrives, not behind the heading
+        format!("# {folder} todos\n")
     }
 }
 
-/// A heading with nothing in it is not a heading.
 pub const NEEDS_A_HEADING: &str = "a heading needs a title";
 
-/// A todo with nothing in it is not a todo.
 pub const NEEDS_A_TITLE: &str = "a todo needs a title";
 
-/// A file's path, a heading's text or a todo's OPS document is on the clipboard.
+// What a delete takes besides the todo: the description under it is the todo's (RFC-066).
+pub fn delete_under(count: usize) -> String {
+    match count {
+        1 => "and the description line under it".to_owned(),
+        count => format!("and the {count} description lines under it"),
+    }
+}
+pub const STILL_READING: &str = "still reading the folder";
+
 pub fn copied(what: &str) -> String {
     format!("copied {what}")
 }
 
-/// How many todo lines a pasted document became.
+pub fn cut(what: &str) -> String {
+    format!("cut {what}")
+}
+
 pub fn pasted(count: usize) -> String {
     match count {
         1 => "pasted 1 todo".to_owned(),
@@ -186,57 +316,56 @@ pub fn pasted(count: usize) -> String {
     }
 }
 
-/// A paste that is not an OPS document: nothing was written, and the reason is that
-/// the file only ever gets todo lines, not whatever was on the clipboard.
-pub const NOT_OPS: &str = "not an OPS document — nothing was pasted";
-
-/// An OPS document that holds no todos.
 pub const NO_TODOS_IN_OPS: &str = "that document holds no todos";
 
-/// A paste where a todo has no file to go in.
-pub const PASTE_NOT_HERE: &str = "a pasted todo goes into a file's todos";
+pub const PASTE_NOT_HERE: &str = "a todo is pasted with p and P, in a todo file";
 
-/// A check on a comment todo: the only way to close one is to remove the comment,
-/// and the only way to track one is to copy it into a todo file.
-pub const COMMENT_NO_CHECK: &str =
-    "a todo comment is closed by deleting it, or copied into a todo file";
+pub const CANNOT_PASTE: &str = "cannot paste";
+pub const NOTHING_YANKED: &str = "nothing was yanked or cut, so there is nothing to paste";
+pub const NOT_A_TODO: &str = "what was yanked is not a todo, so nothing was pasted";
 
-/// A new todo in a file whose todos are comments: the line is written by hand, in
-/// the code that needs it, because only a person knows where in the code it goes.
-pub const COMMENT_NO_ADD: &str = "a todo comment is written by hand, in its own line of code";
+pub const CANNOT_CUT: &str = "cannot cut";
+pub const CUT_NOT_FOUND: &str = "The file on disk changed, so the line could not be found. The todo was \
+     copied but not removed, so the cut did not complete. You can still paste the copy with p, and the \
+     original may still be in the file with different words.";
 
-/// A move of a todo that is a comment: the line sits where the code around it
-/// needs it, and moving it would move it away from what it is about.
-pub const COMMENT_NO_MOVE: &str = "a todo comment stays with the code it is about";
-
-/// A search with no result is not an error, so it is not coloured like one.
 pub const NO_MATCH: &str = "no todo matches";
 
-/// The line a write anchored to no longer reads as it left it.
-pub const LINE_MOVED: &str = "that line changed since then";
-
-/// Appended to `LINE_MOVED`: the app re-reads the file on its own.
-pub const IT_RELOADS: &str = "it reloads on its own";
-
-/// A write cannot be redone before the write it undoes.
-pub const BLOCKED: &str = "enable the write below it first";
-
-/// There is nothing above or below to swap with.
 pub fn nothing_to_swap(way: &str) -> String {
     format!("nothing {way} it to swap with")
 }
 
-/// A new file never overwrites one.
+// A new file never overwrites one.
+pub const NOT_A_TODO_FILE: &str = "a todo file ends in .md";
+
 pub fn already_there(name: &str) -> String {
     format!("{name} is already there — nothing is overwritten")
 }
 
-/// A path that walks out of the tree the tool was opened on.
-pub fn keep_inside(root: &str) -> String {
+pub fn keep_the_path_inside(root: &str) -> String {
     format!("keep the path inside {root}")
 }
 
-/// A file over the line limit is listed, never opened.
+// A file over the line limit is listed, never opened.
 pub fn too_long(shown: &str, lines: usize) -> String {
     format!("{shown}: more than {lines} lines, not opened")
+}
+
+pub const COLLECTION: &str = "collection";
+
+pub const FILE_VIEW: &str = "file view";
+
+pub const GENERAL: &str = "general";
+
+pub const TYPING: &str = "typing";
+
+pub const COLLECTION_KEYS_NOTE: [&str; 2] = ["the keys above, but", "no n, e, d or K / J"];
+
+// A panel's title: `[n] files`, the number being the key that jumps to it.
+//
+// Fixed numbers, not reading order: the layout changes between a folder session and
+// a single-file one, and a number that moved with the layout would be a different key
+// in each (RFC-001).
+pub fn titled(number: u8, name: &str) -> String {
+    format!("[{number}] {name}")
 }

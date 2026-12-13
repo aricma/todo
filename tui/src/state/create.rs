@@ -1,9 +1,4 @@
-//! Creating a todo file: the folder typed, what that folder offers, and why the
-//! path is refused.
-//!
-//! Only the folder is typed. The file always gets the one name the scan looks for,
-//! so nobody has to remember which names count.
-
+use std::ffi::OsStr;
 use std::path::{Component, Path, PathBuf};
 
 use super::prompt::Prompt;
@@ -11,32 +6,36 @@ use crate::disk;
 use crate::helpers::split_path;
 use crate::text;
 
-/// The name a file created here always gets.
+/// The name a folder with nothing to read gets.
 pub const FILE_NAME: &str = "TODOs.md";
 
-/// How many folders are offered at once: enough to pick from, few enough that the
-/// field stays a field.
-const OFFERS: usize = 5;
+/// The names a todo file goes by, offered before any folder is.
+pub const TODO_NAMES: [&str; 2] = ["TODOs.md", "Tasks.md"];
 
-/// The whole state of the new-file field.
+/// How many folders are offered after the two names.
+const FOLDERS: usize = 3;
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Create {
     pub prompt: Prompt,
-    /// Folders that continue what was typed, as paths of the same shape.
     pub suggestions: Vec<String>,
-    /// The one the arrows marked, if any.
     pub selected: Option<usize>,
-    /// Why `Enter` is blocked, shown above the controls.
     pub refusal: Option<String>,
-    /// What the typed path is resolved against.
     root: PathBuf,
 }
 
 impl Create {
-    /// `start` is the folder the field opens on, as it is typed: `./web` or `.`.
+    /// A field on `<start>/`, with the caret after the slash: the prefilled folder is text
+    /// like any other, and the file name is the next thing typed.
     pub fn new(root: &Path, start: &str) -> Self {
+        let start = start.trim_end_matches('/');
+        let typed = if start.is_empty() {
+            String::new()
+        } else {
+            format!("{start}/")
+        };
         let mut create = Self {
-            prompt: Prompt::new(start),
+            prompt: Prompt::new(&typed),
             suggestions: Vec::new(),
             selected: None,
             refusal: None,
@@ -46,30 +45,25 @@ impl Create {
         create
     }
 
-    /// The typed path, as a folder under the root.
-    pub fn folder(&self) -> PathBuf {
-        self.root.join(self.prompt.text().trim())
-    }
-
-    /// Where the file will be made.
-    pub fn file(&self) -> PathBuf {
-        self.folder().join(FILE_NAME)
-    }
-
-    /// The typed path as it is joined to the root, for `create_dir_all`.
     pub fn typed(&self) -> &str {
         self.prompt.text().trim()
     }
 
-    /// Work out what the folder offers and whether it may be used. Cheap enough to
-    /// run on every keystroke, and always right after work is typed.
+    /// The file that would be made. Only meaningful while `refusal` is `None`.
+    pub fn target(&self) -> PathBuf {
+        self.root.join(self.typed())
+    }
+
+    pub fn prompt_mut(&mut self) -> &mut Prompt {
+        &mut self.prompt
+    }
+
     pub fn refresh(&mut self) {
         self.selected = None;
         self.suggestions = self.offers();
         self.refusal = self.refuse();
     }
 
-    /// Mark a suggestion, `⬆`/`⬇` among them.
     pub fn mark(&mut self, delta: isize) {
         let last = self.suggestions.len().saturating_sub(1);
         if self.suggestions.is_empty() {
@@ -83,166 +77,214 @@ impl Create {
         });
     }
 
-    /// Type one character. A marked suggestion is taken first, so marking one and
-    /// typing on is a single motion instead of two.
+    /// Take the highlighted suggestion as the text, with the caret at its end: the field is
+    /// what will be made, so a chosen name is written into it and can be edited again.
+    pub fn choose(&mut self) -> bool {
+        let Some(chosen) = self
+            .selected
+            .and_then(|at| self.suggestions.get(at))
+            .cloned()
+        else {
+            return false;
+        };
+        self.prompt = Prompt::new(&chosen);
+        self.refresh();
+        true
+    }
+
     pub fn accept(&mut self, character: char) {
-        if let Some(chosen) = self.selected.and_then(|index| self.suggestions.get(index)) {
-            let chosen = chosen.clone();
-            self.prompt = Prompt::new(&chosen);
-        }
         self.prompt.insert(character);
         self.refresh();
     }
 
-    /// Move, erase or jump: all of it ends with the offers and the refusal
-    /// re-derived, because every one of them changes the path.
-    pub fn prompt_mut(&mut self) -> &mut Prompt {
-        &mut self.prompt
-    }
-
-    /// The folders one level under what was typed, as far as they match it.
+    /// The two names a todo file goes by, always, so a name already typed can be swapped for
+    /// the other one; then the folders under the one being typed. What is already the field is
+    /// not offered again.
     fn offers(&self) -> Vec<String> {
-        let (folder, typed) = split(self.typed(), &self.root);
-        disk::folders_in(&self.root.join(&folder))
-            .into_iter()
-            .filter(|name| name.starts_with(&typed))
-            .take(OFFERS)
+        let (folder, leaf) = split_path(self.prompt.text());
+        let base = self.root.join(&folder);
+        let wanted = format!("{folder}{leaf}");
+        let written = self.typed().to_owned();
+        let mut offers: Vec<String> = TODO_NAMES
+            .iter()
             .map(|name| format!("{folder}{name}"))
-            .collect()
+            .collect();
+        offers.extend(
+            disk::folders_in(&base)
+                .into_iter()
+                .filter(|name| !holds_a_todo_file(&base.join(name)))
+                .map(|name| format!("{folder}{name}/"))
+                .filter(|name| name.starts_with(&wanted))
+                .take(FOLDERS),
+        );
+        offers.retain(|offer| *offer != written);
+        offers
     }
 
-    /// Why this path cannot be used, if it cannot.
     fn refuse(&self) -> Option<String> {
-        // nothing typed is the root itself: the field shows `./TODOs.md`, so that
-        // is a path a person can see and read before pressing enter
-        if Path::new(self.typed())
+        let typed = self.typed();
+        // an empty field is a question not yet answered, not a mistake
+        if typed.is_empty() {
+            return None;
+        }
+        if Path::new(typed)
             .components()
             .any(|part| part == Component::ParentDir)
         {
-            return Some(text::keep_inside(&self.root.display().to_string()));
+            return Some(text::keep_the_path_inside(&self.root.display().to_string()));
         }
-        self.file().exists().then(|| text::already_there(FILE_NAME))
+        if !is_a_todo_file(Path::new(typed)) {
+            return Some(text::NOT_A_TODO_FILE.to_owned());
+        }
+        self.target()
+            .exists()
+            .then(|| text::already_there(&self.display_target()))
+    }
+
+    fn display_target(&self) -> String {
+        let path = self.target();
+        path.strip_prefix(&self.root).map_or_else(
+            |_| path.display().to_string(),
+            |rest| rest.display().to_string(),
+        )
     }
 }
 
-/// The folder and the part of the name typed after it: `web/sr` is `web/` and
-/// `sr`, so an offer is `folder + name`.
-///
-/// A path that already *is* a folder has no name being typed, so `web` offers what
-/// is inside it exactly like `web/` does.
-fn split(text: &str, root: &Path) -> (String, String) {
-    if text.is_empty() {
-        return (String::new(), String::new());
-    }
-    if !text.ends_with('/') && root.join(text).is_dir() {
-        return (format!("{text}/"), String::new());
-    }
-    split_path(text)
+/// Whether a path names a markdown file: the only thing this app makes.
+pub fn is_a_todo_file(path: &Path) -> bool {
+    path.extension() == Some(OsStr::new("md"))
+        && path
+            .file_name()
+            .is_some_and(|name| !name.to_string_lossy().trim_end_matches(".md").is_empty())
+}
+
+fn holds_a_todo_file(folder: &Path) -> bool {
+    std::fs::read_dir(folder)
+        .is_ok_and(|entries| entries.flatten().any(|entry| is_a_todo_file(&entry.path())))
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{split, Create, FILE_NAME};
+    use behave::prelude::*;
+
+    use super::Create;
 
     fn tree() -> tempfile::TempDir {
-        let tmp = tempfile::tempdir().unwrap();
+        let tmp = crate::testing::scratch();
         for folder in ["src", "tmp", "tests"] {
             std::fs::create_dir_all(tmp.path().join(folder)).unwrap();
         }
         std::fs::create_dir_all(tmp.path().join("src/inner")).unwrap();
+        std::fs::write(tmp.path().join("src/TODOs.md"), "").unwrap();
         std::fs::write(tmp.path().join("file.md"), "").unwrap();
         std::fs::create_dir_all(tmp.path().join(".hidden")).unwrap();
         tmp
     }
 
-    #[test]
-    fn a_path_splits_into_its_folder_and_the_part_being_typed() {
-        let root = std::path::Path::new("/nowhere");
-        assert_eq!(
-            split("./web/sr", root),
-            ("./web/".to_owned(), "sr".to_owned())
-        );
-        assert_eq!(split("./web/", root), ("./web/".to_owned(), String::new()));
-        assert_eq!(split("src", root), (String::new(), "src".to_owned()));
-        assert_eq!(split("", root), (String::new(), String::new()));
+    fn create(root: &std::path::Path, start: &str) -> Create {
+        Create::new(root, start)
     }
 
-    #[test]
-    fn only_folders_that_match_are_offered_and_never_hidden_ones() {
-        let tmp = tree();
-        let create = Create::new(tmp.path(), "");
-        let offers = create.suggestions;
-        assert_eq!(offers, vec!["src", "tests", "tmp"], "{offers:?}");
+    behave! {
+        "making a file" {
+            "the folder is prefilled as text, with the caret after the slash" {
+                let tmp = tree();
+                let field = create(tmp.path(), "src/inner");
+                expect!(field.typed().to_owned()).to_equal("src/inner/".to_owned())?;
+                expect!(field.prompt.cursor()).to_equal("src/inner/".chars().count())?;
+            }
 
-        let mut typed = Create::new(tmp.path(), "sr");
-        assert_eq!(typed.suggestions, vec!["src"]);
-        // typing the last letter finishes the folder name, so the offers move
-        // inside it rather than repeating what was just typed
-        typed.accept('c');
-        assert_eq!(typed.typed(), "src");
-        assert_eq!(typed.suggestions, vec!["src/inner"]);
-        assert_eq!(typed.file(), tmp.path().join("src").join(FILE_NAME));
-    }
+            "a session at the root prefills nothing, because there is no folder to name" {
+                let tmp = tree();
+                expect!(create(tmp.path(), "").typed().to_owned()).to_equal(String::new())?;
+            }
 
-    #[test]
-    fn the_arrows_mark_one_of_the_offers_and_typing_takes_it() {
-        let tmp = tree();
-        let mut create = Create::new(tmp.path(), "");
-        assert_eq!(create.selected, None);
-        create.mark(1);
-        assert_eq!(create.selected, Some(0));
-        create.mark(1);
-        assert_eq!(create.selected, Some(1));
-        create.mark(-1);
-        assert_eq!(create.selected, Some(0));
+            "the two names come first, then the folders that hold no todo file" {
+                let tmp = tree();
+                let field = create(tmp.path(), "");
+                expect!(field.suggestions.clone()).to_equal(vec![
+                    "TODOs.md".to_owned(),
+                    "Tasks.md".to_owned(),
+                    "tests/".to_owned(),
+                    "tmp/".to_owned(),
+                ])?;
+                // `src` holds a todo file already and `.hidden` is not offered
+                expect!(field.suggestions.iter().any(|name| name == "src/")).to_be_false()?;
+            }
 
-        // typing on continues from the marked folder
-        create.accept('/');
-        assert_eq!(create.typed(), "src/");
-        assert_eq!(create.selected, None, "the mark was spent");
-        assert_eq!(create.suggestions, vec!["src/inner"]);
-    }
+            "the names stay while the folders narrow to what is typed" {
+                let tmp = tree();
+                let mut field = create(tmp.path(), "");
+                for character in "tmp".chars() {
+                    field.accept(character);
+                }
+                expect!(field.suggestions.clone()).to_equal(vec![
+                    "TODOs.md".to_owned(),
+                    "Tasks.md".to_owned(),
+                    "tmp/".to_owned(),
+                ])?;
+            }
 
-    #[test]
-    fn a_file_that_is_already_there_blocks_enter() {
-        let tmp = tree();
-        let mut create = Create::new(tmp.path(), "");
-        assert_eq!(create.refusal, None);
-        create.accept('s');
-        create.accept('r');
-        create.accept('c');
-        assert_eq!(create.typed(), "src");
-        // ./src exists but is empty: the file is what matters, so this is allowed
-        assert_eq!(create.refusal, None);
-        std::fs::write(tmp.path().join("src").join(FILE_NAME), "").unwrap();
-        create.refresh();
-        assert_eq!(
-            create.refusal.as_deref(),
-            Some("TODOs.md is already there — nothing is overwritten")
-        );
-    }
+            "the name already typed is not offered back" {
+                let tmp = tree();
+                let mut field = create(tmp.path(), "");
+                for character in "TODOs.md".chars() {
+                    field.accept(character);
+                }
+                expect!(field.suggestions.clone()).to_equal(vec!["Tasks.md".to_owned()])?;
+            }
 
-    #[test]
-    fn a_path_out_of_the_root_is_refused_and_nothing_typed_is_the_root() {
-        let tmp = tree();
-        let mut create = Create::new(tmp.path(), "..");
-        assert!(create
-            .refusal
-            .as_deref()
-            .is_some_and(|why| why.contains("inside")));
-        // asking again about the same path is the same answer
-        create.refresh();
-        assert!(create.refusal.is_some());
+            "a chosen suggestion becomes the text, with the caret at its end" {
+                let tmp = tree();
+                let mut field = create(tmp.path(), "");
+                field.mark(1);
+                expect!(field.selected).to_equal(Some(0))?;
+                expect!(field.choose()).to_be_true()?;
+                expect!(field.typed().to_owned()).to_equal("TODOs.md".to_owned())?;
+                expect!(field.prompt.cursor()).to_equal(8)?;
+            }
 
-        // nothing typed is `./TODOs.md`: a path the field shows in full, so it is
-        // allowed, and it is the root that has no todo file in the fixture
-        let root = Create::new(tmp.path(), "");
-        assert_eq!(root.refusal, None);
-        assert_eq!(root.suggestions.len(), 3, "the root's own folders");
-        assert_eq!(
-            std::fs::read_dir(tmp.path()).unwrap().count(),
-            5,
-            "nothing was made"
-        );
+            "a name that is not markdown is refused until it ends in md" {
+                let tmp = tree();
+                let mut field = create(tmp.path(), "");
+                for character in "notes".chars() {
+                    field.accept(character);
+                }
+                expect!(field.refusal.clone()).to_equal(Some(crate::text::NOT_A_TODO_FILE.to_owned()))?;
+                field.accept('.');
+                field.accept('m');
+                field.accept('d');
+                expect!(field.refusal.clone()).to_be_none()?;
+                expect!(field.target()).to_equal(tmp.path().join("notes.md"))?;
+            }
+
+            "a file that is already there is refused" {
+                let tmp = tree();
+                let mut field = create(tmp.path(), "");
+                for character in "file.md".chars() {
+                    field.accept(character);
+                }
+                expect!(field.refusal.clone()).to_equal(Some(crate::text::already_there("file.md")))?;
+            }
+
+            "a path that climbs out of the root is refused" {
+                let tmp = tree();
+                let mut field = create(tmp.path(), "");
+                for character in "../x.md".chars() {
+                    field.accept(character);
+                }
+                expect!(field.refusal.is_some()).to_be_true()?;
+            }
+
+            "a file in a folder that does not exist yet names the folder it makes" {
+                let tmp = tree();
+                let mut field = create(tmp.path(), "");
+                for character in "new/one.md".chars() {
+                    field.accept(character);
+                }
+                expect!(field.refusal.clone()).to_be_none()?;
+                expect!(field.target()).to_equal(tmp.path().join("new/one.md"))?;
+            }
+        }
     }
 }

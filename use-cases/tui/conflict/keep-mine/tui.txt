@@ -1,0 +1,11 @@
+wait: pay rent
+key: right
+key: e
+wait: edit · todo title
+# somebody else rewrites the line while the field is open
+write: TODOs.md = # todos\n\n- [ ] pay rent, changed\n
+key: enter
+wait: changed on disk
+# mine is the document in memory, which is the line before the field was opened
+key: M
+wait: keep

@@ -8,7 +8,7 @@ tool is for:
 ```
 run::core/check-a-todo/tui.txt
 run::cli/format/fixes-checkbox-and-letter-case/cli.txt
-run::tui/history/undo-a-check/tui.txt
+run::tui/search/a-done-todo-shows-its-checkbox/tui.txt
 ```
 
 ## Three scopes, and what belongs where
@@ -61,12 +61,25 @@ The steps a person takes, in order, and what the finished screen must show:
 
 ```
 open: file                        # optional: open TODOs.md itself, not its folder
+open: file retry.rs               # or a file of the case by name
 key: right                        # a named key, or one character
 text: ship it #infra @dave        # literal characters; a trailing space is kept
 paste: [{"title": "pay rent"}]     # a bracketed paste, as a terminal sends it
-wait: esc cancel · enter add      # poll the screen until this appears (5 s)
+wait: esc cancel · enter add      # poll the screen until this appears (10 s)
+wait-gone: reading files          # poll until this has gone — the walk has landed
 screen: [x] (A) pay rent #home    # the finished screen must contain this
 ```
+
+Two more steps exist for what a session must see happen around it:
+
+```
+write: extra/TODOs.md = - [ ] from outside   # a file another program makes, and only R finds
+resize: 79x24                               # the window changing under the session
+```
+
+`write:` takes `<path> = <text>` relative to the case's folder, with `\n` for a newline, so a
+write can happen halfway through the keys. `gone:`, next to `screen:`, names a file that must not be
+there when the case ends — a delete is proved by an absence.
 
 `key:` names: `tab backtab up down left right home end delete space enter esc q
 ctrl-c ctrl-f ctrl-u cmd-f alt-up alt-down meta-down shift-down ctrl-down`, or any
@@ -75,10 +88,26 @@ differs: `cmd-f` is the kitty protocol's encoding of a command key (`CSI 102 ; 9
 and a terminal that does not speak it simply sends nothing. The app itself only needs
 plain letters for its own keys, so a case can nearly always use one.
 
-The steps **must end with a `wait:`**: the file is compared as soon as the screen
+The steps **must end with a wait** (`wait:` or `wait-gone:`): the file is compared as soon as the screen
 settles, and the wait is what proves the last action landed before that. `screen:`
 lines come after the steps and are checked on the finished screen — the drawn
 expectation, which is the only thing a screen user can see.
+
+**A wait has to name something only a loaded session has.** The screen is drawn before
+the tree is read, so the panel titles and the status bar are already there while the
+file list is not: `wait: files` matches the `← files` of the bar, and the keys that
+follow land on a screen with nothing in it yet. Wait for a row — a file with its
+numbers, a todo, a heading — not for a word the first frame carries anyway.
+
+A case that **makes or deletes a file** needs one more thing: the walk owns the list
+until it lands, and those keys are refused while it reads, so the case waits for that
+word to go. `reading files` is in the header from the first frame until the walk lands —
+`wait-gone: reading files` is the one line that says so, and a case that skips it can
+finish while the refusal it never saw is still being cleared.
+
+The same care applies to a question: `wait: delete file` matches the **status bar's**
+`d delete file`, so it proves nothing about the box. Wait for a line only the box has,
+like `esc cancel · Y delete`.
 
 ## `cli.txt`
 

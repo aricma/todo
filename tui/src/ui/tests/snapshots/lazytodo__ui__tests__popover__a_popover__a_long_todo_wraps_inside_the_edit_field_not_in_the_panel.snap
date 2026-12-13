@@ -1,0 +1,28 @@
+---
+source: tui/src/ui/tests/popover.rs
+expression: "crate::ui::tests::support::masked(&app, &screen(&app).join(\"\\n\"))"
+---
+ ✅  lazytodo · …/<tree>
+╭ [1] files ──────── ‹ ✔ › ──╮╭ ● [0] TODOs.md ────────────────────────────────╮
+│TODOs.md  0/1               ││1 # inbox                                       │
+│                            ││2                                               │
+│                            ││3 - [ ] a todo that is far too long to fit on   │
+│                            ││        one row of the field, because the field │
+│                            ││        is never wider than a sentence          │
+│                            ││                                                │
+│            ╭ edit · todo title ────────────────────────────────╮             │
+│            │ a todo that is far too long to fit on one row of  │             │
+│            │ the field, because the field is never wider than  │             │
+╰────────────│ a sentence                                        │             │
+╭ [2] index ─╰──────── esc cancel · tab description · enter save ╯             │
+│# inbox  0/1╭ description ──────────────────────────────────────╮             │
+│            │                                                   │             │
+│            ╰─────────────────────── tab title · enter new line ╯             │
+│                            ││                                                │
+│                            ││                                                │
+│                            ││                                                │
+│                            ││                                                │
+│                            ││                                                │
+╰────────────────────────────╯╰─────────────────────────────────────────── 0/1 ╯
+ ← files · f search · ? help · q quit · R read all again
+ esc cancel · tab description · enter save                               <version>

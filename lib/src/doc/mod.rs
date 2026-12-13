@@ -4,15 +4,19 @@
 //! `render` writes the same lines back, and the edits in `edit` touch exactly
 //! one line each.
 
+pub mod chapters;
 pub mod comment;
 pub mod edit;
 pub mod findings;
+pub mod fold;
 pub mod format;
 pub mod headings;
 pub mod parse;
 pub mod render;
 pub mod spans;
+pub mod tidy;
 
+pub use chapters::Chapter;
 pub use comment::Syntax;
 
 /// Where a file's todos come from.

@@ -1,7 +1,7 @@
 # RFC-007: Search
 
 - **Date:** 2026-10-02
-- **Related:** [RFC-005](RFC-005-collections.md), [RFC-008](RFC-008-history-and-undo.md)
+- **Related:** [RFC-005](RFC-005-collections.md)
 
 ## Context
 
@@ -24,9 +24,13 @@ about the whole scan rather than about the panel behind it.
    because a hit is something to jump to and act on.
 4. Matching **MUST** be fuzzy over the todo's body, ranked best first; equal scores
    **MUST** fall back to path and line so the list is stable between keystrokes.
-5. A hit **MUST** show the file (as the panel displays it), the line number and the
-   todo's body, because two todos with the same text exist and the line is what tells
-   them apart.
+5. A hit **MUST** show the file (as the panel displays it), the line number, the todo's
+   checkbox and its body, because two todos with the same text exist and the line is
+   what tells them apart — and a finished todo is not the one being looked for, so the
+   row has to say so before `enter` lands on it. The checkbox is drawn as the document
+   writes it, in one column so the bodies line up. A comment todo has no box in its file
+   and cannot be checked (RFC-016): it is undone until it is deleted, so it reads `[ ]`
+   like an open document todo, and every result has the same three columns.
 6. `enter` **MUST** jump to that todo and leave the cursor on it, in the panel that
    owns it — the file view for a file's todo, the collection's todos panel for a
    collection's — never in a third place.

@@ -1,80 +1,98 @@
-//! Helpers the TUI's own tests share, compiled only for tests.
-//!
-//! A test says what it wants on disk and what it expects on screen; the fixture
-//! directory, the render and the key plumbing live here once.
-
 use std::fs;
 
 use ratatui::backend::TestBackend;
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use ratatui::Terminal;
 
-use crate::state::action::Action;
+use crate::state::action::{Action, Pane};
 use crate::state::app::App;
 use crate::ui;
 
-/// The screen the tests render at, unless a test asks for another size.
-pub const WIDTH: u16 = 80;
-pub const HEIGHT: u16 = 24;
+pub const WIDTH: u16 = ui::MIN_WIDTH;
+pub const HEIGHT: u16 = ui::MIN_HEIGHT;
 
-/// An app opened on a scratch directory holding `sources` as files.
-///
-/// The directory is returned with it: dropping it would delete the files the
-/// app is still reading.
+// A fixture folder whose path is short and already the real one: `/var/folders/…` on a Mac is a
+// symlink to `/private/var/…`, so a tree made under it comes back with a different prefix than the
+// one the test typed, and a snapshot of the header would carry the platform's own path length.
+pub fn scratch() -> tempfile::TempDir {
+    let short = std::path::Path::new("/tmp");
+    let base = if short.is_dir() {
+        short.to_path_buf()
+    } else {
+        std::env::temp_dir()
+    };
+    let base = base.canonicalize().unwrap_or(base);
+    tempfile::Builder::new().tempdir_in(base).unwrap()
+}
+
+#[test]
+fn a_scratch_folder_is_already_the_real_one() {
+    // a session resolves the folder it opens, so a test that compares a path compares it with the
+    // one the session will hold
+    let (one, other) = (scratch(), scratch());
+    assert_eq!(one.path(), one.path().canonicalize().unwrap());
+    assert_ne!(one.path(), other.path(), "two tests get two folders");
+}
+
 pub fn app(sources: &[(&str, &str)]) -> (tempfile::TempDir, App) {
-    let scratch = tempfile::tempdir().unwrap();
+    let scratch = scratch();
     for (name, text) in sources {
         let path = scratch.path().join(name);
         fs::create_dir_all(path.parent().unwrap()).unwrap();
         fs::write(path, text).unwrap();
     }
-    let app = App::open(scratch.path()).unwrap();
+    let app = App::loaded(scratch.path()).unwrap();
     (scratch, app)
 }
 
-/// An app opened on a single file rather than a folder: no file list, no file
-/// pane.
+pub fn overview(app: &mut App) {
+    app.pane = Pane::Files;
+    app.move_cursor(0);
+    app.step_tab(-1);
+}
+
 pub fn single(source: &str) -> (tempfile::TempDir, App) {
-    let scratch = tempfile::tempdir().unwrap();
-    let path = scratch.path().join("TODOs.md");
+    single_named("TODOs.md", source)
+}
+
+pub fn single_named(name: &str, source: &str) -> (tempfile::TempDir, App) {
+    let scratch = scratch();
+    let path = scratch.path().join(name);
     fs::write(&path, source).unwrap();
-    let app = App::open(&path).unwrap();
+    let app = App::loaded(&path).unwrap();
     (scratch, app)
 }
 
-/// One key press.
+// A key arrives the way a terminal delivers it, so a test sees what a person sees: the
+// bookkeeping `on_key` does — the time to live of every message, the last key, the end of
+// automatic opening — is part of pressing a key, not part of the terminal.
 pub fn press(app: &mut App, code: KeyCode) -> Option<Action> {
-    app.press(code)
+    app.on_key(KeyEvent::new(code, KeyModifiers::NONE))
 }
 
-/// A key with a modifier held, as a terminal delivers opt+arrow.
 pub fn press_with(app: &mut App, code: KeyCode, modifiers: KeyModifiers) -> Option<Action> {
     app.on_key(KeyEvent::new(code, modifiers))
 }
 
-/// Type text one character at a time, as crossterm would deliver it.
 pub fn type_text(app: &mut App, text: &str) {
     for character in text.chars() {
-        app.press(KeyCode::Char(character));
+        app.on_key(KeyEvent::new(KeyCode::Char(character), KeyModifiers::NONE));
     }
 }
 
-/// The text a `Save` action wants written, or a panic naming what came instead.
-pub fn save_text(action: Option<Action>) -> String {
-    match action {
-        Some(Action::Save { text }) => text,
-        other => panic!("expected a save, got {other:?}"),
+// Do what the terminal does with an action: the same write path, the same disk.
+pub fn act(app: &mut App, action: Option<Action>) {
+    if let Some(action) = action {
+        crate::terminal::perform::perform(app, action);
     }
 }
 
-/// An app rendered at a size, for a test that inspects styles as well as text.
 pub fn terminal(app: &App, width: u16, height: u16) -> Terminal<TestBackend> {
     let mut terminal = Terminal::new(TestBackend::new(width, height)).unwrap();
     terminal.draw(|frame| ui::draw(frame, app)).unwrap();
     terminal
 }
 
-/// The rendered screen as text, one string per row.
 pub fn screen_at(app: &App, width: u16, height: u16) -> Vec<String> {
     let terminal = terminal(app, width, height);
     let buffer = terminal.backend().buffer().clone();
@@ -87,12 +105,20 @@ pub fn screen_at(app: &App, width: u16, height: u16) -> Vec<String> {
         .collect()
 }
 
-/// The rendered screen at the default size.
 pub fn screen(app: &App) -> Vec<String> {
     screen_at(app, WIDTH, HEIGHT)
 }
 
-/// The first row containing `text`, for a test that then inspects a cell.
 pub fn row(app: &App, text: &str) -> Option<usize> {
     screen(app).iter().position(|line| line.contains(text))
+}
+
+pub fn must_contain(text: &impl AsRef<str>, wanted: &str) {
+    let text = text.as_ref();
+    assert!(text.contains(wanted), "{wanted:?} is not in {text:?}");
+}
+
+pub fn must_not_contain(text: &impl AsRef<str>, unwanted: &str) {
+    let text = text.as_ref();
+    assert!(!text.contains(unwanted), "{unwanted:?} is in {text:?}");
 }

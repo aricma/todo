@@ -1,0 +1,22 @@
+the delete question
+
+who       Someone about to remove a file from the list, who wants to see what is
+          in it before saying yes — the click a file list cannot give.
+
+given     A file with two todos, one of them done, one carrying a rank, a tag and
+          a person.
+
+expect    The question names the file, then says what goes: how many lines, how
+          many todos and how many of them are done, the tags, the people and the
+          ranks. `esc` cancels and nothing is written.
+
+why       A file is the biggest thing this tool can remove and it has no guard but
+          the question, so the question has to say what the yes costs. A todo's
+          delete says how much it takes; a file's says more because it takes more.
+
+behaviour The numbers are read when the key is pressed, not from the scan that
+          listed the file, because the line count and the ranks are not things the
+          scan keeps. Only the parts that are there are named: a file with no tags
+          says nothing about tags. A file the question names is a file the yes
+          takes, which is the row under the cursor even when the document beside
+          it is another one.

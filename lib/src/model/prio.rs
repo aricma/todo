@@ -22,6 +22,13 @@ impl Prio {
         }
     }
 
+    /// Where a todo sorts by rank: its letter, or one after every real rank for a todo
+    /// that has none. Tidy and a collection both order by this, so a file and a list
+    /// built from it cannot disagree about which todo comes first.
+    pub fn rank(prio: Option<Self>) -> char {
+        prio.map_or('E', Self::letter)
+    }
+
     /// The canonical, upper case letter.
     pub fn letter(self) -> char {
         match self {
@@ -36,6 +43,21 @@ impl Prio {
 #[cfg(test)]
 mod tests {
     use super::Prio;
+
+    #[test]
+    fn a_todo_with_no_rank_sorts_after_every_rank() {
+        let ranked = [Some(Prio::A), Some(Prio::B), Some(Prio::C), Some(Prio::D)];
+        for prio in ranked {
+            assert!(
+                Prio::rank(prio) < Prio::rank(None),
+                "{prio:?} sorts before no rank"
+            );
+        }
+        assert!(
+            Prio::rank(Some(Prio::A)) < Prio::rank(Some(Prio::D)),
+            "and the ranks keep their own order"
+        );
+    }
 
     #[test]
     fn letters_round_trip() {

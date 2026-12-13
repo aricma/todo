@@ -25,5 +25,7 @@ missing_errors_doc = "allow"
 missing_panics_doc = "allow"
 
 [profile.release]
-# Nothing debugger reads is shipped; `mask build` and the tarballs both get this.
 strip = true
+lto = true
+codegen-units = 1
+opt-level = "z"

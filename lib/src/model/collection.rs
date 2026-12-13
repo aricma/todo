@@ -7,6 +7,17 @@
 use std::fmt;
 use std::path::PathBuf;
 
+use crate::model::Prio;
+
+impl Collection {
+    /// Whether this names the same collection as `other`. A collection *is* its kind and its
+    /// name; the counts beside it are a fact about today, and comparing them would make
+    /// `#home` stop being `#home` the moment a todo was added (RFC-005).
+    pub fn is_same_collection(&self, other: &Self) -> bool {
+        self.kind == other.kind && self.name == other.name
+    }
+}
+
 /// Which of the two kinds of collection a name belongs to.
 ///
 /// They are separate namespaces: `#sam` is a tag and `@sam` is a person, and one
@@ -71,5 +82,11 @@ pub struct Item {
     pub lead: String,
     /// The body as written.
     pub body: String,
+    /// The body with the priority token and the tags and people set aside: the words a
+    /// cluster's order falls back to, because a `#tag` is not what a todo is called.
+    pub title: String,
+    /// The rank it carries, which comes before the words in that order: the same key the
+    /// tidy sorts a chapter by.
+    pub prio: Option<Prio>,
     pub done: bool,
 }

@@ -23,7 +23,7 @@ predict without counting.
 1. In a **document**, every line is shown, as it always was. Folding **MUST NOT** apply to
    a todo document: its prose is the document.
 2. In a **comment todo file**, a todo's line is shown, and **MUST** be shown with up to one
-   line of code above it and three below it — `ABOVE = 1`, `BELOW = 3` — so the note is read
+   line of code above it and three below it — one and three — so the note is read
    with the code it is about. The window **MUST NOT** be symmetric: see below.
 3. Lines that fall outside every such window **MUST** be replaced by a single `…` row at
    the start of the run they hide, and that row **MUST NOT** be numbered: the gutter is
@@ -43,7 +43,7 @@ predict without counting.
 
 ## How it is proven
 
-`use-cases/tui/read-a-comment-todo` opens a 24-line Rust file holding two comments: the
+One use case opens a 24-line Rust file holding two comments: the
 screen shows `…` where the first five lines were, the line above each note and the three
 below it, one `…` for the lines between them,
 and the file panel's row, the dim lead and the keys `e` and `d` — the case fails if the
@@ -79,16 +79,17 @@ kind of attention.
 ## Consequences
 
 - The file view's row arithmetic now has zero-height lines: things that scroll by line
-  index (`offset_for`, the cursor position, the "two rows for air" the reader can ask for)
-  must all agree that a hidden line takes no row. That is where a bug would hide.
+  index (where the window starts, where the cursor sits, the "two rows for air" the reader
+  can ask for) must all agree that a hidden line takes no row. That is where a bug would hide.
 - A file whose todos are close together reads almost as a whole file, which is correct:
   near-neighbours in the code are why the fold has nothing to do.
-- `ABOVE` and `BELOW` are two constants in one place. They are a taste decision, not a law;
+- The two numbers — one line above the note, three below — are named once. They are a taste
+  decision, not a law;
   one and three is what keeps a note's block above it and the first three lines of the
   change below it.
 - **The fold and the scroll arithmetic must agree**, and did not at first. A hidden line
   costs no row and the `…` that replaces a run costs one; giving the `…` zero height in
-  the row heights made `offset_for` return the first line *after* a folded run at the top
+  the row heights made the window start on the first line *after* a folded run at the top
   of a file, so the fold was computed, drawn nowhere, and the window started one line
   above the note with the rest of the file simply absent. The bug only appeared once the
   windows stopped hiding the start of a file — a five-line run at the top used to be shown

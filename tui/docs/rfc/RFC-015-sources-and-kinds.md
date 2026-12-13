@@ -1,7 +1,7 @@
 # RFC-015: Three sources, and what each one allows
 
 - **Date:** 2026-10-16
-- **Related:** [RFC-005](RFC-005-collections.md), [RFC-009](RFC-009-keys.md), [RFC-016](RFC-016-a-comment-todo.md), [RFC-017](RFC-017-the-tree-is-what-git-sees.md)
+- **Related:** [RFC-005](RFC-005-collections.md), [RFC-009](RFC-009-keys.md), [RFC-016](RFC-016-a-comment-todo.md), [RFC-017](RFC-017-files-to-ignore.md)
 
 ## Context
 
@@ -29,7 +29,7 @@ the difference has to be a thing in the program.
    the walk reads is a comment todo file. There is no way to make a `.md` file a comment one,
    and no way to make a `.rs` file a document.
 3. The kind **MUST** decide the key set (RFC-016), the same way in three places at once:
-   the key that is pressed, the row the status bar draws, and the keys page. A key that
+   the key that is pressed, the row the status bar draws, and the help page. A key that
    cannot act **MUST NOT** be offered, and **SHOULD** say why when pressed, rather than
    doing nothing.
 4. A collection's rows **MUST** carry the kind of the file they came from, and the key
@@ -58,11 +58,12 @@ same undo, the same collections and the same numbers — a second program could 
 
 ## Consequences
 
-- `Source` (`Document` / `Comment`) is on the parsed file, and the file panel's row carries
-  it, so nothing has to guess from the extension twice.
-- The bar's second row is no longer a pure function of the pane: `hints::Where` gained an
-  `INLINE` bit that a binding can be excluded by, so `x`, `space`, `n`, `K`/`J` and
-  `ctrl+↑/↓` are not drawn in a comment todo file.
+- A parsed file knows which kind it is — a **document**, whose lines are the todos, or a
+  file whose todos are **comments** — and the file panel's row carries that, so nothing has
+  to guess from the extension twice.
+- The bar's second row is no longer a pure function of the panel: the places a key works
+  gained the idea of *inside a file's body*, which a binding can be excluded from, so `x`,
+  `space`, `n`, `K`/`J` and `ctrl+↑/↓` are not drawn in a comment todo file.
 - Three refusals are new words on screen: that a comment cannot be checked, cannot be
   added to by the tool, and cannot be moved.
 - A test has to prove the two halves agree: a key absent from the bar must also be

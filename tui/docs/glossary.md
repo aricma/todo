@@ -12,12 +12,17 @@ list is right and the code is the bug.
 | --- | --- |
 | **header** | the top line: `✅ lazytodo · /where/it/was/opened`, and the right-hand end of it, where a **success message** appears |
 | **status bar** | the bottom line: the keys that work where the cursor is, and a **failure** or a rule explained |
-| **panel** | one framed box in the body of the screen. A panel draws one thing, has one title, and the title's number (`[3] history`) is the key that jumps to it (RFC-001) |
-| **thumb** | the dim `▐` on a panel's inner right edge, when its rows do not fit. No track, and none at all when they do (RFC-001) |
-| **focused panel** | the panel the cursor is in. Its border is bright, its title carries `●`, and the status bar speaks for it |
-| **band** | the highlight on the row the cursor is on. A banded row keeps its tag and assignee colours |
+| **panel** | one framed box in the body of the screen. A panel draws one thing, has one title, and the title's number (`[1] files`) is the key that jumps to it (RFC-001) |
+| **tab** | one view of the files panel's places — the plural in the bar, against the `Tab`
+key that moves between panels; `overview`, `todos`, `MD`, `code`, `#` (tags) or `@` (assignments). `[` and `]` step it, and the strip sits on the panel's top border beside its title ([RFC-059](rfc/RFC-059-what-the-files-panel-lists.md)) |
+| **thumb** | the `▐` (U+2590) bar on a panel's right border, when its rows do not fit — no track, no column of text given up, and none at all when they do fit (RFC-027) |
+| **track** | the rows a bar can move over: the height of the rows it is drawn beside, never the panel's (RFC-028) |
+| **travel** | the track less the thumb: the rows a thumb can move, so a bar with no travel is a bar that says the list fits (RFC-029) |
+| **focused panel** | the panel the cursor is in. Its border is bright, its title carries `●` (U+25CF), and the status bar speaks for it |
+| **band** | the highlight on the row the cursor is on. A banded row keeps its tag, assignee and priority colours |
+| **help page** | the popover `?` opens: every binding, in three columns, and the last key the terminal sent. Called *help* because that is what `?` is for; the keys are its contents, not its name (RFC-009) |
 | **gutter** | the dim column of line numbers down the left of a panel that shows document lines |
-| **popover** | a floating box over the panels: search, the keys page, a question, or a field. One at a time, and it owns the keyboard while it is up |
+| **popover** | a floating box over the panels: search, the help page, a question, or a field. One at a time, and it owns the keyboard while it is up |
 | **roomy** | the setting that leaves a blank row between rows, so a list reads as paragraphs |
 
 ## The panels
@@ -29,12 +34,13 @@ them "the todos panel" made every sentence about the screen ambiguous.
 | --- | --- | --- |
 | **files panel** | `files` | one row per file that holds todos, then one row per collection. It is the list of places, not of todos |
 | **index panel** | `index` | the headings of the open file, with the todos under them folded away. Where a heading is made |
-| **history panel** | `history` | what this session did, newest first, and the undo cursor — see **history** below |
-| **todos panel** | `todos`, or `<tag> todos` / `@<person> todos` | the todos of exactly one thing: a todos file in a single-file session, or a collection. Numbered, one row per todo, wrapping under its own body |
-| **file view** | the file's path | the whole document: prose, headings and todos, every line numbered. It is not a todos panel — it shows a file |
+| **todos panel** | `<tag> todos` / `@<person> todos` | the todos of one collection, gathered from the files they are in. Numbered, one row per todo, wrapping under its own body. A file's todos are read in the file view, not here |
+| **file view** | the file's path | the whole document: prose, headings and todos, every line numbered — in a folder session and in a session on one file alike |
 
-**files panel, index panel, history panel, todos panel, file view.** Never "the
-left panel", "the right side", "the middle" — the layout moves, the names do not.
+**files panel, index panel, todos panel, file view.** Never "the left panel", "the
+right side", "the middle" — the layout moves, the names do not.
+The right-hand column takes the file view, or a collection's todos panel while one
+is open.
 
 ## The document
 
@@ -45,7 +51,7 @@ left panel", "the right side", "the middle" — the layout moves, the names do n
 | **severity** | the word that opens a **comment todo**: `TODO`, `FIXME`, `HACK` or `XXX`, in capitals, followed by `:`. All four are todos; the word says which kind, and it stays in the line (RFC-020) |
 | **body** | the text after the lead: the part a person writes |
 | **marker** | `- [ ]` or `- [x]` — the bullet and the state |
-| **priority** | `(A)`…`(D)`, straight after the checkbox — or, for a **comment todo**, straight after the severity word's colon. Yellow, and the only positional rule in the grammar |
+| **priority** | `(A)`…`(D)`, straight after the checkbox — or, for a **comment todo**, straight after the severity word's colon. The important and urgent split in four letters, one colour each (RFC-036, RFC-038), and the only positional rule in the grammar |
 | **tag** | `#home` — cyan. A tag is a **collection**, and a tag is where todos live |
 | **assignee** | `@sam` — magenta. A person is a **collection** too. A comment todo **MAY** name the same person between its word and its colon, `TODO(@sam): `, and that is one of these, not a second field. `TODO(bob): ` names nobody: the parenthesis is text (RFC-021) |
 | **prose** | every line of a file that is not a todo — a bare bullet included, and in a **comment todo file** every line of code. Drawn dim, one row, clipped |
@@ -60,17 +66,16 @@ left panel", "the right side", "the middle" — the layout moves, the names do n
 | word | what it is |
 | --- | --- |
 | **collection** | a tag or an assignee: the todos across every file that carry it, grouped by file. It has no line numbers of its own, because its lines are other files' lines |
-| **candidate file** | in the named scan, a file the walk reads: `TODO*`, `TASK*` or `README.md` ending in `.md`, or any other text file, which is read for todo comments (RFC-016) |
+| **candidate file** | in the named scan, a file the walk reads: `TODO*`, `TASK*` or `README.md` ending in `.md`, or another text file, which is read for todo comments (RFC-016). Text is decided by name, before the file is opened: markdown, a file with no extension, a `.txt`, or an extension the tool knows a comment marker for (RFC-074) |
 | **listed file** | a candidate file that is worth a row: it holds a todo, a line that meant to be one, or nothing but headings |
 | **root** | the folder (or the one file) the session was opened on. The header shows it resolved |
-| **single-file session** | a session opened on one file. No files panel, no file view — the todos of that file are the right-hand column |
+| **single-file session** | a session opened on one file. No files panel; the file itself is the right-hand column, and the index is there only when the file is markdown |
 | **scan** | the walk that finds listed files: git's own file list when there is a work tree, the folder list otherwise, up to ten levels deep and never into what git ignores (RFC-017) |
-| **dependency** | a todo that names another todo. Drawn as a chain in the history panel's graph, not in the todos panel |
 | **todo document** | a `.md` file whose `- [ ]` lines are its todos. The original source, and the one the keys were written for |
 | **comment todo file** | any other text file the tree holds, whose todo comments are its todos. A code file with one note in it is a comment todo file (RFC-015). The markers that count are its own language's, from the extension — `#` is a comment in `.py` and an attribute in `.rs` (RFC-020) |
 | **comment todo** | one todo comment, one line: `    // TODO: (A) fix the retry #infra`, `# FIXME(@alice): #102 the retry is wrong`. A severity word in capitals, a marker the file's language starts a comment with somewhere in front of it, and no quote between, or a word in a sentence would be a todo. Everything in front of the text is the line's, and the tool never rewrites it (RFC-016, RFC-021). Finding one is a guess that leans narrow — what it misses is RFC-019's table |
 | **source** | which of the three a todo came from: a **todo document**, a **comment todo file**, or a **collection**. The source decides the keys (RFC-015) |
-| **fold** | in a comment todo file, the `…` row that stands for the code between the window around a todo — a line above it, three below — and the next window (RFC-018) |
+| **fold** | in a comment todo file, the `…` (U+2026) row that stands for the code between the window around a todo — a line above it, three below — and the next window (RFC-018) |
 
 ## Doing
 
@@ -78,11 +83,11 @@ left panel", "the right side", "the middle" — the layout moves, the names do n
 | --- | --- |
 | **edit** | changing a todo's body where it sits (`e`), the row becoming the field |
 | **add** | a new todo: the empty row goes in first and the cursor moves onto it, then the field floats over the screen for the words. Enter fills the row in, `esc` takes it back out |
-| **check / uncheck** | the one key that changes a todo's state, and a **history entry** |
+| **check / uncheck** | the one key that changes a todo's state |
 | **move** | changing which todo a line sits after. The file's order is the only order, and across a heading the todo joins the far chapter's **cluster** |
-| **history** | the session's own list of edits that can be undone, with the file's real history read from it — a **history entry** names what it did (`new todo`, `set prio B`) and carries a dot, `●` in effect or `○` undone, never a checkbox (RFC-008) |
-| **copy** | putting the selected thing on the clipboard: a path or a heading as plain text, a **todo** as an OPS document (RFC-014) |
+| **copy** | putting the selected thing on the clipboard: a path or a heading as plain text, a **todo** as an OPS document (RFC-043). The key is `y`, vim's *yank* — the gesture is borrowed, the word is not: the bar says `y copy` and the header says `copied` (RFC-042) |
 | **paste** | a string arriving from the clipboard. Text in a field; an OPS document anywhere todos live, written out as todo lines — the file never receives JSON |
+| **tidy** | `F`: the one action that reorders a file — each **chapter**'s todos as one **cluster** sorted by priority and then by title, the finished ones moved to `## Done ✅`, and the blank lines rebuilt by rule. Only for a **todo document**, and it asks before it rewrites the whole file (RFC-045, RFC-046) |
 | **refusal** | a reason a key cannot act, said in words where the thing it blocks is. Not a failure |
 | **failure** | something went wrong that the program did not choose: a write that did not land, a file that moved |
 

@@ -37,7 +37,7 @@ they could not say which line it was.
 ## Why not the alternative
 
 Numbering by position in the list (`1`, `2`, `3` for the first, second, third todo)
-is what a list widget gives for free and was rejected: the number would change when a
+is what a scrolling list gives for free and was rejected: the number would change when a
 todo above it is deleted, and it would not be a number anyone could act on outside
 this program. The gutter exists to talk to the file, not to the screen.
 

@@ -1,4 +1,4 @@
-//! Edits: each touches one line and hands back the `Inverse` that undoes it.
+//! Edits: each touches a line or the run under it and hands back the `Inverse` that undoes it.
 //!
 //! `check` and `set_prio` edit the line's own bytes rather than rebuilding it,
 //! so the spacing, tags and anything unrecognised survive untouched. `set_body`
@@ -7,6 +7,11 @@
 use super::Doc;
 use crate::doc::{headings, parse, spans};
 use crate::model::{Blocker, Inverse, Mismatch, Prio, Task};
+
+// How deep a line sits, in bytes: spaces only, which is what the parser counts.
+fn indent(line: &str) -> usize {
+    line.len() - line.trim_start_matches(' ').len()
+}
 
 impl Doc {
     /// Flip the checkbox of one task line.
@@ -53,11 +58,31 @@ impl Doc {
     pub fn add_heading(&mut self, text: &str) -> Option<Inverse> {
         let line = heading_line(text)?;
         let at = self.lines.len();
-        self.lines.push(line.clone());
-        Some(Inverse::Insert {
+        // the blank lines the file's own shape wants before a heading — two, or one when it sits
+        // under the heading above — so the file this writes is not a file the next tidy would
+        // change (`format::` rebuilds the blanks the same way, RFC-045)
+        let mut inserted = vec![String::new(); self.blanks_before_a_heading(&line)];
+        inserted.push(line);
+        self.lines.extend(inserted.iter().cloned());
+        Some(Inverse::SetRun {
             line: at,
-            text: line,
+            expect: Vec::new(),
+            text: inserted,
         })
+    }
+
+    /// How many blank lines a heading being added at the end of the file wants in front of it:
+    /// none above the first line, one under a heading it is deeper than, two otherwise.
+    fn blanks_before_a_heading(&self, heading: &str) -> usize {
+        let Some(last) = self.lines.iter().rev().find(|line| !line.trim().is_empty()) else {
+            return 0;
+        };
+        let before = super::headings::heading(last, 0).map(|head| head.level);
+        let now = super::headings::heading(heading, 0).map(|head| head.level);
+        match (before, now) {
+            (Some(before), Some(now)) if now > before => 1,
+            _ => 2,
+        }
     }
 
     /// Insert a new unchecked task after `after`, copying its bullet and
@@ -69,7 +94,13 @@ impl Doc {
         }
         let (at, indent, marker) = match after.and_then(|line| self.task_at(line)) {
             // a comment todo's line is code: there is no bullet under it to copy
-            Some(task) if !task.is_comment() => (task.line + 1, task.indent, task.marker.clone()),
+            // under the whole todo, description and all: a new todo between a todo and its own
+            // description would be part of that description
+            Some(task) if !task.is_comment() => (
+                self.description(task.line).end,
+                task.indent,
+                task.marker.clone(),
+            ),
             _ => (self.lines.len(), 0, "-".to_owned()),
         };
         let text = format!("{}{} [ ] {body}", " ".repeat(indent), marker);
@@ -85,8 +116,13 @@ impl Doc {
     /// it, and cancelling takes it out again (RFC-014).
     pub fn add_placeholder(&mut self, after: Option<usize>) -> Option<usize> {
         let (at, indent, marker) = match after.and_then(|line| self.task_at(line)) {
-            // the row a new todo waits in is markdown, so a code line has none
-            Some(task) if !task.is_comment() => (task.line + 1, task.indent, task.marker.clone()),
+            // under the whole todo, description and all: a new todo between a todo and its own
+            // description would become part of that description
+            Some(task) if !task.is_comment() => (
+                self.description(task.line).end,
+                task.indent,
+                task.marker.clone(),
+            ),
             _ => (self.lines.len(), 0, "-".to_owned()),
         };
         self.lines
@@ -94,16 +130,91 @@ impl Doc {
         Some(at)
     }
 
+    /// Put a rendered line in at `at`, verbatim: what an insertion that lands somewhere else in a
+    /// file needs, where the line was rendered against the document as it was read.
+    pub fn insert_line(&mut self, at: usize, text: &str) -> Option<Inverse> {
+        let at = at.min(self.lines.len());
+        self.lines.insert(at, text.to_owned());
+        Some(Inverse::Insert {
+            line: at,
+            text: text.to_owned(),
+        })
+    }
+
     /// Insert a new unchecked task at a line index with an explicit indent,
     /// which is how a nested OPS tree is written back as indented todos.
-    pub fn insert_at(&mut self, at: usize, indent: usize, body: &str) -> Option<Inverse> {
+    pub fn insert_at(
+        &mut self,
+        at: usize,
+        indent: usize,
+        body: &str,
+        done: bool,
+    ) -> Option<Inverse> {
         let body = clean(body)?;
         if at > self.lines.len() || spans::parts(&body).title.trim().is_empty() {
             return None;
         }
-        let text = format!("{}- [ ] {body}", " ".repeat(indent));
+        // the box is written as it will read: a nested line is description and cannot be checked
+        // afterwards, so a done child has to arrive done (RFC-067)
+        let boxed = if done { "[x]" } else { "[ ]" };
+        let text = format!("{}- {boxed} {body}", " ".repeat(indent));
         self.lines.insert(at, text.clone());
         Some(Inverse::Insert { line: at, text })
+    }
+
+    /// The lines under a todo that are its description: every line deeper than it, up to the first
+    /// non-blank line at or left of its own indent. A blank line between them is theirs; a blank line
+    /// before something at the todo's indent ends it. A heading ends it too, whatever its indent
+    /// ([RFC-066](../../docs/rfc/RFC-066-what-a-description-is.md) rule 1).
+    pub fn description(&self, line: usize) -> std::ops::Range<usize> {
+        let Some(task) = self.task_at(line) else {
+            return line..line;
+        };
+        let deeper = |at: usize| {
+            self.lines.get(at).is_some_and(|text| {
+                !text.trim().is_empty()
+                    && indent(text) > task.indent
+                    && headings::heading(text, at).is_none()
+            })
+        };
+        let mut end = line + 1;
+        while end < self.lines.len() {
+            if deeper(end) {
+                end += 1;
+                continue;
+            }
+            // a blank line is part of the description only when something deeper follows it
+            let mut next = end;
+            while self
+                .lines
+                .get(next)
+                .is_some_and(|text| text.trim().is_empty())
+            {
+                next += 1;
+            }
+            if next > end && deeper(next) {
+                end = next;
+                continue;
+            }
+            break;
+        }
+        line + 1..end
+    }
+
+    /// The todo at `line` with its description: one run of lines, because a todo and what is
+    /// written under it are one thing to move, delete and undo
+    /// ([RFC-066](../../docs/rfc/RFC-066-what-a-description-is.md) rule 2).
+    fn block(&self, line: usize) -> std::ops::Range<usize> {
+        line..self.description(line).end
+    }
+
+    /// Replace the description of the todo at `line` with `lines`, verbatim.
+    pub fn set_description(&mut self, line: usize, lines: &[String]) -> Option<Inverse> {
+        self.task_at(line)?;
+        let range = self.description(line);
+        let before = self.lines.clone();
+        self.lines.splice(range, lines.iter().cloned());
+        Self::changed_into(&before, &self.lines)
     }
 
     /// Exchange a task line with the nearest task line above or below it.
@@ -114,10 +225,14 @@ impl Doc {
     /// and joins the chapter on the far side, in its **cluster** (see `land`), so it
     /// does not split the todos of the chapter it entered and does not drag that
     /// chapter's own todos out of theirs.
-    pub fn move_task(&mut self, line: usize, up: bool) -> Result<Inverse, Blocker> {
+    pub fn move_task(&mut self, line: usize, up: bool) -> Result<(Inverse, usize), Blocker> {
         self.task_at(line).ok_or(Blocker::Edge)?;
+        let mine = self.block(line);
         let fenced = parse::fenced(&self.lines);
-        let mut at = line;
+        // scanning starts above the todo, or below its description: a todo inside a description is
+        // not a neighbour to swap with, it is part of the todo
+        // down starts at the last line of my block, so the first step lands on the line after it
+        let mut at = if up { line } else { mine.end - 1 };
         let other = loop {
             at = if up {
                 at.checked_sub(1).ok_or(Blocker::Edge)?
@@ -132,32 +247,50 @@ impl Doc {
             }
             if headings::heading(near, at).is_some() {
                 let land = self.land(line, at, up, &fenced).ok_or(Blocker::Edge)?;
-                let expect = self.lines.remove(line);
-                self.lines.insert(land, expect.clone());
-                return Ok(Inverse::Move {
-                    from: line,
-                    to: land,
-                    expect,
-                });
+                // `land` is where a single line comes down; a block of more lands that much higher
+                // when it moves down, because lifting it out closes the gap above the target
+                let to = if up {
+                    land
+                } else {
+                    land.saturating_sub(mine.len() - 1)
+                };
+                let before = self.lines.clone();
+                let block: Vec<String> = self.lines.drain(mine).collect();
+                self.lines.splice(to..to, block);
+                let inverse = Self::changed_into(&before, &self.lines).ok_or(Blocker::Edge)?;
+                return Ok((inverse, to));
             }
             if self.task_at(at).is_some() {
                 break at;
             }
         };
-        let (a, b) = if line < other {
-            (line, other)
+        // two blocks exchange places, and the lines between them stay where they are
+        let theirs = self.block(other);
+        let mine_is_above = mine.start < theirs.start;
+        let (above, below) = if mine_is_above {
+            (mine.clone(), theirs)
         } else {
-            (other, line)
+            (theirs, mine.clone())
         };
-        let expect_a = self.lines[a].clone();
-        let expect_b = self.lines[b].clone();
-        self.lines.swap(a, b);
-        Ok(Inverse::Swap {
-            a,
-            b,
-            expect_a,
-            expect_b,
-        })
+        let gap = below.start - above.end;
+        let first: Vec<String> = self.lines[above.clone()].to_vec();
+        let second: Vec<String> = self.lines[below.clone()].to_vec();
+        // the lower block comes up, so a block that was above lands after the other one and the
+        // lines between them, and a block that was below takes the top place itself
+        let landed = if mine_is_above {
+            above.start + second.len() + gap
+        } else {
+            above.start
+        };
+        let reordered: Vec<String> = second
+            .into_iter()
+            .chain(self.lines[above.end..below.start].iter().cloned())
+            .chain(first)
+            .collect();
+        let before = self.lines.clone();
+        self.lines.splice(above.start..below.end, reordered);
+        let inverse = Self::changed_into(&before, &self.lines).ok_or(Blocker::Edge)?;
+        Ok((inverse, landed))
     }
 
     /// Where a todo that crossed the heading at `skipped` comes down.
@@ -222,11 +355,13 @@ impl Doc {
         }
     }
 
-    /// Remove one task line.
+    /// Remove a task line and the description under it, which is what the todo is.
     pub fn delete(&mut self, line: usize) -> Option<Inverse> {
         self.task_at(line)?;
-        let text = self.lines.remove(line);
-        Some(Inverse::Remove { line, expect: text })
+        let block = self.block(line);
+        let before = self.lines.clone();
+        self.lines.drain(block);
+        Self::changed_into(&before, &self.lines)
     }
 
     /// Replay an edit, refusing when the anchored line is not what it was.
@@ -253,30 +388,45 @@ impl Doc {
                 self.lines.remove(line);
                 Ok(())
             }
-            Inverse::Swap {
-                a,
-                b,
-                expect_a,
-                expect_b,
-            } => {
-                if self.lines.get(a) != Some(&expect_a) || self.lines.get(b) != Some(&expect_b) {
-                    return Err(Mismatch { line: a });
+            Inverse::SetRun { line, expect, text } => {
+                let end = line + expect.len();
+                if self.lines.get(line..end) != Some(expect.as_slice()) {
+                    return Err(Mismatch { line });
                 }
-                self.lines.swap(a, b);
-                Ok(())
-            }
-            Inverse::Move { from, to, expect } => {
-                if self.lines.get(from) != Some(&expect) {
-                    return Err(Mismatch { line: from });
-                }
-                if to >= self.lines.len() {
-                    return Err(Mismatch { line: to });
-                }
-                let text = self.lines.remove(from);
-                self.lines.insert(to, text);
+                self.lines.splice(line..end, text);
                 Ok(())
             }
         }
+    }
+
+    /// The run of lines an edit changed, as the inverse that undoes it: the lines the two documents
+    /// share at the top and at the bottom are left out, so the run is as small as the edit was.
+    ///
+    /// A todo and its description are one run, so moving one, deleting one and writing a
+    /// description are all "these lines became those"
+    /// ([RFC-066](../../docs/rfc/RFC-066-what-a-description-is.md) rule 2).
+    fn changed_into(before: &[String], after: &[String]) -> Option<Inverse> {
+        if before == after {
+            return None;
+        }
+        let head = before
+            .iter()
+            .zip(after)
+            .take_while(|(was, is)| was == is)
+            .count();
+        let tail = before
+            .iter()
+            .rev()
+            .zip(after.iter().rev())
+            .take_while(|(was, is)| was == is)
+            .count()
+            .min(before.len() - head)
+            .min(after.len() - head);
+        Some(Inverse::SetRun {
+            line: head,
+            expect: before[head..before.len() - tail].to_vec(),
+            text: after[head..after.len() - tail].to_vec(),
+        })
     }
 
     /// Record one line replacement as its own inverse.
@@ -358,7 +508,12 @@ mod tests {
         ] {
             let mut doc = Doc::parse("- [ ] a\n");
             let inverse = doc.add_heading(typed).expect("a heading");
-            assert_eq!(doc.render(), format!("- [ ] a\n{expected}\n"), "{typed:?}");
+            // two blank lines before a heading, so the file this writes is one a tidy leaves alone
+            assert_eq!(
+                doc.render(),
+                format!("- [ ] a\n\n\n{expected}\n"),
+                "{typed:?}"
+            );
             // and it undoes like any other insert
             doc.apply(inverse.flip()).expect("undo");
             assert_eq!(doc.render(), "- [ ] a\n", "{typed:?}");
@@ -454,10 +609,124 @@ mod tests {
     }
 
     #[test]
+    fn a_description_is_the_lines_deeper_than_its_todo() {
+        let doc = Doc::parse("- [ ] a\n  call them\n  and again\n- [ ] b\n");
+        assert_eq!(doc.description(0), 1..3, "the two lines under it");
+        assert_eq!(doc.description(3), 4..4, "a todo with nothing under it");
+
+        let blank = Doc::parse("- [ ] a\n  first\n\n  second\n- [ ] b\n");
+        assert_eq!(
+            blank.description(0),
+            1..4,
+            "a blank line between is inside it"
+        );
+
+        let after = Doc::parse("- [ ] a\n  note\n\nplain prose at the todo\u{27}s indent\n");
+        assert_eq!(
+            after.description(0),
+            1..2,
+            "a blank line before prose ends it"
+        );
+
+        let prose = Doc::parse("- [ ] a\n  note\nsame level prose\n");
+        assert_eq!(
+            prose.description(0),
+            1..2,
+            "a line at the todo\u{27}s indent ends it"
+        );
+
+        let heading = Doc::parse("- [ ] a\n  ## not mine\n");
+        assert_eq!(heading.description(0), 1..1, "a heading ends it");
+
+        let box_lines = Doc::parse("- [ ] a\n  - [ ] indented box\n");
+        assert_eq!(
+            box_lines.description(0),
+            1..2,
+            "an indented checkbox is a description line for now (RFC-067)"
+        );
+    }
+
+    #[test]
+    fn a_move_says_where_the_todo_landed_in_both_directions() {
+        let mut doc = Doc::parse("- [ ] a\n  about a\n- [ ] b\n");
+        let (_, down) = doc.move_task(0, false).unwrap();
+        assert_eq!(down, 1, "`a` landed under `b`, description and all");
+        let (_, up) = doc.move_task(down, true).unwrap();
+        assert_eq!(up, 0, "and back at the top");
+    }
+    #[test]
+    fn a_todo_moves_with_its_description() {
+        let mut doc = Doc::parse("- [ ] a\n  about a\n- [ ] b\n  about b\n- [ ] c\n");
+        doc.move_task(0, false).unwrap();
+        assert_eq!(
+            doc.render(),
+            "- [ ] b\n  about b\n- [ ] a\n  about a\n- [ ] c\n",
+            "both blocks moved whole"
+        );
+    }
+
+    #[test]
+    fn a_todo_never_swaps_with_a_todo_inside_its_own_description() {
+        // the indented todo is part of the one above it, so the neighbour below it is c
+        let mut doc = Doc::parse("- [ ] a\n  - [ ] b\n- [ ] c\n");
+        doc.move_task(0, false).unwrap();
+        assert_eq!(doc.render(), "- [ ] c\n- [ ] a\n  - [ ] b\n");
+
+        // and with nothing but its own description under it, there is nowhere to go
+        let mut alone = Doc::parse("- [ ] a\n  - [ ] b\n");
+        assert_eq!(alone.move_task(0, false), Err(Blocker::Edge));
+        assert_eq!(alone.render(), "- [ ] a\n  - [ ] b\n");
+    }
+
+    #[test]
+    fn a_todo_takes_its_description_with_it_when_deleted() {
+        let source = "- [ ] a\n  about a\n  and more\n- [ ] b\n";
+        let mut doc = Doc::parse(source);
+        let inverse = doc.delete(0).unwrap();
+        assert_eq!(doc.render(), "- [ ] b\n");
+        doc.apply(inverse.flip()).unwrap();
+        assert_eq!(
+            doc.render(),
+            source,
+            "one delete, one undo, description and all"
+        );
+    }
+
+    #[test]
+    fn a_description_is_written_verbatim() {
+        let mut doc = Doc::parse("- [ ] a\n  old\n- [ ] b\n");
+        let inverse = doc
+            .set_description(0, &["  new".to_owned(), "  two".to_owned()])
+            .unwrap();
+        assert_eq!(doc.render(), "- [ ] a\n  new\n  two\n- [ ] b\n");
+        doc.apply(inverse.flip()).unwrap();
+        assert_eq!(doc.render(), "- [ ] a\n  old\n- [ ] b\n");
+
+        // and a todo with none gets one
+        let mut bare = Doc::parse("- [ ] a\n- [ ] b\n");
+        bare.set_description(0, &["  line".to_owned()]).unwrap();
+        assert_eq!(bare.render(), "- [ ] a\n  line\n- [ ] b\n");
+
+        // and writing the same lines again is no edit at all
+        assert_eq!(
+            bare.set_description(0, &["  line".to_owned()]),
+            None,
+            "nothing changed"
+        );
+    }
+
+    #[test]
+    fn a_new_todo_waiting_to_be_typed_goes_under_the_description() {
+        let mut doc = Doc::parse("- [ ] a\n  about a\n- [ ] b\n");
+        let line = doc.add_placeholder(Some(0)).unwrap();
+        assert_eq!(line, 2, "after the description, not inside it");
+        assert_eq!(doc.render(), "- [ ] a\n  about a\n- [ ]\n- [ ] b\n");
+    }
+    #[test]
     fn a_todo_moves_past_its_neighbour_and_the_inverse_puts_it_back() {
         let source = "- [ ] a\n- [ ] b\n- [ ] c\n";
         let mut doc = Doc::parse(source);
-        let inverse = doc.move_task(0, false).unwrap();
+        let (inverse, _) = doc.move_task(0, false).unwrap();
         assert_eq!(doc.render(), "- [ ] b\n- [ ] a\n- [ ] c\n");
         doc.apply(inverse.flip()).unwrap();
         assert_eq!(doc.render(), source);
@@ -477,7 +746,7 @@ mod tests {
         // goes up into the one above it, and the section's own last todo stays put
         let source = "## one\n- [ ] a\n- [ ] b\n\n## two\n- [ ] c\n";
         let mut doc = Doc::parse(source);
-        let inverse = doc.move_task(5, true).unwrap();
+        let (inverse, _) = doc.move_task(5, true).unwrap();
         assert_eq!(
             doc.render(),
             "## one\n- [ ] a\n- [ ] b\n- [ ] c\n\n## two\n",
@@ -517,7 +786,7 @@ mod tests {
         let mut doc = Doc::parse(source);
         // `c` joins the cluster above, under `b`, without leaving its chapter's
         // image behind it
-        let inverse = doc.move_task(12, true).unwrap();
+        let (inverse, _) = doc.move_task(12, true).unwrap();
         assert_eq!(
             doc.render(),
             "## one\nwhat this chapter is about\n\n| a | b |\n| - | - |\n\n- [ ] a\n- [ ] b\n- [ ] c\n\n## two\n![shot](shot.png)\n\n"

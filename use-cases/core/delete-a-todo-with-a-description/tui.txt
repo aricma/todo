@@ -1,0 +1,8 @@
+wait: pay rent
+key: right
+key: d
+# the question counts what goes with the line
+wait: 2 description lines
+key: Y
+wait: keep me
+screen: 0/1

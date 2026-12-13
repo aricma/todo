@@ -14,3 +14,4 @@ pub mod model;
 pub mod ops;
 pub mod search;
 pub mod store;
+pub mod write;

@@ -30,18 +30,49 @@ todos as a **todos panel** (RFC-001).
 4. A collection row **MUST** show its count and its done count, the way a file row
    does — it is the same fact about a place.
 5. Opening one (`→`, or `enter` on its row) **MUST** draw its todos as a todos panel
-   titled `<tag> todos` / `@<person> todos`, in **file order**: files as the scan
-   sorted them, and inside a file the order the todos are written.
-6. Items **MUST** be grouped under the file they come from, and each item **MUST**
-   carry the line number it has in that file (RFC-002).
-7. An item **MUST** be edited through the file it lives in — check, edit, delete,
-   priority — with the same one-write-per-action rule as the file's own todos.
-8. The index panel **MUST** be absent while a collection is open: it would be the open
+   titled `<tag> todos` / `@<person> todos`, in three levels: **the files in the order the
+   file list gives them** ([RFC-059](RFC-059-what-the-files-panel-lists.md)), inside a file
+   **the open todos before the done ones**, and inside each of those two clusters **by rank
+   and then by title**, case aside — `A` to `D` before the todos that carry none, then the
+   title, which is the body with its rank and its names set aside. A collection is read as
+   "what do I still owe about this": the file says where, the cluster says whether it is owed,
+   the rank says how urgent, and the title is what a person looks a todo up by. The two keys
+   are the tidy's ([RFC-045](RFC-045-tidying-a-todo-document.md) rule 3), so a tidied file and
+   a collection built from it read in the same order. The file's own order is untouched — only this panel
+   sorts, and it sorts what it gathered.
+6. Items **MUST** be grouped under the file they come from, in one contiguous run per file,
+   and each item **MUST** carry the line number it has in that file (RFC-002). The line is
+   what `enter` opens and what every write addresses: this panel's order is its own.
+7. An item **MUST** be written through the file it lives in, one write per action, the same
+   rule the file's own todos follow. **The panel's own two verbs are the check and the rank**,
+   because both change a line where it stands and neither changes what the todo is about.
+   **A body and a line are the file view's**: `e` and `d` are not offered here, and `enter`
+   opens the file with the cursor on the todo, which is where those two keys live. **`enter` is a
+   walk, not a visit**: the files panel moves to the tab that lists that file and puts its row
+   under the cursor, so the screen after it is a screen keys could have reached — the same tab, the
+   same row, the same panel as walking there by hand ([RFC-059](RFC-059-what-the-files-panel-lists.md)).
+   A shortcut that leaves the panels in a state no route reaches is a trap: the next key acts on
+   something the person never chose. A body
+   edited from the panel would move the todo out of this collection without ever showing the
+   file — a `#tag` typed away is a different collection — and a line deleted from here takes a
+   row out of a file the reader cannot see. **A check or a rank MUST NOT move the cursor**: both
+   change a line of the todo the cursor is on, and the order rule 5 gives a collection is the
+   file's, so gathering the same collection again must put the cursor back on the todo it was on.
+   The todo is found by the line it had and then by the words it carried, because anything
+   written or cut above it moves its line; when both are gone, by the first todo at or after that
+   line, and the same place in the list when its file holds none of them.
+8. A file's counts and names **MUST** be taken from the document that is in hand: the one
+   just written, or the one just read when the cursor landed on it — never from the scan
+   that read the file earlier. `Doc::stats` and `Doc::collections` are the two calls the
+   scan makes, so the two paths cannot disagree. Nothing is read twice and nothing is
+   walked for it: a number in this panel **MUST NOT** be older than the keystroke that
+   changed it.
+9. The index panel **MUST** be absent while a collection is open: it would be the open
    file's headings, and moving in it would walk sections the collection is not made of.
-9. Reading a collection **MUST NOT** create or delete one. There is no key for either:
-   deleting would mean stripping `#tag` from every line that names it, across files,
-   and this program does not rewrite what it was not asked to change.
-10. A file that cannot be read **MUST** fail the whole gather with a message. Half a
+10. Reading a collection **MUST NOT** create or delete one. There is no key for either:
+    deleting would mean stripping `#tag` from every line that names it, across files,
+    and this program does not rewrite what it was not asked to change.
+11. A file that cannot be read **MUST** fail the whole gather with a message. Half a
     collection that looks whole is worse than an error.
 
 ## Why not the alternative

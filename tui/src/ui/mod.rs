@@ -1,30 +1,15 @@
-//! Drawing: the screen as a function of the state, one module per part of it.
-//!
-//! Nothing here holds state and nothing here decides anything: a renderer reads
-//! the app and writes rows. `draw` is the whole screen; the section modules are
-//! its pieces.
-
-mod body;
-mod collection;
-mod consts;
+mod components;
 mod draw;
-mod files;
-mod frame;
-mod hints;
-mod history;
-mod outline;
-mod popover;
-mod prompt;
-mod rows;
-mod status;
-mod todos;
-mod wrap;
+mod helpers;
+mod materials;
+mod messages;
+mod panels;
 
+pub(crate) use components::field;
 pub use draw::draw;
-// the bar's second row, for the tests that assert what a file kind offers
+pub use helpers::consts::{MIN_HEIGHT, MIN_WIDTH};
 #[cfg(test)]
-pub use hints::section_keys;
-pub use rows::cursor_in;
+pub use helpers::hints::section_keys;
 
 #[cfg(test)]
 mod tests;

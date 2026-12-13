@@ -1,0 +1,7 @@
+open: file retry.rs
+wait: second try
+key: space
+key: x
+key: n
+wait: second try
+screen: e edit

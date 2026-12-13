@@ -1,0 +1,1 @@
+A query that finds nothing is not a failure: the search's own popover says so, in the words of a message rather than of a failure.

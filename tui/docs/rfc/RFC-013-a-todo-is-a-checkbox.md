@@ -1,7 +1,7 @@
 # RFC-013: A todo is a checkbox, not a bullet
 
 - **Date:** 2026-10-02
-- **Related:** [RFC-012](RFC-012-chapter-clusters.md), [RFC-003](RFC-003-editing-in-place.md), [RFC-009](RFC-009-keys.md)
+- **Related:** [RFC-012](RFC-012-chapter-clusters.md), [RFC-003](RFC-003-editing-in-place.md), [RFC-009](RFC-009-keys.md), [RFC-060](RFC-060-what-a-box-is-drawn-as.md)
 
 ## Context
 
@@ -51,6 +51,10 @@ open todos, and pressing `x` on one would write `[x]` into a paragraph of prose.
    documentation change — it is an open question below, and it **MUST NOT** be decided
    silently by a hint.
 
+The grammar is the file's. How a box is *drawn* — a letter or a tick, and in which colours — is
+[RFC-060](RFC-060-what-a-box-is-drawn-as.md)'s to decide, and this RFC stops at the three characters
+a checkbox is made of.
+
 ## Why not the alternative
 
 **A bullet is an unchecked todo** was rejected as the naive reading: it turns every
@@ -91,8 +95,7 @@ which is a lint run on the file, not a place to work.
   wrong.
 - Should a bare bullet adjacent to a cluster be *reported* (a hint offered), or is the
   absence of a hint the absence of a claim?
-- When a hint is accepted and `- foo` becomes `- [ ] foo`, what does the history entry
-  say (RFC-008)? `new todo` would be a lie — nothing was typed; `fixed bullet`?
+- When a hint is accepted and `- foo` becomes `- [ ] foo`, is that one write or two?
 - Does `- [ ]` in a **fenced** code block count? It does not today: a fenced line is
   never a todo, and the finding path skips it too. That is deliberate: an example is not
   a task.

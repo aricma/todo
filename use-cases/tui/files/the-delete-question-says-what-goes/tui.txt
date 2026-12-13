@@ -1,0 +1,8 @@
+wait: [0] TODOs.md
+wait-gone: reading files
+key: d
+wait: esc cancel · Y delete
+screen: 4 lines, 2 todos
+screen: 1 done
+screen: A1
+screen: no undo

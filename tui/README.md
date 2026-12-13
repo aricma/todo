@@ -10,9 +10,9 @@ lazytodo path/to/TODOs.md    # ... or this one
 
 ## Where to read
 
-- [docs/manual.md](./docs/manual.md) — the manual: the line grammar, which files it
-  opens, the frame, the two layouts, every key, search, limits, where messages go,
-  staying current, history, OPS.
+- [docs/manual.md](./docs/manual.md) — the manual: where everything is on the screen,
+  what it reads, every key, what each action does, what reaches your files, and the
+  limits.
 - [docs/rfc/](./docs/rfc/README.md) — one behaviour per RFC, with an index: what the
   program does, why that and not the alternative, and what it costs.
 - [docs/glossary.md](./docs/glossary.md) — the words the screen uses, and what each

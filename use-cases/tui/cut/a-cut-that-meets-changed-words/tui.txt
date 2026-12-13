@@ -1,0 +1,14 @@
+wait: pay rent
+key: right
+# somebody rewrites the words of the very todo about to be cut
+write: TODOs.md = # todos\n\n- [ ] pay rent, changed\n
+key: m
+wait: cannot cut
+# the box is a statement, so the first key only closes it
+key: esc
+wait-gone: cannot cut
+wait: pay rent, changed
+# the copy was taken before the write, so it is still in hand
+key: p
+wait: pasted 1 todo
+screen: pay rent, changed

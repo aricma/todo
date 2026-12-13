@@ -1,0 +1,6 @@
+wait: TODOs.md  0/1
+# another program writes while the session sits open
+write: extra/TODOs.md = - [ ] from outside\n
+key: R
+wait: extra/TODOs.md  0/1
+screen: extra/TODOs.md
