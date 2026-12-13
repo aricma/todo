@@ -1,0 +1,9 @@
+wait: pay rent
+key: 2
+wait: ● [2] index
+key: n
+wait: new heading
+text: ## later
+key: enter
+wait: later
+screen: ## later

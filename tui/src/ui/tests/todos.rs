@@ -494,6 +494,19 @@ behave! {
             must_not_contain(&bar, "→ TODOs.md");
         }
 
+        "a code file as it is drawn at 80x24" {
+            let (_tmp, app) = single_named(
+                "retry.rs",
+                "fn main() {\n    back_off();\n    // TODO: wire it up\n    retry();\n}\n",
+            );
+            insta::assert_snapshot!(masked(&app, &screen(&app).join("\n")));
+        }
+
+        "prose run into a todo as it is drawn at 80x24" {
+            let (_tmp, app) = single("# a\n\n- [ ] one\nsome prose straight under it\n- [ ] two\n");
+            insta::assert_snapshot!(masked(&app, &screen(&app).join("\n")));
+        }
+
         "a single file on a code file shows the lines around the note" {
             let source = "fn a() {}\nfn b() {}\nfn c() {}\nfn d() {}\n    // TODO: back off before retry\nfn e() {}\nfn f() {}\nfn g() {}\nfn h() {}\nfn i() {}\n";
             let (_tmp, app) = single_named("retry.rs", source);

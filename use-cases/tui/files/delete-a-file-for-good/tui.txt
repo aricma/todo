@@ -1,0 +1,10 @@
+# a folder session opens the first file it finds, and TASKS.md sorts before TODOs.md
+wait: [0] TASKS.md
+# the question names the file the cursor is on, and only the capital answers it
+key: d
+wait: delete file
+key: Y
+# the file is gone from the disk and from the list, and the file beside it is the document
+wait: [0] TODOs.md
+screen: keep me
+gone: TASKS.md

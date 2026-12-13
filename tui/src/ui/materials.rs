@@ -5,14 +5,13 @@
 //! one. When the components move to a kit, this file stays behind.
 
 use ratatui::layout::Rect;
-use ratatui::style::Style;
 use ratatui::text::Line;
 
 use crate::state::message::Panel;
 use crate::state::App;
 use crate::text;
 use crate::ui::components::footer::{self, Material};
-use crate::ui::helpers::consts::{self, WARNING};
+use crate::ui::helpers::consts;
 
 /// Two lists, in the order they are drawn: what the panel is *doing* — being read, or empty —
 /// which is never given up, and what it *said* — its messages oldest first, then the facts
@@ -46,7 +45,7 @@ pub fn of(app: &App, of: Panel) -> (Vec<Material>, Vec<Material>) {
     let newest = &held[held
         .len()
         .saturating_sub(crate::state::message::Messages::DRAWN)..];
-    let mut said: Vec<Material> = newest
+    let said: Vec<Material> = newest
         .iter()
         .map(|message| Material {
             text: message.text.clone(),
@@ -54,13 +53,6 @@ pub fn of(app: &App, of: Panel) -> (Vec<Material>, Vec<Material>) {
             mark: message.kind.lead(),
         })
         .collect();
-    if of == Panel::Files {
-        said.extend(app.warnings.iter().map(|warning| Material {
-            text: summary(warning).to_owned(),
-            style: Style::default().fg(WARNING),
-            mark: crate::state::message::Kind::Warn.lead(),
-        }));
-    }
     (standing, said)
 }
 
@@ -68,12 +60,4 @@ pub fn of(app: &App, of: Panel) -> (Vec<Material>, Vec<Material>) {
 pub fn rows(app: &App, panel: Panel, inner: Rect) -> Vec<Line<'static>> {
     let (standing, said) = of(app, panel);
     footer::fitted(&standing, &said, inner.width as usize, footer::room(inner))
-}
-
-// The scan keeps the first file that made a warning so the message can be repeated; a footer
-// row has no room for it, and the file it names is a row in the panel behind it.
-fn summary(warning: &str) -> &str {
-    warning
-        .split_once(" (first: ")
-        .map_or(warning, |(summary, _)| summary)
 }

@@ -6,7 +6,7 @@ use crate::testing::{
     WIDTH,
 };
 use crate::ui::helpers::consts::{self, ASSIGNEE, TAG};
-use crate::ui::tests::support::{files_panel, texts, thumb_rows_in};
+use crate::ui::tests::support::{files_panel, masked, texts, thumb_rows_in, warnings};
 
 behave! {
     "the files panel" {
@@ -291,6 +291,30 @@ behave! {
             must_contain(&text, "retry.rs");
         }
 
+        "a warning names its folder the way the screen names every path" {
+            let tmp = tempfile::tempdir().unwrap();
+            std::fs::write(tmp.path().join("TODOs.md"), "- [ ] a\n").unwrap();
+            let too_deep = "d/".repeat(aricma_todo_lib::limits::MAX_DEPTH + 1);
+            let deep = tmp.path().join(too_deep.trim_end_matches('/'));
+            std::fs::create_dir_all(&deep).unwrap();
+            std::fs::write(deep.join("TODOs.md"), "- [ ] too deep\n").unwrap();
+            let app = crate::state::App::loaded(tmp.path()).unwrap();
+
+            // the library names the first folder by its absolute path, because it knows nothing
+            // of the tree; every other row on screen counts from the folder the session opened on
+            let said = warnings(&app).join("\n");
+            let root = tmp.path().display().to_string();
+            assert!(
+                !said.contains(&root),
+                "the tree is not spelled out: {said}"
+            );
+            let first = format!("(first: {})", too_deep.trim_end_matches('/'));
+            assert!(
+                said.contains(&first),
+                "the folder is named from the tree: {said}"
+            );
+        }
+
         "the scan warnings live in the files panel not the status bar" {
             let tmp = tempfile::tempdir().unwrap();
             std::fs::write(tmp.path().join("TODOs.md"), "- [ ] a\n").unwrap();
@@ -299,7 +323,7 @@ behave! {
             std::fs::create_dir_all(&deep).unwrap();
             std::fs::write(deep.join("TODOs.md"), "- [ ] too deep\n").unwrap();
             let app = crate::state::App::loaded(tmp.path()).unwrap();
-            assert_eq!(app.warnings.len(), 1, "{:?}", app.warnings);
+            assert_eq!(warnings(&app).len(), 1, "{:?}", warnings(&app));
 
             let lines = screen(&app);
             let text = lines.join("\n");
@@ -373,7 +397,7 @@ behave! {
                 .map(|(name, text)| (name.as_str(), *text))
                 .collect();
             let (_tmp, mut app) = app(&entries);
-            assert_eq!(app.warnings.len(), 1, "{:?}", app.warnings);
+            assert_eq!(warnings(&app).len(), 1, "{:?}", warnings(&app));
             press(&mut app, ratatui::crossterm::event::KeyCode::Char('G'));
 
             let terminal = terminal(&app, WIDTH, HEIGHT);
@@ -471,7 +495,13 @@ behave! {
                 .map(|name| (name.as_str(), "- [ ] a\n"))
                 .collect();
             let (_tmp, mut app) = app(&sources);
-            app.warnings = vec!["20000 files is the limit; the walk stopped there".to_owned()];
+            app.messages.hold_kind(
+                crate::state::message::PanelKey::of(crate::state::message::Panel::Files),
+                crate::state::message::Kind::Warn,
+                vec![crate::state::message::Message::warn(
+                    "20000 files is the limit; the walk stopped there",
+                )],
+            );
             app.pane = crate::state::action::Pane::Files;
 
             press(&mut app, ratatui::crossterm::event::KeyCode::Char('G'));
@@ -815,6 +845,35 @@ behave! {
                 consts::SELECTED,
                 "and the rest of the row is the band"
             );
+        }
+
+        "a file row with its counts and names as it is drawn at 80x24" {
+            let (_tmp, mut app) = app(&[
+                ("a/TODOs.md", "- [ ] (A) one #home @sam\n"),
+                ("b/TODOs.md", "- [x] two\n"),
+            ]);
+            // a check: the row of the file it landed in carries the write this session holds
+            app.pane = crate::state::action::Pane::FileView;
+            press(&mut app, ratatui::crossterm::event::KeyCode::Char('x'));
+            insta::assert_snapshot!(masked(&app, &screen(&app).join("\n")));
+        }
+
+        "the scan's warning as it is drawn at 80x24" {
+            let (_tmp, app) = app(&[
+                ("TODOs.md", "- [ ] a\n"),
+                ("a/b/c/d/e/f/g/h/i/j/k/deep/TODOs.md", "- [ ] too deep to read\n"),
+            ]);
+            insta::assert_snapshot!(masked(&app, &screen(&app).join("\n")));
+        }
+
+        "the collections as they are drawn after the files at 80x24" {
+            let (_tmp, mut app) = app(&[
+                ("a/TODOs.md", "- [ ] one #home @sam\n"),
+                ("b/TODOs.md", "- [ ] two #home\n"),
+            ]);
+            app.pane = crate::state::action::Pane::Files;
+            press(&mut app, ratatui::crossterm::event::KeyCode::Char('['));
+            insta::assert_snapshot!(masked(&app, &screen(&app).join("\n")));
         }
 
         "the tabs are on the border in the long form or the short one" {

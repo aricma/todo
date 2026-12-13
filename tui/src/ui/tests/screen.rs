@@ -110,6 +110,19 @@ behave! {
             assert_eq!(screen_at(&app, 20, 6).len(), 6);
         }
 
+        "a folder session on a code file as it is drawn at 80x24" {
+            let (_tmp, mut app) = app(&[
+                ("TODOs.md", "- [ ] a\n"),
+                ("retry.rs", "fn main() {\n    // TODO: wire it up\n}\n"),
+            ]);
+            app.pane = crate::state::action::Pane::Files;
+            press(&mut app, ratatui::crossterm::event::KeyCode::Char(']'));
+            press(&mut app, ratatui::crossterm::event::KeyCode::Char(']'));
+            press(&mut app, ratatui::crossterm::event::KeyCode::Right);
+            insta::assert_snapshot!(masked(&app, &screen(&app).join("\n")));
+        }
+
+
         "the whole screen at 80x24" {
             let (_tmp, mut app) = app(&[
                 (
@@ -123,6 +136,18 @@ behave! {
             app.pane = crate::state::action::Pane::Outline;
             app.press(ratatui::crossterm::event::KeyCode::Char(' '));
             insta::assert_snapshot!(masked(&app, &screen(&app).join("\n")));
+        }
+
+        "the whole screen as it is painted at 80x24" {
+            let (_tmp, mut app) = app(&[
+                (
+                    "a/TODOs.md",
+                    "# inbox\n\n- [ ] (A) pay rent #home @sam\n- [x] ship it\n\n## later\n",
+                ),
+                ("b/TASKS.md", "- [ ] (B) another #one\n"),
+            ]);
+            app.pane = crate::state::action::Pane::FileView;
+            insta::assert_snapshot!(crate::ui::tests::support::painted(&app, WIDTH, HEIGHT));
         }
 
         "the whole screen at 120x40" {

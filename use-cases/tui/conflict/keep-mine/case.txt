@@ -1,0 +1,1 @@
+A write that meets a file somebody changed asks, and keeping mine writes my version over it.

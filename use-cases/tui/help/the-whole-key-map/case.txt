@@ -1,0 +1,1 @@
+The key map opens on a question mark and closes on escape.

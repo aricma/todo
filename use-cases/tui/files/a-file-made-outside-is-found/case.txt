@@ -1,0 +1,1 @@
+A file somebody else makes while the session is open is found by a read of the whole folder.

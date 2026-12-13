@@ -1,0 +1,7 @@
+wait: pay rent
+key: right
+key: A
+wait: (A) pay rent
+key: C
+wait: (C) pay rent
+screen: [ ] (C) pay rent #home

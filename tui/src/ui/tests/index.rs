@@ -1,6 +1,8 @@
-use crate::testing::{app, must_contain, screen, screen_at, single, terminal, HEIGHT, WIDTH};
+use crate::testing::{
+    app, must_contain, press, screen, screen_at, single, terminal, HEIGHT, WIDTH,
+};
 use crate::ui::helpers::consts;
-use crate::ui::tests::support::texts;
+use crate::ui::tests::support::{masked, texts};
 use behave::prelude::*;
 
 behave! {
@@ -148,6 +150,16 @@ behave! {
             must_contain(&text, "# short");
             must_contain(&text, "## second");
             assert!(!text.contains('…'), "nothing was cut: {text}");
+        }
+
+        "a chapter with its numbers and ranks as it is drawn at 80x24" {
+            let (_tmp, mut app) = app(&[(
+                "TODOs.md",
+                "# inbox\n\n- [ ] (A) one\n- [x] (A) two\n- [ ] (C) three\n- [ ] no rank\n\n## later\n\n- [ ] (B) four\n",
+            )]);
+            app.pane = crate::state::action::Pane::Outline;
+            press(&mut app, ratatui::crossterm::event::KeyCode::Down);
+            insta::assert_snapshot!(masked(&app, &screen(&app).join("\n")));
         }
 
         "a long heading the cursor is not on is one row with an ellipsis" {

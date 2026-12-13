@@ -12,7 +12,7 @@ use super::action::{Action, Pane};
 use super::catalogue::{Event, Place, Target};
 use super::conflict::Conflict;
 use super::load::{self, Loader};
-use super::message::{About, Message, Messages, Panel, PanelKey};
+use super::message::{About, Kind, Message, Messages, Panel, PanelKey};
 use super::prompt::Mode;
 use super::row::{next_is_after, Here, Row};
 use super::search::Search;
@@ -47,7 +47,6 @@ pub struct App {
     pub single: bool,
     // Which view of the places the panel must_contain; `[` and `]` step it (RFC-059).
     pub tab: Tab,
-    pub warnings: Vec<String>,
     pub search: Search,
     pub last_sidebar: Pane,
     pub mode: Mode,
@@ -118,7 +117,6 @@ impl App {
             collection: None,
             items: Vec::new(),
             tab_cursor: BTreeMap::new(),
-            warnings: Vec::new(),
             search: Search::default(),
             file_idx: 0,
             task_idx: 0,
@@ -261,7 +259,16 @@ impl App {
                 counts,
                 everything,
             } => {
-                self.warnings = warnings;
+                // the folder's warnings are the files panel's, said the way every other warning is
+                // said: one kind, one colour, one life (RFC-053 rule 4)
+                self.messages.hold_kind(
+                    PanelKey::of(Panel::Files),
+                    Kind::Warn,
+                    warnings
+                        .iter()
+                        .map(|warning| Message::warn(self.in_the_tree(warning)))
+                        .collect(),
+                );
                 self.reading = false;
                 self.loader = None;
                 self.keep_what_the_walk_found(everything);
@@ -1069,6 +1076,19 @@ impl App {
 
     // The key a panel's messages and its reading line are filed under: the document panels
     // are keyed by the file they show, because that is what a message about them is about.
+    /// The scan names the first folder that tripped a limit by its absolute path, because the
+    /// library knows nothing of a session; the screen names every path from the folder it was
+    /// opened on, so the front comes off here (RFC-001).
+    fn in_the_tree(&self, warning: &str) -> String {
+        let Some((summary, rest)) = warning.split_once("(first: ") else {
+            return warning.to_owned();
+        };
+        let Some(path) = rest.strip_suffix(')') else {
+            return warning.to_owned();
+        };
+        format!("{summary}(first: {})", self.display(Path::new(path)))
+    }
+
     pub fn panel_key(&self, of: Panel) -> PanelKey {
         match of {
             Panel::Index | Panel::FileView | Panel::Collection => match self.open_file() {
@@ -1130,7 +1150,7 @@ impl App {
 
     #[cfg(test)]
     pub fn clear_message(&mut self) {
-        self.messages.clear();
+        self.messages.clear_app();
     }
 
     pub fn place_search_message(&mut self) {

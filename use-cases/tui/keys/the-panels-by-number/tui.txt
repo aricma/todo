@@ -1,0 +1,8 @@
+wait: pay rent
+key: 1
+wait: ● [1] files
+key: 2
+wait: ● [2] index
+key: 0
+wait: ● [0] TODOs.md
+screen: [2] index

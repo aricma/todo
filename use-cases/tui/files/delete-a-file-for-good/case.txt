@@ -1,0 +1,1 @@
+A file that is deleted for good goes, and the file beside it becomes the document.

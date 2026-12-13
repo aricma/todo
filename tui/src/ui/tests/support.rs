@@ -33,6 +33,13 @@ pub(super) fn masked(app: &crate::state::App, screen: &str) -> String {
         return screen.to_owned();
     };
     let name = name.to_string_lossy();
+    // every other mention of the tree too: a warning names a folder under it, and a temp path in
+    // a snapshot is a snapshot that fails on the next run
+    let root = if app.single {
+        app.root.parent().map(|parent| parent.display().to_string())
+    } else {
+        Some(app.root.display().to_string())
+    };
     // the tick is two cells wide, so the header carries two spaces after it: anchor on
     // the word, not on `APP`
     let app = crate::text::APP
@@ -51,6 +58,15 @@ pub(super) fn masked(app: &crate::state::App, screen: &str) -> String {
                 }
                 None => line.trim_end().to_owned(),
             }
+        })
+        .map(|line| match &root {
+            // padded to the width it replaces, so the cells after it do not shift and a border
+            // stays under the border it was drawn under
+            Some(root) => {
+                let width = root.chars().count();
+                line.replace(root.as_str(), &format!("{:<width$}", "…/<tree>"))
+            }
+            None => line,
         })
         .map(|line| {
             let corner = crate::text::VERSION;
@@ -124,4 +140,68 @@ pub(super) fn files_panel(app: &crate::state::App) -> Vec<String> {
         rows.pop();
     }
     rows
+}
+
+// ---------------------------------------------------------------------------------------------
+// The screen as it is painted, one character per cell, with a legend that never moves.
+//
+// A text snapshot cannot see a colour, so every promise about one needs a hand-written cell
+// assertion, and those are read as code. This is what a snapshot does for text: the whole screen
+// at once, in a form whose diff says "the band moved one cell left". A letter is the hue of the
+// cell — its ink, or its background when it has one, which is why a capital is a coloured patch
+// and a lowercase letter is coloured text.
+pub(super) fn painted(app: &crate::state::App, width: u16, height: u16) -> String {
+    use ratatui::style::{Color, Modifier};
+
+    let buffer = terminal(app, width, height).backend().buffer().clone();
+    let mut out = String::new();
+    for y in 0..height {
+        for x in 0..width {
+            let cell = &buffer[(x, y)];
+            let behind = cell.bg != Color::Reset;
+            let hue = if behind { cell.bg } else { cell.fg };
+            let mut symbol = match hue {
+                Color::Rgb(210, 210, 210) => 'b', // the band
+                Color::Rgb(255, 65, 65) => 'r',   // rank A, and an error
+                Color::Rgb(255, 165, 0) => 'o',   // rank B, and a warning
+                Color::Rgb(130, 200, 255) => 'u', // rank C, and info
+                Color::Rgb(140, 140, 140) => 'q', // rank D, quiet text, a note
+                Color::Rgb(80, 200, 120) => 's',  // success
+                Color::Cyan => 't',               // a tag
+                Color::Magenta => 'p',            // a person
+                Color::Reset => '.',
+                _ => '?', // no symbol: widen the table, not the test
+            };
+            // the chrome — keys, gutter, borders, the dimmed backdrop — is one grey whatever its
+            // ink, and it is the one thing that is never a colour of its own (RFC-048, RFC-072)
+            if cell.modifier.contains(Modifier::DIM) && !behind {
+                symbol = 'd';
+            }
+            out.push(if behind {
+                symbol.to_ascii_uppercase()
+            } else {
+                symbol
+            });
+        }
+        out.push('\n');
+    }
+    out.push_str("\nlegend: . nothing, d chrome (keys, gutter, border, backdrop),\n");
+    out.push_str("        q quiet text — a note, prose, a done todo, rank D: one grey;\n");
+    out.push_str("        r rank A / error, o rank B / warning, u rank C / info, s success,\n");
+    out.push_str("        t tag, p person; a capital is the same hue as a background:\n");
+    out.push_str("        B the band, T a tag behind it, P a person behind it");
+    out
+}
+
+// The warnings the files panel is holding, as words: a walk's warnings are the panel's messages
+// now, so a test reads them the way it reads any other (RFC-053 rule 4).
+pub(super) fn warnings(app: &crate::state::App) -> Vec<String> {
+    use crate::state::message::{Kind, Panel, PanelKey};
+
+    app.messages
+        .panel(&PanelKey::of(Panel::Files))
+        .iter()
+        .filter(|message| message.kind == Kind::Warn)
+        .map(|message| message.text.clone())
+        .collect()
 }

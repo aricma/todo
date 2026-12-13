@@ -2,6 +2,7 @@ use crate::testing::{
     app, must_contain, must_not_contain, overview, press, screen, screen_at, terminal,
 };
 use crate::ui::helpers::consts::{self, TAG};
+use crate::ui::tests::support::masked;
 use behave::prelude::*;
 
 behave! {
@@ -201,6 +202,21 @@ behave! {
             must_contain(&text, "3 - [ ] buy milk #home");
             let last = lines.iter().rev().find(|line| line.contains('╯')).unwrap();
             assert!(last.trim_end().ends_with("1/2 ╯"), "{last:?}");
+        }
+
+        "a collection as it is drawn at 80x24" {
+            let (_tmp, mut app) = app(&[
+                ("a/TODOs.md", "- [ ] (A) pay rent #home\n- [x] done #home\n"),
+                ("b/TODOs.md", "- [ ] (B) fix it #home\n"),
+            ]);
+            app.pane = crate::state::action::Pane::Files;
+            press(&mut app, ratatui::crossterm::event::KeyCode::Char('['));
+            // the two files, then the tag the collection is about
+            press(&mut app, ratatui::crossterm::event::KeyCode::Down);
+            press(&mut app, ratatui::crossterm::event::KeyCode::Down);
+            press(&mut app, ratatui::crossterm::event::KeyCode::Right);
+            assert_eq!(app.pane, crate::state::action::Pane::CollectionView);
+            insta::assert_snapshot!(masked(&app, &screen(&app).join("\n")));
         }
 
         "a collections numbers line up however deep the files are" {

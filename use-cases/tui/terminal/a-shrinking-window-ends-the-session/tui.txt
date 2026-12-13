@@ -1,0 +1,4 @@
+wait: pay rent
+key: right
+resize: 79x24
+wait: the minimum is 80x24

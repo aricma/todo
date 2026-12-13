@@ -1,0 +1,28 @@
+---
+source: tui/src/ui/tests/todos.rs
+expression: "masked(&app, &screen(&app).join(\"\\n\"))"
+---
+ ✅  lazytodo · …/<tree>/TODOs.md
+╭ [2] index ─────────────────╮╭ ● [0] TODOs.md ────────────────────────────────╮
+│# a  0/2                    ││1 # a                                           │
+│                            ││2                                               │
+│                            ││3 - [ ] one                                     │
+│                            ││        [warn] no blank line between it and the │
+│                            ││               text under it                    │
+│                            ││4 some prose straight under it                  │
+│                            ││5 - [ ] two                                     │
+│                            ││                                                │
+│                            ││                                                │
+│                            ││                                                │
+│                            ││                                                │
+│                            ││                                                │
+│                            ││                                                │
+│                            ││                                                │
+│                            ││                                                │
+│                            ││                                                │
+│                            ││                                                │
+│                            ││                                                │
+│                            ││                                                │
+╰────────────────────────────╯╰─────────────────────────────────────────── 0/2 ╯
+ ← index · f search · ? help · q quit · R read all again
+ ↑/↓ nav · x / space toggle · K / J move · A-D prio · n add · e edit     <version>

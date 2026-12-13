@@ -89,7 +89,7 @@ impl Case {
 /// `cli.txt`: the argv a command-line user would type, then what the run must
 /// print and return.
 ///
-/// ```
+/// ```text
 /// import {dir}/tasks.json --into {input}
 /// exit: 0
 /// stdout: 1 added
@@ -151,7 +151,7 @@ impl Cli {
 
 /// `tui.txt`: what a screen user presses, and what must be drawn.
 ///
-/// ```
+/// ```text
 /// open: file
 /// key: x
 /// screen: [x] (A) pay rent
@@ -169,6 +169,9 @@ pub struct Tui {
     pub open_file: bool,
     /// Which file, when the case names one; `TODOs.md` when it does not.
     pub open_path: Option<String>,
+    /// `gone:` lines: files of the case that must not be there when it ends — a delete
+    /// is proved by an absence, and nothing else in a case can assert one.
+    pub gone: Vec<String>,
 }
 
 impl Tui {
@@ -177,9 +180,12 @@ impl Tui {
         let mut screens = Vec::new();
         let mut open_file = false;
         let mut open_path = None;
+        let mut gone = Vec::new();
         for line in driver_lines(&fs::read_to_string(driver)?) {
             if let Some(value) = line.strip_prefix("screen:") {
                 screens.push(value.trim().to_owned());
+            } else if let Some(value) = line.strip_prefix("gone:") {
+                gone.push(value.trim().to_owned());
             } else if let Some(value) = line.strip_prefix("open:") {
                 let value = value.trim();
                 // `file` alone is `TODOs.md`; `file <name>` is a file of the case
@@ -204,6 +210,7 @@ impl Tui {
             screens,
             open_file,
             open_path,
+            gone,
         })
     }
 }

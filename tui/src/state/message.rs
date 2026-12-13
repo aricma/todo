@@ -207,6 +207,17 @@ impl Messages {
         }
     }
 
+    /// Replace what a scope holds of one kind: a walk's warnings are the folder's situation, so a
+    /// second walk says the new ones and not the old ones with them. A warning is a warning and
+    /// keeps its kind's time — the one that does not run out (RFC-053 rule 4, RFC-055 rule 1).
+    pub fn hold_kind(&mut self, key: PanelKey, kind: Kind, said: Vec<Message>) {
+        let held = self.panels.entry(key).or_default();
+        held.retain(|held| held.kind != kind);
+        for message in said {
+            Self::push(held, message);
+        }
+    }
+
     // Newest at the end: the stack's top is what a scope says last.
     fn push(held: &mut Vec<Message>, message: Message) {
         held.push(message);
@@ -240,11 +251,11 @@ impl Messages {
         self.panels.remove(here);
     }
 
-    /// Drop everything, for a caller that wants the screen at rest.
+    /// Drop what the app itself said: a session that has just been loaded wants its first read's
+    /// line gone, and the folder's warnings are a fact about the folder, not a report (RFC-055).
     #[cfg(test)]
-    pub fn clear(&mut self) {
+    pub fn clear_app(&mut self) {
         self.app.clear();
-        self.panels.clear();
     }
 
     // Drop the messages of one panel: a reload, a new query, a rescan (RFC-053 rule 4). The app
@@ -374,8 +385,8 @@ mod tests {
                         "the app's message is not the file's"
                     );
 
-                    messages.clear();
-                    assert!(messages.is_empty(), "a key clears the rest");
+                    messages.clear_app();
+                    assert!(messages.app().is_none(), "a key clears what the app said");
             }
         }
     }

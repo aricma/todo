@@ -69,6 +69,17 @@ wait: esc cancel · enter add      # poll the screen until this appears (5 s)
 screen: [x] (A) pay rent #home    # the finished screen must contain this
 ```
 
+Two more steps exist for what a session must see happen around it:
+
+```
+write: extra/TODOs.md = - [ ] from outside   # a file another program makes, and only R finds
+resize: 79x24                               # the window changing under the session
+```
+
+`write:` takes `<path> = <text>` relative to the case's folder, with `\n` for a newline, so a
+write can happen halfway through the keys. `gone:`, next to `screen:`, names a file that must not be
+there when the case ends — a delete is proved by an absence.
+
 `key:` names: `tab backtab up down left right home end delete space enter esc q
 ctrl-c ctrl-f ctrl-u cmd-f alt-up alt-down meta-down shift-down ctrl-down`, or any
 single character. The modifier forms exist because which sequence a terminal sends
