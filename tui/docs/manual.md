@@ -174,6 +174,50 @@ names in it are the todo's, so `#home` there files the todo under `#home` just a
 line would; a priority in it is not a priority. A search matches its words too, and the hit
 is the todo's line and the todo's title.
 
+A description is typed where the todo is: `n` opens the new todo with a second field under the
+title, and `e` opens both fields of the todo you are on, filled with its line and its description.
+`tab` moves between them and the field with the caret is the bright one.
+
+| key | in the title | in the description |
+| --- | --- | --- |
+| `tab` | down to the description | back up to the title |
+| `enter` | save the todo | start a new line |
+| `esc` | cancel, and nothing is written | does nothing |
+| `←` `→` | one character | one character |
+| `ctrl`, `alt` or `shift` with `←` `→` | one word | one word |
+| `↑` `↓` | nothing, the title is one line | the line above or below |
+| `home` `end` | the ends of the line | the ends of the line |
+| `ctrl`, `alt` or `shift` with `home` `end` | the ends of the field | the ends of the field |
+| `backspace` `delete` | one character | one character |
+| `ctrl`, `alt` or `shift` with those | one word | one word |
+| `b` | split the title at the caret, the rest becomes the description | a `b` |
+
+The two fields are text inputs, not a line with a caret at the end of it: the caret goes where you
+put it, a word at a time with `ctrl`, `alt` or `shift`, up and down between the lines a description
+has, and `home` and `end` are the line's while a modifier makes them the field's. `shift` is the
+one that works everywhere: on a Mac it is the only one a keyboard can send before the window
+manager takes the key. A description's lines are the ones you typed, not the rows the screen
+wraps them into: a line too long for the width is one line to the caret.
+
+`b` is how a title that got too long becomes a title and a description. With words on both sides
+of the caret it splits there: what is left of the title is the title, what was past it becomes the
+first line of the description, in front of whatever the description already says, and the caret
+ends at the end of what is left. The bar offers it only while it can work, so at either end of the
+title the key is a plain letter instead: `b` at the end of a title types a `b`. In the middle of
+an existing title the same key splits instead of typing, so a `b` that has to sit mid-word is
+typed at the end and moved.
+
+The way out of the description is the title, which is why `esc` and `enter` are the title's alone:
+a message area that cancels the whole thing on `esc` loses the title you just typed. Nothing in a
+description sets a priority — a `(A)` typed there is a parenthesis and stays one — and `#tags` and
+`@names` written there are the todo's, so they move it between the collections.
+
+A title stops at 1024 bytes and a description at 65536, the sizes OPS accepts, so nothing typed
+here is a todo that cannot be shared. At the limit the field takes nothing more and the footer says
+which field it is and how large; delete a byte and the line goes. Nothing is trimmed behind your
+back, and a longer description that came from another tool is not shortened, only kept from
+growing.
+
 **A checkbox under a todo is description, not a todo.** `  - [ ] buy stamps` under `pay rent` is a
 second line of the description: it cannot be checked, it is not counted, its tags belong to the
 todo above it, and nothing converts it — `F` leaves it exactly as it is. Nested todos are not

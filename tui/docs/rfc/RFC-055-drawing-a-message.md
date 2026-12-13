@@ -48,6 +48,10 @@ was before is in version control ([RFC-057](RFC-057-what-takes-a-write-back.md))
    **A derived line of log carries its lead too** — the reading line (`[info] reading files`) and a
    tab's reason for being empty (`[info] no todo files in linux`) — because being computed is not
    being different: a footer reads as a column of marks or it does not read at all.
+9. **A message that does not fit its width MUST wrap under its own words**, in the room it is drawn
+   in: the mark and the first words on the first row, and every row after it starting where the
+   mark's words start, so a stack of them reads down one column and one wrap column. A message cut
+   at the frame edge would make the field it is about look full of someone else's letters.
 
 ## Why not the alternative
 

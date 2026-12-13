@@ -103,6 +103,9 @@ Everything a person reads on screen has a name, and the names are in
 | 065 | [What a conflict shows](RFC-065-what-a-conflict-shows.md) | a sentence, our version left beside the file as `.new`, and two answers that write |
 | 066 | [What a description is](RFC-066-what-a-description-is.md) | the indented lines under a todo are the todo's: they move, count, search and delete with it |
 | 067 | [An indented todo](RFC-067-an-indented-todo.md) | a checkbox under a todo is description, not a todo, and `F` does not convert it |
+| 068 | [Size of a todo field](RFC-068-size-of-a-todo-field.md) | a title stops at 1024 bytes and a description at 65536, says so while full, and refuses the keystroke that would pass it |
+| 069 | [Width of a form](RFC-069-width-of-a-form.md) | the new-todo field is half the screen and the edit field two thirds, because a description grows |
+| 070 | [Movement inside a field](RFC-070-movement-inside-a-field.md) | words, lines and the field's ends; `b` splits a title into its description |
 
 ### Next
 
