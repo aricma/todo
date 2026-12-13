@@ -97,12 +97,53 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect) {
     }
 }
 
-pub(super) fn task_rows(app: &App, task: &Task, here: bool, width: usize) -> Vec<Line<'static>> {
+/// What the format says is wrong with the block of a todo, by the line that carries it: the file
+/// is read once, and every todo asks it for its own rows (RFC-071).
+pub(super) fn doc_notes(app: &App) -> HashMap<usize, Vec<rows::Note>> {
+    let tasks = app.tasks();
+    let mut notes: HashMap<usize, Vec<rows::Note>> = HashMap::new();
+    for finding in app.doc.format_notes() {
+        // a description line is not a row of its own, so what is wrong with one is said after the
+        // description, where the block it belongs to ends; a note about the block's edge is said
+        // under the todo, where its title is (RFC-071 rule 5)
+        let block = tasks.iter().find(|task| {
+            finding.line >= task.line && finding.line <= task.line + task.description.len()
+        });
+        let (line, indent) = match block {
+            Some(task) if finding.line > task.line => (
+                task.line + task.description.len(),
+                task.description_indent(),
+            ),
+            Some(task) => (task.line, task.description_indent()),
+            None => (finding.line, 0),
+        };
+        let note = rows::Note {
+            indent,
+            message: finding.message,
+        };
+        let held = notes.entry(line).or_default();
+        // one fact, one row: three lines indented the same wrong way are one thing to fix, and a
+        // stack of the same sentence says nothing more than one (RFC-053 rule 6)
+        if !held.contains(&note) {
+            held.push(note);
+        }
+    }
+    notes
+}
+
+pub(super) fn task_rows(
+    app: &App,
+    task: &Task,
+    here: bool,
+    width: usize,
+    notes: &HashMap<usize, Vec<rows::Note>>,
+) -> Vec<Line<'static>> {
     let waiting = app.add.as_ref().is_some_and(|add| add.line == task.line);
     if waiting {
         rows::waiting_rows(task, here, width)
     } else {
-        rows::todo_rows(task, here, width)
+        let format = notes.get(&task.line).map_or(&[][..], Vec::as_slice);
+        rows::todo_rows(task, here, width, format)
     }
 }
 
@@ -113,6 +154,7 @@ pub(super) fn heights(
     gap: &[bool],
     width: usize,
     roomy: Option<usize>,
+    notes: &HashMap<usize, Vec<rows::Note>>,
 ) -> Vec<usize> {
     lines
         .iter()
@@ -124,9 +166,12 @@ pub(super) fn heights(
             if !keep[index] {
                 return 0;
             }
-            let rows = tasks
-                .get(&index)
-                .map_or(1, |task| row_count(task, &task.body, width));
+            let format = notes.get(&index).map_or(&[][..], Vec::as_slice);
+            let rows = tasks.get(&index).map_or_else(
+                // a line that is not a todo draws one row, and the notes of the block after it
+                || 1 + rows::note_lines(width, format).len(),
+                |task| row_count(task, &task.body, width, format),
+            );
             let air = usize::from(roomy == Some(index)) * 2;
             rows + air
         })

@@ -55,11 +55,20 @@ pub const ASSIGNEE: Color = Color::Magenta;
 pub const SELECTED: Color = Color::Rgb(210, 210, 210);
 pub const SELECTED_TEXT: Color = Color::Black;
 
-// The keys at the bottom of the screen: dimmed, because the bar is a reference and not the
-// thing being read. The same dim the prose and the inactive borders wear, so a person's own
-// theme decides what "quieter" is (RFC-048).
+// The chrome — the keys at the bottom of the screen, the gutter, the borders, the backdrop — and
+// dimmed because it is a reference and not the thing being read: a person's own theme decides what
+// "quieter" is. The document's own quiet text wears the note grey instead (RFC-072).
 pub fn dim() -> Style {
     Style::default().add_modifier(Modifier::DIM)
+}
+
+// One grey for every line the screen says quietly: a description, prose, a heading, a note in a
+// footer, and the words of a finished todo. Two greys as close as these read as one colour that
+// drifted, and a person sees the difference only with the two side by side, so there is one
+// (RFC-072). The chrome — keys, gutter numbers, borders, the backdrop — keeps the terminal's own
+// dim, because it is not text and a theme may decide its own quiet (RFC-048).
+pub fn quiet() -> Style {
+    Style::default().fg(NOTE)
 }
 
 pub fn selection() -> Style {

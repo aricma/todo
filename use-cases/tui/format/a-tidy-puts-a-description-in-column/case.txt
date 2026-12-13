@@ -1,0 +1,2 @@
+The format says where a description belongs: in the column the todo's own words start in, and a
+blank line away from prose. `F` puts both right, and the rows say what is wrong until it does.

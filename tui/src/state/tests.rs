@@ -317,7 +317,7 @@ behave! {
             press(&mut app, KeyCode::Char('n'));
             assert_eq!(
                 app.mode,
-                Mode::Adding(crate::state::prompt::Form::new("", "", 2))
+                Mode::Adding(crate::state::prompt::Form::new("", "", 6))
             );
             type_text(&mut app, "ship it #x @y");
             let action = press(&mut app, KeyCode::Enter);
@@ -340,7 +340,7 @@ behave! {
             press(&mut app, KeyCode::Char('e'));
             assert_eq!(
                 app.mode,
-                Mode::Editing(crate::state::prompt::Form::new("(A) old #tag @who", "", 4))
+                Mode::Editing(crate::state::prompt::Form::new("(A) old #tag @who", "", 8))
             );
             for _ in 0..5 {
                 press(&mut app, KeyCode::Backspace);
@@ -1075,11 +1075,11 @@ behave! {
             press_with(&mut app, KeyCode::Char('f'), KeyModifiers::CONTROL);
             assert_eq!(
                 app.mode,
-                Mode::Adding(Form::new("half", "", 2)),
+                Mode::Adding(Form::new("half", "", 6)),
                 "the search stayed shut"
             );
             assert_eq!(press(&mut app, KeyCode::Char('q')), None, "still typing");
-            assert_eq!(app.mode, Mode::Adding(Form::new("halfq", "", 2)));
+            assert_eq!(app.mode, Mode::Adding(Form::new("halfq", "", 6)));
 
             // and a field never opens on top of the search
             let (_second, mut app) = crate::testing::app(&[("TODOs.md", "- [ ] a\n")]);
@@ -1111,7 +1111,7 @@ behave! {
             app.pane = Pane::FileView;
             press(&mut app, KeyCode::Char('n'));
             assert_eq!(press(&mut app, KeyCode::Char('q')), None, "q was typed");
-            assert_eq!(app.mode, Mode::Adding(Form::new("q", "", 2)));
+            assert_eq!(app.mode, Mode::Adding(Form::new("q", "", 6)));
 
             app.press(KeyCode::Esc);
             app.open_search();
@@ -1191,7 +1191,7 @@ behave! {
                 "- [ ] first\n- [ ]\n",
                 "the row waits, with no title on it"
             );
-            assert_eq!(app.mode, Mode::Adding(Form::new("  #tag @who", "", 2)));
+            assert_eq!(app.mode, Mode::Adding(Form::new("  #tag @who", "", 6)));
             let text = screen(&app).join("\n");
             must_contain(&text, "[warn] a todo needs a title");
         }
@@ -1260,7 +1260,7 @@ behave! {
 
             assert_eq!(
                 app.mode,
-                Mode::Adding(Form::new("half typedr", "", 2)),
+                Mode::Adding(Form::new("half typedr", "", 6)),
                 "the field owns the keyboard, so a read cannot land in the middle of it"
             );
         }
@@ -1354,7 +1354,7 @@ behave! {
             app.on_paste("with spaces");
             assert_eq!(
                 app.mode,
-                Mode::Editing(crate::state::prompt::Form::new("firstwith spaces", "", 2)),
+                Mode::Editing(crate::state::prompt::Form::new("firstwith spaces", "", 6)),
                 "pasted at the cursor"
             );
 
@@ -1811,7 +1811,7 @@ behave! {
 
             assert_eq!(
                 std::fs::read_to_string(&path).unwrap(),
-                "- [ ] one\n- [ ] two\n  call them\n  before friday\n",
+                "- [ ] one\n- [ ] two\n      call them\n      before friday\n",
                 "the description sits two deeper than the todo, one line per enter"
             );
         }
@@ -1900,6 +1900,41 @@ behave! {
             );
         }
 
+        "a tidy puts every description in the todo's own column" {
+            let (tmp, mut app) = app(&[(
+                "TODOs.md",
+                "- [ ] a\n  little\n      right\n        much\n",
+            )]);
+            app.pane = Pane::FileView;
+            let path = tmp.path().join("TODOs.md");
+
+            press(&mut app, KeyCode::Char('F'));
+            assert_eq!(app.mode, Mode::Confirming(Confirm::Tidy));
+            let action = press(&mut app, KeyCode::Char('Y'));
+            crate::testing::act(&mut app, action);
+
+            assert_eq!(
+                std::fs::read_to_string(&path).unwrap(),
+                "- [ ] a\n      little\n      right\n      much\n",
+                "too little and too much both end in the column the todo's words start in"
+            );
+        }
+
+        "a tidy puts prose a blank line away from the todo it was run into" {
+            let (tmp, mut app) = app(&[("TODOs.md", "- [ ] a\nprose straight under it\n")]);
+            app.pane = Pane::FileView;
+            let path = tmp.path().join("TODOs.md");
+
+            press(&mut app, KeyCode::Char('F'));
+            let action = press(&mut app, KeyCode::Char('Y'));
+            crate::testing::act(&mut app, action);
+
+            assert_eq!(
+                std::fs::read_to_string(&path).unwrap(),
+                "- [ ] a\n\nprose straight under it\n"
+            );
+        }
+
         "words and lines are a jump away, not a letter at a time" {
             let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] one\n  first line\n  second line\n")]);
             app.pane = Pane::FileView;
@@ -1970,7 +2005,7 @@ behave! {
             crate::testing::act(&mut app, action);
             assert_eq!(
                 std::fs::read_to_string(&path).unwrap(),
-                "- [ ] one\n- [ ] call them before\n  friday\n"
+                "- [ ] one\n- [ ] call them before\n      friday\n"
             );
         }
 

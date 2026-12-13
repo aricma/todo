@@ -82,6 +82,9 @@ impl Doc {
                 at += 1;
             } else if let Some(task) = tasks.iter().find(|task| task.line == at) {
                 let mut lines = vec![line.clone()];
+                // a description sits in the todo's own column, too little or too much is the
+                // format's to fix, and this is the only action that moves a person's lines
+                let column = task.description_indent();
                 at += 1;
                 // its wrapped body and its own sub-todos: everything deeper than it is,
                 // up to the first line that is not
@@ -94,7 +97,7 @@ impl Doc {
                     {
                         break;
                     }
-                    lines.push(next.clone());
+                    lines.push(format!("{}{}", " ".repeat(column), next.trim_start()));
                     at += 1;
                 }
                 blocks.push(Block::Todo {
@@ -313,13 +316,40 @@ mod tests {
     }
 
     #[test]
+    fn every_description_line_ends_in_the_todo_s_own_column() {
+        assert_eq!(
+            tidy("- [ ] a\n  little\n      right\n        much\n"),
+            "- [ ] a\n      little\n      right\n      much\n"
+        );
+        // a todo of its own depth has a column of its own: two spaces, a dash, ` [ ] `
+        assert_eq!(
+            tidy("  - [ ] deep\n    thin\n"),
+            "  - [ ] deep\n        thin\n"
+        );
+    }
+
+    #[test]
+    fn prose_run_into_a_todo_is_put_a_blank_line_away_from_it() {
+        assert_eq!(tidy("- [ ] a\nprose\n"), "- [ ] a\n\nprose\n");
+    }
+
+    #[test]
+    fn a_paragraph_gets_its_blank_line_before_the_todo_under_it() {
+        // two blank lines before a heading is the file's own rule, not this one
+        assert_eq!(
+            tidy("# h\n\nsome prose\n- [ ] a\n\n# i\n"),
+            "# h\n\nsome prose\n\n- [ ] a\n\n\n# i\n"
+        );
+    }
+
+    #[test]
     fn a_nested_checkbox_travels_with_its_todo_and_is_not_converted() {
         let mut doc = Doc::parse("# a\n\n- [ ] (B) b\n  - [ ] kid\n- [ ] (A) a\n");
         doc.tidy();
         assert_eq!(
             doc.render(),
-            "# a\n\n- [ ] (A) a\n- [ ] (B) b\n  - [ ] kid\n",
-            "sorted, and the checkbox under b is still exactly what the person wrote"
+            "# a\n\n- [ ] (A) a\n- [ ] (B) b\n      - [ ] kid\n",
+            "sorted, and the checkbox under b is still a checkbox, in the column of b"
         );
     }
 
@@ -371,7 +401,7 @@ mod tests {
     fn a_sub_todo_travels_with_the_todo_it_belongs_to() {
         assert_eq!(
             tidy("# a\n\n- [ ] (B) parent\n  - [ ] child\n- [ ] (A) first\n"),
-            "# a\n\n- [ ] (A) first\n- [ ] (B) parent\n  - [ ] child\n"
+            "# a\n\n- [ ] (A) first\n- [ ] (B) parent\n      - [ ] child\n"
         );
     }
 

@@ -1,2 +1,2 @@
 - [ ] pay quarterly
-  rent and tax
+      rent and tax

@@ -51,6 +51,13 @@ impl Task {
         format!("{}{} [{checkbox}] ", " ".repeat(self.indent), self.marker)
     }
 
+    /// The column a description of this todo belongs in: the column its own words start in, which
+    /// is as wide as the lead. A description aligned with the title reads as one block with it
+    /// (RFC-071).
+    pub fn description_indent(&self) -> usize {
+        self.lead().chars().count()
+    }
+
     /// Whether this todo is a comment in a code file rather than a checkbox
     /// in a todo document. A comment todo can be edited, copied and deleted; it can
     /// be neither checked nor moved, because the line it lives on is code (RFC-016).

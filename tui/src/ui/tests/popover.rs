@@ -342,6 +342,18 @@ behave! {
             );
         }
 
+        "the block of a todo as it is drawn when its description is out of column" {
+            let (_tmp, mut app) = app(&[(
+                "TODOs.md",
+                "# inbox\n\n- [ ] pay the rent\n  before the fifth\n        the landlord knows\nprose under it\n",
+            )]);
+            app.pane = crate::state::action::Pane::FileView;
+            insta::assert_snapshot!(crate::ui::tests::support::masked(
+                &app,
+                &screen(&app).join("\n")
+            ));
+        }
+
         "a message too wide for the field wraps inside it instead of being cut" {
             let long = format!("- [ ] {}\n", "a".repeat(aricma_todo_lib::limits::MAX_TITLE_BYTES));
             let (_tmp, mut app) = app(&[("TODOs.md", long.as_str())]);
@@ -726,8 +738,8 @@ behave! {
                 "what it does: {flat}"
             );
             assert!(
-                flat.contains("only the order and the blank lines are rebuilt"),
-                "{flat}"
+                flat.contains("the order, blank lines and indentation are rebuilt"),
+                "what it rebuilds, indentation included: {flat}"
             );
             assert!(flat.contains("there is no undo"), "what it takes: {flat}");
             must_contain(&flat, "Confirm to proceed.");

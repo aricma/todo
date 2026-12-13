@@ -223,8 +223,10 @@ pub const DELETE_LOSE: &str = "The whole file goes, and there is no undo.";
 pub const TIDY_FILE: &str = "tidy";
 // What the tidy is, in the words the question uses: the reassurance first, then the
 // one thing it costs, then the ask (RFC-046).
+// What it rebuilds is the list a person is agreeing to: the order, the blank lines, and the column
+// a description sits in (RFC-071 rule 6).
 pub const TIDY_WHAT: &str =
-    "Tidying is not destructive: every todo stays, and only the order and the blank lines are rebuilt.";
+    "Tidying is not destructive: every todo stays, and the order, blank lines and indentation are rebuilt.";
 pub const TIDY_LOSE: &str = "The whole file is rewritten in place, though, and there is no undo.";
 pub const TIDY_ASK: &str = "Confirm to proceed.";
 

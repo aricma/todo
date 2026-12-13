@@ -21,7 +21,7 @@ pub fn number(rows: &mut [Line<'static>], index: usize, gutter: usize) {
 }
 
 pub fn prose(raw: &str, width: usize) -> Line<'static> {
-    Line::from(clip(raw.trim_end(), width)).style(Style::default().add_modifier(Modifier::DIM))
+    Line::from(clip(raw.trim_end(), width)).style(crate::ui::helpers::consts::quiet())
 }
 
 pub fn clip(text: &str, width: usize) -> String {

@@ -1,8 +1,6 @@
 use behave::prelude::*;
 use std::fmt::Write as _;
 
-use ratatui::style::Modifier;
-
 use crate::state::prompt::Mode;
 use crate::testing::{
     app, must_contain, must_not_contain, press, row, screen, screen_at, single, single_named,
@@ -92,6 +90,48 @@ behave! {
             assert_eq!(cell("(A)"), PRIO_A);
         }
 
+        "two description lines indented the same way are one warning" {
+            let (_tmp, mut app) = app(&[(
+                "TODOs.md",
+                "- [ ] a\n  one\n  two\n  three\n",
+            )]);
+            app.pane = crate::state::action::Pane::FileView;
+            let text = texts(&app);
+            assert_eq!(
+                text.matches("description indented 2; the").count(),
+                1,
+                "one fact, one row: {text}"
+            );
+        }
+
+        "a description out of column says so after the description, not under the title" {
+            let (_tmp, mut app) = app(&[(
+                "TODOs.md",
+                "- [ ] a\n  little\n        much\nprose under it\n",
+            )]);
+            app.pane = crate::state::action::Pane::FileView;
+            let lines = screen(&app);
+            let at = |text: &str| {
+                lines
+                    .iter()
+                    .position(|line| line.contains(text))
+                    .unwrap_or_else(|| panic!("{text} is not on screen: {lines:#?}"))
+            };
+            let title = at("- [ ] a");
+            let last = at("much");
+            let warning = at("description indented 2 and 8");
+            assert!(title < last, "the title is above its description");
+            assert!(
+                warning > last,
+                "the warning is after the description: title {title}, last description {last}, \
+                 warning {warning}"
+            );
+            // one row for the block, naming every column it was indented at, and the edge note
+            must_contain(&texts(&app), "description indented 2 and 8");
+            must_contain(&texts(&app), "no blank line between it and the");
+            must_contain(&texts(&app), "words of the todo start at 6");
+        }
+
         "editing opens a field on the todo's own text, and the row keeps the line" {
             let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] (A) pay rent #home @sam\n")]);
             app.pane = crate::state::action::Pane::FileView;
@@ -115,7 +155,7 @@ behave! {
             let long = "a".repeat(1025);
             let (_tmp, app) = app(&[("TODOs.md", &format!("# inbox\n\n- [ ] {long}\n"))]);
             let task = app.tasks().remove(0);
-            let rows = crate::ui::helpers::rows::todo_rows(&task, false, 60);
+            let rows = crate::ui::helpers::rows::todo_rows(&task, false, 60, &[]);
             // the todo, its wrapped body, and then the reason — under the row, not in a footer
             expect!(rows.len()).to_be_at_least(2)?;
             let last: String = rows
@@ -211,7 +251,7 @@ behave! {
             assert!(!selected(next), "only the selected todo is highlighted");
         }
 
-        "prose is one dim truncated line" {
+        "prose is one line in the same grey a note wears" {
             let long = format!("{} tail", "a".repeat(400));
             let (_tmp, app) = app(&[("TODOs.md", &format!("{long}\n- [ ] task\n"))]);
             let terminal = terminal(&app, WIDTH, HEIGHT);
@@ -223,7 +263,7 @@ behave! {
                 .expect("prose is drawn");
             let column = u16::try_from(lines[prose_row].find("aaaa").unwrap()).unwrap();
             let cell = &buffer[(column, u16::try_from(prose_row).unwrap())];
-            assert!(cell.modifier.contains(Modifier::DIM));
+            assert_eq!(cell.fg, consts::NOTE, "the grey of a note");
             assert!(lines[prose_row].contains('…'), "{}", lines[prose_row]);
             assert!(!lines[prose_row].contains("tail"), "{}", lines[prose_row]);
         }

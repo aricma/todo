@@ -9,7 +9,7 @@ use crate::ui::helpers::fold;
 use crate::ui::helpers::lines::{number, prose};
 use crate::ui::helpers::rows::offset_for;
 
-use super::{heights, task_rows, Rendered};
+use super::{doc_notes, heights, task_rows, Rendered};
 
 pub(super) fn rows(
     app: &App,
@@ -24,7 +24,8 @@ pub(super) fn rows(
     let at: Vec<usize> = tasks.keys().copied().collect();
     let (keep, gap) = fold::visible(lines.len(), &at);
     let roomy = app.roomy.then_some(selected).flatten();
-    let heights = heights(lines, tasks, &keep, &gap, width, roomy);
+    let notes = doc_notes(app);
+    let heights = heights(lines, tasks, &keep, &gap, width, roomy, &notes);
     let offset = offset_for(&heights, selected, height);
 
     let mut rows = Vec::new();
@@ -38,7 +39,7 @@ pub(super) fn rows(
         match tasks.get(&index) {
             Some(task) => {
                 let here = selected == Some(index);
-                let made = task_rows(app, task, here, width);
+                let made = task_rows(app, task, here, width, &notes);
                 let skip = if index == offset.0 { offset.1 } else { 0 };
                 let room = (height - rows.len()).saturating_sub(usize::from(app.roomy));
                 rows.extend(made.into_iter().skip(skip).take(room));

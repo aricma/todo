@@ -47,33 +47,51 @@ pub fn banded(line: Line<'static>, width: usize) -> Line<'static> {
     ratatui::text::Line::from(spans)
 }
 
-pub fn todo_rows(task: &Task, selected: bool, width: usize) -> Vec<Line<'static>> {
+/// One warning row: where its words start, and the words.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Note {
+    pub indent: usize,
+    pub message: String,
+}
+
+pub fn todo_rows(task: &Task, selected: bool, width: usize, format: &[Note]) -> Vec<Line<'static>> {
     let mut rows = line_rows(&task.lead(), &task.body, selected, task.done, width);
-    rows.extend(notes(task, width));
+    rows.extend(notes(task, width, format));
     rows
 }
 
-/// The rows a todo carries of its own: what OPS would refuse about it, said under it rather
-/// than in a footer, because it is true of this row and of no other. A standing fact, so it
-/// is drawn with the row and needs no event, no highlight and no clearing.
-pub fn notes(task: &Task, width: usize) -> Vec<Line<'static>> {
-    let problems = aricma_todo_lib::ops::problems(task);
-    if problems.is_empty() {
-        return Vec::new();
-    }
+/// The rows a todo carries of its own: what OPS would refuse about it, and what the format says
+/// is wrong with its block, said under it rather than in a footer, because it is true of this row
+/// and of no other. A standing fact, so it is drawn with the row and needs no event, no highlight
+/// and no clearing.
+pub fn notes(task: &Task, width: usize, format: &[Note]) -> Vec<Line<'static>> {
     let lead = task.lead();
     let indent = UnicodeWidthStr::width(lead.as_str()).min(width);
+    let mut said: Vec<Note> = aricma_todo_lib::ops::problems(task)
+        .into_iter()
+        .map(|message| Note { indent, message })
+        .collect();
+    said.extend(format.iter().cloned());
+    note_lines(width, &said)
+}
+
+/// The rows of a set of notes, each at its own column, wrapped in the room left of it: the mark
+/// and the first words on the first row, and the rest of the words under them.
+pub fn note_lines(width: usize, said: &[Note]) -> Vec<Line<'static>> {
+    if said.is_empty() {
+        return Vec::new();
+    }
     let mark = crate::state::message::Kind::Warn.lead();
     let style = crate::ui::helpers::consts::message_style(crate::state::message::Kind::Warn);
-    let room = width
-        .saturating_sub(indent)
-        .saturating_sub(mark.len())
-        .max(crate::ui::helpers::consts::NARROWEST_WRAP_COLUMNS);
     // one message per thing to fix: two problems are two rows, not one row that names one
-    problems
-        .iter()
+    said.iter()
         .flat_map(|note| {
-            wrap::lines(note, room)
+            let indent = note.indent.min(width);
+            let room = width
+                .saturating_sub(indent)
+                .saturating_sub(mark.len())
+                .max(crate::ui::helpers::consts::NARROWEST_WRAP_COLUMNS);
+            wrap::lines(&note.message, room)
                 .into_iter()
                 .enumerate()
                 .map(|(index, chunk)| {
@@ -131,8 +149,8 @@ pub fn line_width(lead: &str, width: usize) -> usize {
     width.saturating_sub(UnicodeWidthStr::width(lead))
 }
 
-pub fn row_count(task: &Task, body: &str, width: usize) -> usize {
-    line_row_count(&task.lead(), body, width) + notes(task, width).len()
+pub fn row_count(task: &Task, body: &str, width: usize, format: &[Note]) -> usize {
+    line_row_count(&task.lead(), body, width) + notes(task, width, format).len()
 }
 
 pub fn line_row_count(lead: &str, body: &str, width: usize) -> usize {

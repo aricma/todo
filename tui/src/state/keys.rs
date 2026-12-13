@@ -1052,11 +1052,13 @@ impl App {
             .iter()
             .position(|task| task.line == line)
             .unwrap_or(0);
+        // the description of the row being typed goes in the row's own column, the column its
+        // words start in (RFC-071)
         let indent = self
-            .doc
-            .line(line)
-            .map_or(0, |text| text.len() - text.trim_start().len())
-            + 2;
+            .tasks()
+            .into_iter()
+            .find(|task| task.line == line)
+            .map_or(0, |task| task.description_indent());
         self.add = Some(Add {
             line,
             before: cursor,
@@ -1069,15 +1071,15 @@ impl App {
 
     // The description of the todo at `line` as the field shows it: the lines with their common
     // indent taken off, and that indent back, so a round trip writes what was read (RFC-066
-    // rule 3). A todo without one starts the field at its own indent plus two (rule 9).
-    fn description_field(&self, line: usize, indent: usize) -> (String, usize) {
+    // rule 3). A todo without one starts the field in the todo's own column (rule 9).
+    fn description_field(&self, line: usize, column: usize) -> (String, usize) {
         let lines = &self.doc.lines()[self.doc.description(line)];
         let taken = lines
             .iter()
             .filter(|text| !text.trim().is_empty())
             .map(|text| text.len() - text.trim_start_matches(' ').len())
             .min()
-            .unwrap_or(indent + 2);
+            .unwrap_or(column);
         let field: Vec<&str> = lines
             .iter()
             .map(|text| &text[taken.min(text.len() - text.trim_start_matches(' ').len())..])
@@ -1107,7 +1109,7 @@ impl App {
             return None;
         }
         let task = self.current_task()?;
-        let (description, indent) = self.description_field(task.line, task.indent);
+        let (description, indent) = self.description_field(task.line, task.description_indent());
         self.mode = Mode::Editing(Form::new(&task.body, &description, indent));
         self.say_full();
         None
