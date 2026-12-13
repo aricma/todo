@@ -82,10 +82,9 @@ at the least and half the panel at the most, never so many that the list loses i
 rows, so a second message pushes the first one up instead of taking a row the list needed. When
 there is no room the oldest goes whole, and one that cannot fit at all ends in `…`.
 
-**A file row** is `path  done/total  #3  @2  h1`: the numbers dim, the distinct tags it
-mentions in cyan, the distinct people in magenta, and the writes this session holds for
-that file in orange; a count of zero is not drawn, and a file over a limit says
-`too long` instead of its numbers. A code file has no done todos to count, so it says
+**A file row** is `path  done/total  #3  @2`: the numbers dim, the distinct tags it mentions
+in cyan and the distinct people in magenta; a count of zero is not drawn, and a file over a
+limit says `too long` instead of its numbers. A code file has no done todos to count, so it says
 `retry.rs  3` and not `0/3`: a comment todo is done when it is deleted, and that is not
 a number the file holds. The list is flat, one row per file, sorted the way a
 file viewer sorts: folders first, then files, ignoring case (`crates/lib/TODOs.md`,

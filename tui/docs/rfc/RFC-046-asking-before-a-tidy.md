@@ -31,8 +31,8 @@ file where `F` has no job and says so as a note afterwards, not a reason to skip
 3. **`Y` MUST tidy, and every other key MUST leave the file exactly as it was** — `esc` is the one
    it names, and the file is untouched, which is the whole point of asking.
 4. **The capital MUST be the yes.** `Y` is the shape `d` already taught (RFC-009), and a
-   lowercase `y` cancelling keeps a formatting key from destroying a trail by a slip.
-5. **Refusing MUST say nothing**, because nothing happened: no message, no history entry, no
+   lowercase `y` cancelling keeps a formatting key from rewriting a file by a slip.
+5. **Refusing MUST say nothing**, because nothing happened: no message, no entry anywhere, no
    change to the mode but the close. Asking and then narrating the refusal would be two
    answers to one keystroke.
 6. **A file the key does not apply to MUST NOT ask.** The question exists for the rewrite; where `F`
@@ -41,22 +41,21 @@ file where `F` has no job and says so as a note afterwards, not a reason to skip
 7. **The bar MUST name the two keys while the question is up** — `esc cancel · Y tidy` — the way
    the delete question names its own, and the title of the modal MUST say `tidy file` rather
    than borrowing the delete wording.
-8. **The tidied file's history MUST be the only one dropped.** The other files did not move, so
-   their entries stay where they are: the question is about this file and the answer is about
-   this file.
+8. **The question MUST be about this one file.** The other files did not move and nothing about
+   them changes: the question names this file and the answer is about this file.
 
 ## Why not the alternative
 
-**Tidying without asking** and saying so afterwards (`tidied, history cleared`). The message is
-honest and arrives too late: the trail is gone, and the person's only remedy is the file's own
-history outside this tool.
+**Tidying without asking** and saying so afterwards (`tidied`). The message is honest and
+arrives too late: the file is already rewritten, and the person's only remedy is the file's own
+version control outside this tool.
 
-**Asking every time**, with or without a history. A question that usually has nothing behind it
-is a key that usually says no; the value of this modal is that it only ever appears when it
-matters.
+**Asking every time it is pressed.** A press with nothing to tidy says `nothing to tidy` and
+rewrites nothing (RFC-045 rule 8), so the question only ever appears when a file would actually
+change. Making it appear otherwise would be a key that usually says no.
 
-**A setting** — "confirm tidy: on/off". The history is not a preference; it is either there or
-it is not, and the app can see which.
+**A setting** — "confirm tidy: on/off". The rewrite is not a preference: the file either changes
+or it does not, and the app can see which.
 
 **Saying it in the status bar** instead of a modal. The bar is where the keys live and one line
 of it is easy to miss; this is the last moment before something is gone, which is the same
@@ -76,14 +75,12 @@ destructive answer in this app is the capital.
   read: the more a person would lose, the more deliberately they lose it.
 - **The modal has to be drawn** wherever the delete question is drawn, in the same place, with
   the same width — one shape for every question in this app.
-- **The history of one file can go while another's stays**, which is a state the panel now has
-  to be right about: the history panel shows the open file's entries, and the others are still
-  there when the cursor moves back to their file.
+- **`F` is about one file and nothing else moves**: the file's neighbours, its tab, and every
+  other file are untouched, which is what makes a single-file question honest.
 
 ## Open questions
 
-- Should the question offer to keep the history by *not* moving the lines — a "tidy without
-  clearing" that simply refuses when the two cannot both be true? There is no such mode today:
-  a tidy that does nothing is not a tidy.
-- Should the modal say how many entries would go (`12 writes`)? A number is a fact a person can
-  weigh, and the history panel already counts them.
+- Should the question say how much moves (`12 todos, 3 blank lines`)? A number is a fact a
+  person can weigh, and the file's own counts already hold it.
+- Should a tidy that changes one line ask as loudly as one that reorders a chapter? Today the
+  question is the same sentence, because the key is the same one.

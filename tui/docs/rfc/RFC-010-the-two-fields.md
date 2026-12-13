@@ -41,8 +41,8 @@ floats in the middle, because nothing on screen is the folder it will land in.
 4a. The prepared row **MUST** be a task the document already holds: counted in the
    file's own numbering, listed in the view, and parsed like any other line. It is an
    empty todo while it waits, which `--check` reports as `no title` (RFC-013).
-4b. A new todo's history entry **MUST** be the line appearing — one `Insert` — so
-   undoing "new todo" takes the row out and redoing puts that same line back.
+4b. A new todo **MUST** reach the file in one write: the row and the lines under it
+   arrive together, so a cancel is the only state and there is no half-typed row on disk.
 5. A field that knows its own refusal **MUST** say so above its controls and **MUST**
    block `enter`. The new-file field refuses a path with `..` (nothing outside the root)
    and a folder that already holds a `TODOS.md` (nothing is overwritten).

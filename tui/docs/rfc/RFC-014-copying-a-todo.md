@@ -37,7 +37,8 @@ clipboard is [RFC-043](RFC-043-copied-document.md), where it came from is
    are strings, a person uses them as strings, and a todo is the one thing here that is data.
 7. **The clipboard MUST be the terminal's** — OSC 52 (RFC-004) — so copying needs no system
    clipboard, no daemon and no extra program.
-8. **A copy MUST NOT touch history.** Nothing was written, so there is nothing to undo.
+8. **A copy MUST NOT write the file.** Nothing was written, so there is nothing to take
+   back ([RFC-057](RFC-057-what-takes-a-write-back.md)).
 
 ## Why not the alternative
 
@@ -62,8 +63,7 @@ person did not ask for, and a temp file is a thing left behind.
   cost, and it buys a copy that cannot be misread.
 - **The act is small and the parts are separable**: the key, the document and the origin each
   have a file of their own, so the key can change without touching what a copy *is*.
-- **A copy leaves no trace in the session** — no history entry, no cursor move, nothing to
-  undo.
+- **A copy leaves no trace** — no write, no cursor move, nothing on disk.
 
 ## Open questions
 

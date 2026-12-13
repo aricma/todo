@@ -8,10 +8,9 @@
 Where a message is drawn is [RFC-051](RFC-051-message-scopes.md)'s subject. This file is about
 *holding* them: what the state keeps, under what key, for how long, and what it forgets.
 
-The app already holds messages in four different shapes — one `Option<Message>` for the app, a
-`Vec<String>` of scan warnings for the files panel, an `Option<Message>` on each history entry, and a
-derived "why can't this be redone" computed while drawing. Four shapes for one idea is what this
-refactor removes.
+The app already holds messages in two different shapes — one `Option<Message>` for the app, and a
+`Vec<String>` of scan warnings for the files panel — and derives a third while drawing, the reason
+a row is not drawn yet. Three shapes for one idea is what this refactor removes.
 
 ## Behaviour
 
@@ -41,9 +40,8 @@ refactor removes.
      view, the index, a search hit. It is what makes `TODOs.md:12` a different row from
      `TASKS.md:12` — and from the same file's line 12 as seen in a collection.
    - **row** is the row's **own identity**, never its position in a list: a line number for a line of
-     a document, a path for a row that is a file, a name for a row that is a tag or a person, an
-     entry's own id for a write in the history. A position is not an identity: the list moves under
-     it. A row with no identity of its own — a line of the help page — carries no message today, and
+     a document, a path for a row that is a file, a name for a row that is a tag or a person. A
+     position is not an identity: the list moves under it. A row with no identity of its own — a line of the help page — carries no message today, and
      an index is what it would have to be given before one could be drawn there.
 3. **A scope MUST hold a bounded stack, and the *drawing* MUST choose what of it is shown.** The
    stack is fifty messages ([RFC-055](RFC-055-drawing-a-message.md) rule 6); the header draws the
@@ -56,15 +54,11 @@ refactor removes.
    are already there.
 4. **A message MUST be dropped when its row no longer exists** — a line deleted, a file reloaded, a
    panel closed — because a message about a line that is not there is a message about nothing.
-5. **A history entry's message MUST be in the map like every other row message**, keyed
-   `History::<entry-id>`. An entry is not a row of a list but a thing with an identity, so a write
-   that is reordered, forgotten or reloaded cannot hand its message to its neighbour. Adding that id
-   is part of this refactor: nothing else needs it.
-6. **Derived messages MUST NOT be stored.** Anything that can be computed while drawing — the reason
-   a row cannot be redone, the fact that a panel is still loading — is computed, so it cannot
-   outlive its cause. **A derived message and a stored one for the same key MUST both be drawn**,
+5. **Derived messages MUST NOT be stored.** Anything that can be computed while drawing — the reason
+   a row is refused, the fact that a panel is still loading — is computed, so it cannot outlive its
+   cause. **A derived message and a stored one for the same key MUST both be drawn**,
    the derived last: it is about the state the row is in now, not about what happened to it.
-9. **A walk's limit warnings MUST be the files panel's warnings**, said in the panel's scope
+6. **A walk's limit warnings MUST be the files panel's warnings**, said in the panel's scope
    with the kind's time — so they wear the warning colour every other warning wears, wrap like a
    message, and go when `esc` clears the panel. A second walk says the new ones and not the old ones
    with them. Their folder is named from the top of the tree like every other path on screen
@@ -87,9 +81,9 @@ which to show, and a queue of app messages is the log this design refused.
 **Keys of line numbers alone.** Line 12 exists in every file, and twice on screen when a collection
 and its file are open. The key has to say which panel and which file, or two messages collide.
 
-**Keys of row positions** — `history[3]`, `search[7]`. Every list in the app moves: a write is
-forgotten, a search is narrowed, a file is added above the cursor. A keyboard shortcut to the wrong
-row is a message about nothing.
+**Keys of row positions** — `search[7]`, `index[2]`. Every list in the app moves: a search is
+narrowed, a file is added above the cursor, a heading is taken out. A key to the wrong row is a
+message about nothing.
 
 **One key shape for every panel**, `<panel>::<row>` with no file. Two file views — the document and
 its collection — would share every line number, which is the collision this rule exists to prevent.
@@ -115,6 +109,7 @@ ended is worse than no message: a message about the past has to go with the past
   are produced by one action? Today the last one wins, so the error is what the person reads.
 - Is five under a row ever needed? Today no event produces two, and the bound is what keeps the
   layout honest rather than a promise that five will be used.
-- Should a panel's *context* be part of its key when the panel is not about a file — the history after
-  a reload, the search after a new query? A key that outlives its context is a message about a list
-  that is not on screen; today the messages are dropped when the list is rebuilt.
+- Should a panel's *context* be part of its key when the panel is not about a file — the search after
+  a new query, a collection after the folder is read again? A key that outlives its context is a
+  message about a list that is not on screen; today the messages are dropped when the list is
+  rebuilt.

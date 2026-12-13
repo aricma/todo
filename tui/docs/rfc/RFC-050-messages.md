@@ -40,7 +40,7 @@ person reads is named once — survives here as rule 5.
    colours of [RFC-054](RFC-054-message-colours.md) on top.
 5. **Every message MUST come from one catalogue** ([RFC-056](RFC-056-message-catalogue.md)), so that
    the words, the kind, the scope and the bell can be changed in one place.
-6. **A message MUST NOT be a log.** Nothing accumulates, nothing scrolls, no history of messages is
+6. **A message MUST NOT be a log.** Nothing accumulates, nothing scrolls, no log of messages is
    kept: the screen says one thing about what just happened, and the next thing replaces it
    ([RFC-055](RFC-055-drawing-a-message.md)).
 

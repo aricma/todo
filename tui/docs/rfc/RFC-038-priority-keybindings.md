@@ -57,4 +57,4 @@ fourth value, pressed blind: the person has to remember where in the cycle the t
 ## Open questions
 
 - Should the status bar say `priority B` when a rank lands, or is the changed letter on the row
-  and the history entry enough? Today it is quiet, because the row is the acknowledgement.
+  enough? Today it is quiet, because the row is the acknowledgement.

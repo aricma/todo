@@ -81,7 +81,7 @@ Everything a person reads on screen has a name, and the names are in
 | 043 | [About the copied document](RFC-043-copied-document.md) | OPS JSON, one task, open metadata: a copy travels as data an agent can use |
 | 044 | [About pasting a todo](RFC-044-pasting-a-todo.md) | bracketed paste, one event, lines into the file and text into a field |
 | 045 | [About tidying a todo document](RFC-045-tidying-a-todo-document.md) | one key, one opinion: priority then title per chapter, the done todos in `## Done ✅`, and the blank lines by rule |
-| 046 | [About asking before a tidy](RFC-046-asking-before-a-tidy.md) | the question is only asked when there is a history to lose, and `Y` is the yes |
+| 046 | [About asking before a tidy](RFC-046-asking-before-a-tidy.md) | the question appears only when a file would actually change, and `Y` is the yes |
 | 047 | [About the space between panels](RFC-047-space-between-panels.md) | the frames do the separating: no column of air between panels, like lazygit and spf |
 | 048 | [About the hints at the bottom](RFC-048-hints-at-the-bottom.md) | the bar's keys and its version are hints: dim, and never coloured |
 | 049 | [About jumping between blocks](RFC-049-jumping-between-blocks.md) | `{` and `}` move by the blank line, the way vim's paragraph motion does |
@@ -90,7 +90,7 @@ Everything a person reads on screen has a name, and the names are in
 | 052 | [About message kinds](RFC-052-message-kinds.md) | success, info, warn, error, note, and which event takes which |
 | 053 | [About the message state](RFC-053-message-state.md) | one app slot, a map per panel, a map per row, and the oldest goes |
 | 054 | [About message colours](RFC-054-message-colours.md) | green, blue, orange, red, grey, and never the colour alone |
-| 055 | [About drawing a message](RFC-055-drawing-a-message.md) | the next key replaces it; no timeouts, no queue, no history |
+| 055 | [About drawing a message](RFC-055-drawing-a-message.md) | the next key replaces it; no timeouts, no queue, no log |
 | 056 | [About the message catalogue](RFC-056-message-catalogue.md) | every message is one row of one table: event, words, kind, scope |
 | 057 | [What takes a write back](RFC-057-what-takes-a-write-back.md) | the file's version control takes a wrong write back; the app keeps no list of its own |
 | 058 | [About what a finished todo looks like](RFC-058-what-a-finished-todo-looks-like.md) | green checkbox, grey words, and the priority, tags and people still theirs |

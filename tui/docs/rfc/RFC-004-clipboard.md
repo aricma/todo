@@ -36,10 +36,9 @@ about the program and a lie about the person's clipboard.
 5. Feedback **MUST** be a success message in the header — `copied <what>` — at the
    right-hand end of the top line, truncated to half the row. It **MUST NOT** claim
    the text landed, because the program cannot know that.
-6. A copy **MUST NOT** change the file, the history, or the cursor: it is the one key
-   with no consequence on disk.
-7. A panel where nothing is copyable (the history panel) **MUST** offer no `c` in the
-   status bar.
+6. A copy **MUST NOT** change the file or the cursor: it is the one key with no
+   consequence on disk.
+7. A panel where nothing is copyable **MUST** offer no `y` in the status bar.
 
 ## Why not the alternative
 

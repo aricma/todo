@@ -6,7 +6,7 @@
 ## Context
 
 A panel gets the rows its place on screen gives it. Some lists are longer than that: 30
-files in a five-row panel, a document of 400 lines, a history nobody pruned. The first
+files in a five-row panel, a document of 400 lines, a list nobody pruned. The first
 shape drew every row it had and let the rest fall off the bottom, so the cursor could walk
 past the last visible row — a person pressed the next-row key and watched nothing happen —
 and there was no sign that there was more to see.
@@ -39,5 +39,5 @@ and there was no sign that there was more to see.
 - The panel that shows the todos of one source is not scrollable: its space is sized to
   its source, so its cursor never needs to leave the screen.
 - Because the rule is a height per row and an offset, everything that scrolls — a
-  document, a list of files, a history — behaves the same way, and a panel cannot turn up
+  document, a list of files — behaves the same way, and a panel cannot turn up
   with a scroll rule of its own.

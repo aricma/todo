@@ -36,16 +36,13 @@ would have opened (RFC-015), and the limits are the same (RFC-006).
 5. **An index waits whole or not at all.** A file is read in one piece, so the headings
    of the open file are either all there or the panel is not on screen — there is no
    partial index, and no panel ever shows a document it is halfway through reading.
-6. **The history has no loading state.** It holds the writes this session made, which
-   are already known. It is on screen from the first frame, and it is empty because
-   nothing has been written yet.
-7. **A collection says nothing about a walk in progress.** It is summed from the files
+6. **A collection says nothing about a walk in progress.** It is summed from the files
    that have arrived, and the files it will gain have no names yet, so there is nothing
    to hang an indicator on. It grows when they arrive.
-8. **A key that would act on a file MUST do nothing while no file is open**, except
+7. **A key that would act on a file MUST do nothing while no file is open**, except
    quitting and the help page. The screen has said it is reading; a key that half-acts
    on a file that does not exist yet would be worse than no answer.
-9. **The file a session opens MUST be the file a whole scan would have opened**, however
+8. **The file a session opens MUST be the file a whole scan would have opened**, however
    the disk happens to order its reads: a document outranks a comment todo file, and
    within one rank the earlier path wins. Until the reader presses a key the choice is
    the walk's; after it, it is theirs, and a file that arrives later never takes the

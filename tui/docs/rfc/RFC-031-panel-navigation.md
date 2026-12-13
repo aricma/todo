@@ -12,19 +12,19 @@ get two, others a number a person has to have read once.
 
 This client ranks by how often a person is there: the **todos** first — the right-hand
 panel, which is where work happens — then the **files** that hold them, then the
-**headings** inside the open file, then the **history** of what the session did. That is
-not the order the panels are drawn in, and it is the order the keys are spent in.
+**headings** inside the open file. That is not the order the panels are drawn in, and it
+is the order the keys are spent in.
 
 ## Behaviour
 
 1. The panels **MUST** be ranked, most reached first: **todos**, **files**, **headings**
-   (the index), **history**. Every navigation decision below follows this ranking.
+   (the index). Every navigation decision below follows this ranking.
 2. The right-hand panel **MUST** be the cheapest to enter and to leave: `→` into it,
    `←` back to the section it was left from — one press each, no walking.
 3. The sidebar's panels **MUST** be walked, not jumped: `tab` and `shift+tab` in rank
-   order (files, index, history), wrapping at both ends.
+   order (files, index), wrapping at both ends.
 4. Every panel **MUST** also be one number away: `0` for the right-hand panel, then `1`
-   files, `2` index, `3` history. A walk cannot cross into the right-hand column, and a
+   files, `2` index. A walk cannot cross into the right-hand column, and a
    person who cannot remember the order must not be stuck for a key. A panel that is not
    on screen takes no number — `1` in a single-file session does nothing — because a
    number that lands the cursor in a panel nobody drew leaves the screen with no focus.
@@ -58,8 +58,8 @@ and a quit, on a keyboard whose most useful letters are already spoken for.
   what a person discovers, the number is what a person who already knows wants.
 - The ranking, not the layout, decides which key is cheap. A panel added later has to be
   given a rank before it is given a key.
-- The history is last in both the walk and the numbering because it is read, not worked
-  in, and nothing else may be moved ahead of it without a reason in this RFC.
+- The index is last in both the walk and the numbering because it is read less than the
+  list it describes, and nothing may be moved ahead of it without a reason in this RFC.
 
 ## Open questions
 

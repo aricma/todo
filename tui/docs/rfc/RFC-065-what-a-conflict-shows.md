@@ -55,8 +55,8 @@ of the file are put on disk, side by side, and looking at them is the shell's jo
    because without it there is nothing to compare.
 13. **A box MUST draw a border and its words, and no rule between them**: no other question has one,
    and a line across the inside of a box is a second border in a place a reader does not read as one.
-14. **The choice MUST NOT be applied to anything but the text.** No history, no record of which side
-    won, no note afterwards: a file that reads right is the whole of the outcome
+14. **The choice MUST NOT be applied to anything but the text.** No record of which side won,
+    no note afterwards: a file that reads right is the whole of the outcome
     ([RFC-057](RFC-057-what-takes-a-write-back.md) rule 1).
 
 ## The case for

@@ -9,7 +9,7 @@ A message that never leaves is furniture, and one that leaves on a timer is a me
 miss. The two shapes the world uses — **until the next keystroke** and **for N seconds** — are not
 equivalent: the first is tied to what a person is doing, the second to a clock they are not watching.
 
-There is a third left over from the first design of this program: a *history* of messages, so a
+There is a third left over from the first design of this program: a *log* of messages, so a
 person could scroll back and read what the screen said while they were typing. It sounds helpful and
 it makes the model twice as large: every message needs a place in a list, a key to open it, a way to
 say which of the list is on screen, and a rule for how old is old enough to drop. All of that to
@@ -33,7 +33,7 @@ was before is in version control ([RFC-057](RFC-057-what-takes-a-write-back.md))
 4. **A message MUST be drawn as soon as its event happens**, in the same frame as the state change it
    describes: never on a timer, never on the next frame's refresh.
 5. **There MUST NOT be a timeout.** No message disappears because a clock passed.
-6. **There MUST NOT be a queue or a history of messages.** A scope holds a bounded stack — fifty
+6. **There MUST NOT be a queue or a log of messages.** A scope holds a bounded stack — fifty
    — so that when the newest have run out there is still something to draw under them; nothing is
    kept to be read later, no key opens it, and what is drawn is a *view* of the top: one line in the
    header, three rows in a footer ([RFC-051](RFC-051-message-scopes.md) rules 2 and 3).
@@ -63,9 +63,9 @@ are the clock here: a person's own pace.
 clipboard that could not be set) would then be shown one after the other, and the second arrives when
 the first is stale.
 
-**A history of messages**, scrollable in a popover. It doubles the state for a use nobody asked for,
-and the history panel already lists the writes with the reason each cannot be undone. A message is
-about *now*; the panel is about *what happened*.
+**A log of messages**, scrollable in a popover. It doubles the state for a use nobody asked
+for, and it would be a second place that answers "what happened" when nothing else in the app keeps
+one. A message is about *now*; a file and version control are the record of what happened.
 
 **Keeping the last message until it is replaced**, without a clear key. It is close to rule 1 and it
 removes `esc`'s job; today `esc` is the key that says "I read it, take it away", and nothing else in
@@ -77,7 +77,7 @@ the app can say that.
   ([RFC-053](RFC-053-message-state.md) rule 3): the newest is the one the last keystroke made.
 - **Derived messages are the exception**, and they are what makes the model honest: the loading line
   and "why can't this be redone" cost no state and cannot go stale.
-- **Nothing is lost that was worth keeping**: an event that matters is also a write (in the history
+- **Nothing is lost that was worth keeping**: an event that matters is also a write (in the file
   panel) or a change on screen (the row itself).
 
 ## Open questions

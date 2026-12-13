@@ -49,11 +49,11 @@ file is a list.
    blank.
 8. **Tidying a tidy document MUST write nothing.** The action is idempotent, and a press that
    has nothing to do says so instead of rewriting the file.
-9. **The tidy MUST be one write, and MUST drop the history of that file** — it is the one
-   action that moves lines wholesale, and every entry in the history is anchored to a line
-   number. **The question that comes before it is [RFC-046](RFC-046-asking-before-a-tidy.md)'s**:
-   it is asked when there is a trail to lose, and the message says both things afterwards:
-   `tidied, history cleared`.
+9. **The tidy MUST be one write.** It is the one action that moves lines wholesale, so if
+   anything held a line's position it would be wrong the moment the key landed — nothing does
+   ([RFC-057](RFC-057-what-takes-a-write-back.md)). **The question that comes before it is
+   [RFC-046](RFC-046-asking-before-a-tidy.md)'s**, and the message says what happened:
+   `tidied`.
 10. **A file that does not change MUST NOT be reformatted**: the check is the whole document as
     text, so a press on an already tidy file never touches the disk.
 
@@ -77,15 +77,11 @@ string with the unranked todos last.
 **Formatting every markdown file.** A README's order is the author's prose and a code file's
 order is the program's; the key would be a loaded gun pointed at both.
 
-**Keeping the history.** An entry anchors to a line number, and the tidy is the one action that
-moves all of them; keeping it would mean undoing a write by a line number that now holds
-something else, which is the refusal `undo` already knows how to say — once, on the wrong line.
-
 ## Consequences
 
-- **One press rewrites the file's shape**, and `git diff` is the record of it. The history is
-  dropped with it, after the question (RFC-046), so the safety net for a tidy is the file's own
-  history, not the session's.
+- **One press rewrites the file's shape**, and `git diff` is the record of it: the safety net
+  for a tidy is the file's own version control, which is the answer this app gives to every wrong
+  write ([RFC-057](RFC-057-what-takes-a-write-back.md)).
 - **The opinion is visible and arguable**: two blank lines before a heading, the done todos in
   one chapter, `A` first. A person who disagrees has a file they can edit, and this RFC to argue
   with.

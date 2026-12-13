@@ -43,7 +43,7 @@ program writes lines and nothing else (RFC-013).
 **One write for the whole paste.** Each line is already a write of its own; a batch would need a
 shape no other key has.
 
-**Paste anywhere, guessed.** A paste into the history panel or onto a border has no line to
+**Paste anywhere, guessed.** A paste onto a border has no line to
 become; refusing and saying where a paste goes is cheaper than a surprise.
 
 ## Consequences

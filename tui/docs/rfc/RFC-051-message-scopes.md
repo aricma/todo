@@ -19,7 +19,7 @@ screen: the program, a panel, and a row.
 
 A popover is a panel for this purpose — it is a framed region with a title and a footer, and its
 messages belong inside it, not in the panel behind it. The rows *inside* a popover (a search hit, a
-history entry) are rows.
+line of the page) are rows.
 
 ## Behaviour
 

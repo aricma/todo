@@ -25,7 +25,7 @@ none, and the bar offers the spelling that always arrives.
    not a second idea: `r` asks the same question of whatever the cursor is on, and the
    answer differs because the cursor does.
 2. Navigation **MUST** be the same in every panel — `tab` / `shift+tab`, `→` / `←`,
-   `0`–`3`, `g`/`G`, `home`/`end`, `f`, `?`, `q`, `ctrl+c` anywhere — because none of
+   `0`–`2`, `g`/`G`, `home`/`end`, `f`, `?`, `q`, `ctrl+c` anywhere — because none of
    it is about the thing under the cursor. Which key each panel gets, and why, is
    [RFC-031](RFC-031-panel-navigation.md)'s to answer.
 3. A key that a panel does not offer **MUST** do nothing and say nothing — the bar already
@@ -33,10 +33,9 @@ none, and the bar offers the spelling that always arrives.
    `v`, `[`/`]` act only where they make sense, and the status bar **MUST** offer only the
    ones that work here *and* have something under the cursor. A key that would do
    nothing is worse than a shorter line.
-4. `x` **MUST** stay the check key in the todos panel and the undo key in the history
-   panel — the same gesture ("this row, now") for the panel's own verb — and `space`
-   **MUST** be its second spelling, because a terminal always sends the letter and a
-   hand reaches for the space bar.
+4. `x` **MUST** stay the check key in the todos panel, and `space` **MUST** be its
+   second spelling, because a terminal always sends the letter and a hand reaches for
+   the space bar.
 5. Every modified binding **MUST** have an unmodified spelling: `K`/`J` beside
    `ctrl+↑/↓`, `home`/`end` beside `shift+↑/↓`, `space` beside `x`.
 6. `d` **MUST** ask before a delete, and only a capital `Y` **MUST** confirm: the
@@ -62,7 +61,7 @@ none, and the bar offers the spelling that always arrives.
 | where | key | does | why this key |
 | --- | --- | --- | --- |
 | anywhere | `tab` / `shift+tab` | next / prev section | the only key every terminal agrees on; the bar names the destination (`tab index`), since which section comes next is the thing a person cannot guess. The order is the panels' rank ([RFC-031](RFC-031-panel-navigation.md)) |
-| anywhere | `0`–`3` | that panel | the number is in the panel's title (`[3] history`), so the key is the label: a person reading the screen can already press it. `0` is the right-hand panel ([RFC-031](RFC-031-panel-navigation.md) rule 4). A panel that is not on screen takes no number — `1` in a single-file session does nothing |
+| anywhere | `0`–`2` | that panel | the number is in the panel's title (`[2] index`), so the key is the label: a person reading the screen can already press it. `0` is the right-hand panel ([RFC-031](RFC-031-panel-navigation.md) rule 4). A panel that is not on screen takes no number — `1` in a single-file session does nothing |
 | anywhere | `→` / `←` | into the right-hand panel / back out | the two arrows that look like the two columns, and that is the whole of it ([RFC-031](RFC-031-panel-navigation.md) rules 2 and 5); the bar names what `→` would open — a file path, or a `#home` |
 | anywhere | `g` / `G`, `home`/`end`, `shift+↑/↓` | first / last | three spellings of one jump, for the three kinds of terminal (letters, always-sent keys, modifier-reporting keys) |
 | anywhere | `f` | search | `cmd+f` and `ctrl+f` belong to the terminal or to scrolling; one letter is free and memorable |
@@ -81,11 +80,9 @@ none, and the bar offers the spelling that always arrives.
 | todos panel, file view | `K` / `J`, `ctrl+↑/↓` | move the todo | the letters sit beside the arrows, so a terminal that eats the modifier still moves |
 | todos panel, file view | `e` | edit in place | RFC-003 |
 | todos panel, file view | `A`–`D` | set / clear priority | one key per value, the letter the token writes ([RFC-038](RFC-038-priority-keybindings.md)); the letter a todo already carries clears it |
-| todos panel, file view | `F` | tidy the document | the one action that reorders a file: it sorts each chapter's todos, gathers the finished ones under `## Done ✅` and fixes the blank lines ([RFC-045](RFC-045-tidying-a-todo-document.md)). Only for a file named for todos, and a capital because the lowercase keys are already verbs. It asks before it drops a history ([RFC-046](RFC-046-asking-before-a-tidy.md)) |
+| todos panel, file view | `F` | tidy the document | the one action that reorders a file: it sorts each chapter's todos, gathers the finished ones under `## Done ✅` and fixes the blank lines ([RFC-045](RFC-045-tidying-a-todo-document.md)). Only for a file named for todos, and a capital because the lowercase keys are already verbs. It asks before it rewrites the whole file ([RFC-046](RFC-046-asking-before-a-tidy.md)) |
 | todos panel, file view, collection | `d` | delete | the same verb as the file panel's, on the row's own kind |
 | collection | `enter` | open file | the one key a collection has that no other panel does: it says "show me where this line lives" |
-| history panel | `space` | undo / redo | the panel's own verb: "this row, now". Not `x`: a write is not a todo, and `x` is the checkbox key — a history row has no box for it to be the twin of, so `x` does nothing there rather than doing something almost right |
-| history panel | `d` | forget | forget is a different act from undo, and it is destructive, so it is a letter, not `x` |
 | files, index, todos, collection | `y` | copy | "copy", and it never writes anything (RFC-004). This version answers to `c`; the key is [RFC-042](RFC-042-copy-keybinding.md), and it becomes `y` |
 
 ## Why not the alternative
@@ -109,9 +106,8 @@ terminal the user does not have is not a feature.
   test asserting the page lists every row keeps them honest.
 - Two spellings per idea doubles the paths through the state machine, which is why the
   second spellings are handled in one place (`x | space`) and never in the panels.
-- `d` in the history panel means something different from `d` in the todos panel. That
-  is allowed by rule 3 (the panel owns its verbs) and is the one collision in the map;
-  the bar always spells out which is which.
+- No key means two things: every panel's verbs are its own, and the bar always spells out
+  which is which (rule 3).
 
 ## Open questions
 
