@@ -55,7 +55,7 @@ pub fn draw(frame: &mut Frame, app: &App) {
     draw_conflict(frame, app);
     draw_confirm(frame, app);
     draw_gone(frame, app);
-    draw_cannot_paste(frame, app);
+    draw_cannot(frame, app);
     if app.mode != Mode::Searching {
         return;
     }
@@ -195,6 +195,10 @@ fn inner_width(width: u16) -> usize {
 
 // how many rows a question may take before the rest is an ellipsis
 const ROWS: usize = 3;
+// A notice is read once and closed, so it gets the room its reason needs: a cut that did not land
+// says what failed, what worked and what to watch for, and a sentence cut at three rows says none
+// of them.
+const NOTICE_ROWS: usize = 8;
 
 // one width for a popover that asks something: half the screen, never wider than a sentence
 fn asking_width(screen: Rect) -> u16 {
@@ -303,8 +307,8 @@ fn draw_gone(frame: &mut Frame, app: &App) {
     frame.render_widget(Paragraph::new(rows).block(block), area);
 }
 
-fn draw_cannot_paste(frame: &mut Frame, app: &App) {
-    let Mode::CannotPaste(why) = &app.mode else {
+fn draw_cannot(frame: &mut Frame, app: &App) {
+    let Mode::Cannot { title, why } = &app.mode else {
         return;
     };
     let screen = frame.area();
@@ -314,7 +318,7 @@ fn draw_cannot_paste(frame: &mut Frame, app: &App) {
         .into_iter()
         .map(|chunk| spans::line(&chunk))
         .collect();
-    rows.truncate(ROWS);
+    rows.truncate(NOTICE_ROWS);
     let height = as_u16(rows.len()).saturating_add(POPOVER_BORDER_ROWS);
     let area = Rect {
         x: screen.x + (screen.width.saturating_sub(width)) / 2,
@@ -323,7 +327,7 @@ fn draw_cannot_paste(frame: &mut Frame, app: &App) {
         height: height.min(screen.height),
     };
     frame.render_widget(Clear, area);
-    let block = floating(text::CANNOT_PASTE).title_bottom(bottom_right(text::ACKNOWLEDGE));
+    let block = floating(title).title_bottom(bottom_right(text::ACKNOWLEDGE));
     frame.render_widget(Paragraph::new(rows).block(block), area);
 }
 

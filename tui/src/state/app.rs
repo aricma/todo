@@ -84,6 +84,9 @@ pub struct App {
     // What `y` or `m` last put on the clipboard, kept because a terminal clipboard cannot be read
     // back: `p` and `P` paste this, and it is the same text the system clipboard got (RFC-073).
     pub yanked: Option<String>,
+    // What a cut took, said only once the file has it: the line leaving the file is the answer, and
+    // a write that asks or fails must not be answered first with "cut" (RFC-073 rule 2).
+    pub(crate) cut_said: Option<String>,
 }
 
 /// A todo being typed: the row it waits in, the cursor to put back when it is cancelled, and the
@@ -148,6 +151,7 @@ impl App {
             auto: true,
             left_a_copy: None,
             yanked: None,
+            cut_said: None,
         })
     }
 
@@ -1046,7 +1050,7 @@ impl App {
             Mode::Help => return PanelKey::of(Panel::Help),
             Mode::Confirming(_) => return PanelKey::of(Panel::Confirm),
             Mode::Gone { .. } => return PanelKey::of(Panel::Gone),
-            Mode::CannotPaste(_) => return PanelKey::of(Panel::CannotPaste),
+            Mode::Cannot { .. } => return PanelKey::of(Panel::Cannot),
             Mode::Conflicted(_) => return PanelKey::of(Panel::Conflict),
             Mode::Normal => {}
         }
@@ -1219,10 +1223,33 @@ impl App {
     /// Ask which version wins, after leaving ours beside the file: the copy is what makes the
     /// question answerable later, by hand, whatever this session does next (RFC-065).
     pub fn conflict(&mut self, theirs: &str) {
+        // the cut did not land: the question is the answer, and nothing was taken off the file
+        self.cut_said = None;
         let path = self.baseline.path.clone();
         let copy = disk::leave_a_copy(&path, &self.doc.render()).ok();
         self.left_a_copy.clone_from(&copy);
         self.mode = Mode::Conflicted(Conflict::new(path, theirs, copy));
+    }
+
+    /// A cut whose line could not be found: the file changed under it, so nothing was removed. The
+    /// screen shows the file as it is now, says what happened in a box any key closes, and keeps
+    /// the copy — the todo is still in hand and `p` can put it somewhere else (RFC-073).
+    pub fn cut_did_not_land(&mut self, theirs: &str) {
+        self.cut_said = None;
+        let loaded = Loaded {
+            path: self.baseline.path.clone(),
+            text: theirs.to_owned(),
+        };
+        self.saved(loaded);
+        self.mode = Mode::Cannot {
+            title: text::CANNOT_CUT,
+            why: text::CUT_NOT_FOUND.to_owned(),
+        };
+    }
+
+    /// A write that failed says nothing about a cut: the line is still in the file.
+    pub fn forget_cut(&mut self) {
+        self.cut_said = None;
     }
 
     /// The answer wrote what the copy held, so the copy goes: the file on disk is our version now.
@@ -1328,6 +1355,7 @@ impl App {
 
     // the row above the one that is gone, or the row below when it was the first.
     pub(crate) fn file_is_gone(&mut self, path: &Path) {
+        self.cut_said = None;
         let at = self.files.iter().position(|entry| entry.path == path);
         if let Some(at) = at {
             self.files.remove(at);
@@ -1375,6 +1403,10 @@ impl App {
             self.sync_outline();
         }
         self.baseline = loaded;
+        // a cut is confirmed by the file taking it, not by the key asking for it
+        if let Some(said) = self.cut_said.take() {
+            self.notify(&Event::Cut(said));
+        }
         self.refresh_open();
     }
 

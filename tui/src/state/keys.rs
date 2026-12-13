@@ -187,7 +187,7 @@ impl App {
             Mode::Confirming(confirm) => self.confirming(confirm, code),
             // a paste that cannot happen is read and closed: the key that closes it is not a key
             // that does something else (RFC-073), and a file that is gone is the same kind of box
-            Mode::Gone { .. } | Mode::CannotPaste(_) => {
+            Mode::Gone { .. } | Mode::Cannot { .. } => {
                 self.mode = Mode::Normal;
                 None
             }
@@ -932,8 +932,8 @@ impl App {
         self.clamp_task();
         self.sync_item();
         self.refresh_stats();
-        // the same words the yank says: the whole line, so a cut reads like a copy that left
-        self.notify(&Event::Cut(format!("{}{}", task.lead(), task.body)));
+        // said when the write lands, in `saved`: a cut the file did not take is not a cut
+        self.cut_said = Some(format!("{}{}", task.lead(), task.body));
         // the delete is the write; the copy is already on the clipboard, and the register holds it
         let _ = action;
         Some(Action::Patch(aricma_todo_lib::write::Patch::Delete {
@@ -950,7 +950,10 @@ impl App {
             return None;
         }
         let Some(yanked) = self.yanked.clone() else {
-            self.mode = Mode::CannotPaste(text::NOTHING_YANKED.to_owned());
+            self.mode = Mode::Cannot {
+                title: text::CANNOT_PASTE,
+                why: text::NOTHING_YANKED.to_owned(),
+            };
             return None;
         };
         self.paste_text(&yanked, side)
@@ -1021,11 +1024,17 @@ impl App {
             (_, None) => 0,
         };
         let Ok(written) = aricma_todo_lib::ops::paste(&mut self.doc, text, after) else {
-            self.mode = Mode::CannotPaste(text::NOT_A_TODO.to_owned());
+            self.mode = Mode::Cannot {
+                title: text::CANNOT_PASTE,
+                why: text::NOT_A_TODO.to_owned(),
+            };
             return None;
         };
         let Some(&first) = written.first() else {
-            self.mode = Mode::CannotPaste(text::NO_TODOS_IN_OPS.to_owned());
+            self.mode = Mode::Cannot {
+                title: text::CANNOT_PASTE,
+                why: text::NO_TODOS_IN_OPS.to_owned(),
+            };
             return None;
         };
         // the lines that arrived are the todos and their descriptions; the message counts todos

@@ -36,7 +36,7 @@ pub fn modal_keys(app: &App) -> Option<Vec<String>> {
         Mode::Creating(_) => words(&[text::ESC_CANCEL, text::ENTER_CREATE]),
         Mode::Help => words(&[text::ESC_CLOSE, text::Q_QUIT]),
         Mode::Conflicted(_) => words(&[text::KEEP_MINE, text::TAKE_THEIRS]),
-        Mode::Gone { .. } | Mode::CannotPaste(_) => words(&[text::ACKNOWLEDGE]),
+        Mode::Gone { .. } | Mode::Cannot { .. } => words(&[text::ACKNOWLEDGE]),
         Mode::Searching => {
             let mut keys = words(&[text::ESC_CANCEL]);
             if app.search.current().is_some() {

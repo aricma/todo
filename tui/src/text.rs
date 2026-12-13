@@ -322,6 +322,11 @@ pub const CANNOT_PASTE: &str = "cannot paste";
 pub const NOTHING_YANKED: &str = "nothing was yanked or cut, so there is nothing to paste";
 pub const NOT_A_TODO: &str = "what was yanked is not a todo, so nothing was pasted";
 
+pub const CANNOT_CUT: &str = "cannot cut";
+pub const CUT_NOT_FOUND: &str = "The file on disk changed, so the line could not be found. The todo was \
+     copied but not removed, so the cut did not complete. You can still paste the copy with p, and the \
+     original may still be in the file with different words.";
+
 pub const NO_MATCH: &str = "no todo matches";
 
 pub fn nothing_to_swap(way: &str) -> String {

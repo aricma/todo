@@ -295,6 +295,33 @@ behave! {
             ));
         }
 
+        "a cut that could not finish says what failed, what worked and what to watch for" {
+            let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] mine\n")]);
+            app.pane = crate::state::action::Pane::FileView;
+            let taken = press(&mut app, ratatui::crossterm::event::KeyCode::Char('m'));
+            std::fs::write(app.baseline.path.clone(), "- [ ] mine, rewritten\n").unwrap();
+            crate::testing::act(&mut app, taken);
+
+            // the whole reason, not the first three rows of it: read across the rows the box wraps
+            let text = texts(&app);
+            let flat = text
+                .chars()
+                .map(|character| match character {
+                    '│' | '╭' | '╮' | '╰' | '╯' | '─' => ' ',
+                    other => other,
+                })
+                .collect::<String>()
+                .split_whitespace()
+                .collect::<Vec<_>>()
+                .join(" ");
+            must_contain(&flat, "The file on disk changed");
+            must_contain(&flat, "so the line could not be found");
+            must_contain(&flat, "The todo was copied but not removed");
+            must_contain(&flat, "cut did not complete");
+            must_contain(&flat, "You can still paste the copy with p");
+            must_contain(&flat, "the original may still be in the file with different words");
+        }
+
         "the split is offered while there are words on both sides of the caret" {
             let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] one\n")]);
             app.pane = crate::state::action::Pane::FileView;

@@ -54,7 +54,7 @@ pub enum Panel {
     Confirm,
     Conflict,
     Gone,
-    CannotPaste,
+    Cannot,
 }
 
 impl Panel {
@@ -72,7 +72,7 @@ impl Panel {
             Self::Confirm => "confirm",
             Self::Conflict => "conflict",
             Self::Gone => "gone",
-            Self::CannotPaste => "cannot paste",
+            Self::Cannot => "cannot",
         }
     }
 }

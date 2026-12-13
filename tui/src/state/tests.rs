@@ -1978,6 +1978,110 @@ behave! {
             );
         }
 
+        "a cut still lands when the file changed around it, either way" {
+            // the line is where it was but the file grew, and then the same with the line moved
+            for (added, expected) in [
+                ("- [ ] someone else\n", "- [ ] someone else\n"),
+                ("# new heading\n\n- [ ] someone else\n", "# new heading\n\n- [ ] someone else\n"),
+            ] {
+                let (tmp, mut app) = app(&[("TODOs.md", "- [ ] mine\n")]);
+                app.pane = Pane::FileView;
+                let path = tmp.path().join("TODOs.md");
+                let taken = press(&mut app, KeyCode::Char('m'));
+                std::fs::write(&path, format!("{added}- [ ] mine\n")).unwrap();
+                crate::testing::act(&mut app, taken);
+
+                assert_eq!(
+                    std::fs::read_to_string(&path).unwrap(),
+                    expected,
+                    "the line was found by its words and removed"
+                );
+                assert!(
+                    app.message_text().contains("cut - [ ] mine"),
+                    "and the cut is said: {:?}",
+                    app.messages
+                );
+            }
+        }
+
+        "a cut whose line did not move but was rewritten is the same refusal" {
+            let (tmp, mut app) = app(&[("TODOs.md", "- [ ] mine\n")]);
+            app.pane = Pane::FileView;
+            let path = tmp.path().join("TODOs.md");
+            let taken = press(&mut app, KeyCode::Char('m'));
+            std::fs::write(&path, "- [ ] mine, rewritten\n").unwrap();
+            crate::testing::act(&mut app, taken);
+
+            assert!(matches!(app.mode, Mode::Cannot { .. }), "{:?}", app.mode);
+            assert_eq!(
+                std::fs::read_to_string(&path).unwrap(),
+                "- [ ] mine, rewritten\n",
+                "the line stays: it may not be the one we held"
+            );
+            assert!(app.yanked.is_some(), "and what was yanked is still in hand");
+        }
+
+        "a cut whose line is gone says so too, and keeps nothing off the file" {
+            let (tmp, mut app) = app(&[("TODOs.md", "- [ ] mine\n- [ ] other\n")]);
+            app.pane = Pane::FileView;
+            let path = tmp.path().join("TODOs.md");
+            let taken = press(&mut app, KeyCode::Char('m'));
+            std::fs::write(&path, "- [ ] other\n").unwrap();
+            crate::testing::act(&mut app, taken);
+
+            assert!(matches!(app.mode, Mode::Cannot { .. }), "{:?}", app.mode);
+            assert_eq!(std::fs::read_to_string(&path).unwrap(), "- [ ] other\n");
+            assert!(app.yanked.is_some(), "the todo is in hand all the same");
+            // and the box is a box: any key closes it and takes no other key's work
+            press(&mut app, KeyCode::Char('x'));
+            assert_eq!(app.mode, Mode::Normal);
+        }
+
+        "a cut whose line changed is not a cut: nothing is removed and the copy is kept" {
+            let (tmp, mut app) = app(&[("TODOs.md", "- [ ] mine\n")]);
+            app.pane = Pane::FileView;
+            let path = tmp.path().join("TODOs.md");
+            let taken = press(&mut app, KeyCode::Char('m'));
+            // someone rewrote the line while we held it, and moved it down
+            std::fs::write(&path, "- [ ] theirs first\n- [ ] mine, rewritten\n").unwrap();
+            crate::testing::act(&mut app, taken);
+
+            assert_eq!(
+                std::fs::read_to_string(&path).unwrap(),
+                "- [ ] theirs first\n- [ ] mine, rewritten\n",
+                "nothing is removed: we cannot tell it is the same line"
+            );
+            assert!(
+                !app.message_text().contains("cut - [ ] mine"),
+                "and it is not said to have happened: {:?}",
+                app.messages
+            );
+            assert_eq!(
+                app.mode,
+                Mode::Cannot {
+                    title: crate::text::CANNOT_CUT,
+                    why: crate::text::CUT_NOT_FOUND.to_owned(),
+                },
+                "a box says what happened"
+            );
+            // the file as it is now is what the screen shows, so the cursor is on a line that exists
+            assert_eq!(app.doc.render(), "- [ ] theirs first\n- [ ] mine, rewritten\n");
+
+            // any key closes it, the copy is still in hand, and it can be pasted
+            press(&mut app, KeyCode::Char('x'));
+            assert_eq!(app.mode, Mode::Normal);
+            assert!(app.yanked.is_some(), "the todo was kept");
+            let action = press(&mut app, KeyCode::Char('p'));
+            crate::testing::act(&mut app, action);
+            assert_eq!(
+                std::fs::read_to_string(&path).unwrap(),
+                "- [ ] theirs first\n- [ ] mine\n- [ ] mine, rewritten\n",
+                "so the todo is not lost: the copy goes below the todo the cursor is on"
+            );
+        }
+
+
+
         "cut then P puts it above the todo it lands on" {
             let (tmp, mut app) = app(&[("TODOs.md", "- [ ] one\n- [ ] two\n")]);
             app.pane = Pane::FileView;
@@ -2020,7 +2124,13 @@ behave! {
 
             let action = press(&mut app, KeyCode::Char('p'));
             assert!(action.is_none(), "nothing to write");
-            assert_eq!(app.mode, Mode::CannotPaste(crate::text::NOTHING_YANKED.to_owned()));
+            assert_eq!(
+                app.mode,
+                Mode::Cannot {
+                    title: crate::text::CANNOT_PASTE,
+                    why: crate::text::NOTHING_YANKED.to_owned(),
+                }
+            );
             assert_eq!(std::fs::read_to_string(&path).unwrap(), "- [ ] one\n");
         }
 
@@ -2032,7 +2142,13 @@ behave! {
 
             let action = press(&mut app, KeyCode::Char('P'));
             assert!(action.is_none(), "nothing to write");
-            assert_eq!(app.mode, Mode::CannotPaste(crate::text::NOT_A_TODO.to_owned()));
+            assert_eq!(
+                app.mode,
+                Mode::Cannot {
+                    title: crate::text::CANNOT_PASTE,
+                    why: crate::text::NOT_A_TODO.to_owned(),
+                }
+            );
             assert_eq!(std::fs::read_to_string(&path).unwrap(), "- [ ] one\n");
             // any key closes the box, and does nothing else
             press(&mut app, KeyCode::Char('x'));

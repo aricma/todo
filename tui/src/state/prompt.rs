@@ -10,8 +10,12 @@ pub enum Mode {
     Gone {
         path: std::path::PathBuf,
     },
-    /// A paste that cannot happen, and why: any key closes it (RFC-073).
-    CannotPaste(String),
+    /// Something that cannot happen and why, in a box any key closes: a paste with nothing to
+    /// paste, and a cut whose line can no longer be found (RFC-073).
+    Cannot {
+        title: &'static str,
+        why: String,
+    },
     Searching,
     Help,
 }

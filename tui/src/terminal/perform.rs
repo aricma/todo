@@ -15,12 +15,18 @@ pub fn perform(app: &mut App, action: Action) {
             Err(Error::Io(error)) if error.kind() == std::io::ErrorKind::NotFound => {
                 app.file_is_gone(&app.baseline.path.clone());
             }
-            Err(error) => app.notify(&Event::WriteFailed(error.to_string())),
+            Err(error) => {
+                app.forget_cut();
+                app.notify(&Event::WriteFailed(error.to_string()));
+            }
         },
         Action::Patch(patch) => match store::write(&app.baseline, &patch) {
             Ok(store::Written::Saved(saved)) => app.saved(saved),
             // nothing was written: we cannot tell which line it is, so the screen asks
             Ok(store::Written::Ask { theirs }) => app.conflict(&theirs),
+            // a cut whose todo can no longer be found: nothing was removed, the file is shown as
+            // it is, and the copy that was taken is still in hand
+            Ok(store::Written::NotThere { theirs }) => app.cut_did_not_land(&theirs),
             Err(Error::Io(error)) if error.kind() == std::io::ErrorKind::NotFound => {
                 app.file_is_gone(&app.baseline.path.clone());
             }
