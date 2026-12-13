@@ -187,7 +187,7 @@ impl Cli {
 /// itself (single-file mode), `file retry.rs` opens that file of the case, `dir` —
 /// the default — opens the folder they sit in.
 pub struct Tui {
-    /// `key:`, `text:` and `wait:`, in the order they happen.
+    /// `key:`, `text:`, `wait:` and `wait-gone:`, in the order they happen.
     pub steps: Vec<String>,
     /// `screen:` lines: text the finished screen must show.
     pub screens: Vec<String>,
@@ -242,7 +242,9 @@ impl Tui {
 }
 
 fn ends_with_wait(steps: &[String]) -> bool {
-    steps.last().is_some_and(|line| line.starts_with("wait:"))
+    steps
+        .last()
+        .is_some_and(|line| line.starts_with("wait:") || line.starts_with("wait-gone:"))
 }
 
 /// The lines of a driver file: leading whitespace and comments dropped, trailing

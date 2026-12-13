@@ -82,6 +82,9 @@ fn play(terminal: &mut Terminal, tui: &Tui, case: &Case) -> CaseResult {
         match verb.trim() {
             // one space after the colon is the separator; the rest is typed as is
             "wait" => terminal.wait_for(value.trim(), case)?,
+            // the opposite: a word that has to leave, so a case can wait for the walk that owns
+            // the list to hand it over before a key that needs it
+            "wait-gone" => terminal.wait_gone(value.trim(), case)?,
             "key" => terminal.send(&key(value.trim())?)?,
             "text" => terminal.send(value.strip_prefix(' ').unwrap_or(value).as_bytes())?,
             // a file that arrives in the folder while the session is open: what another
@@ -293,6 +296,22 @@ impl Terminal {
                     Ok(())
                 } else {
                     Err(format!("waiting for {text:?} on screen:\n{}", self.screen()).into())
+                }
+            },
+            WAIT,
+        )
+    }
+
+    /// Wait until the text is off the screen: the walk owns the list while it reads, so a case
+    /// that makes or deletes a file has to see it go before its key means anything.
+    fn wait_gone(&self, text: &str, case: &Case) -> CaseResult {
+        let _ = case;
+        eventually(
+            || {
+                if self.screen().contains(text) {
+                    Err(format!("waiting for {text:?} to go, screen:\n{}", self.screen()).into())
+                } else {
+                    Ok(())
                 }
             },
             WAIT,

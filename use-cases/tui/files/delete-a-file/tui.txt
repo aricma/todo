@@ -1,5 +1,8 @@
-wait: TODOs.md
+# the walk owns the list until it lands, so the question is only asked once it has
+wait: [0] TODOs.md
+wait-gone: reading files
+# asking and then cancelling takes nothing
 key: d
-wait: delete file
+wait: esc cancel · Y delete
 key: esc
-wait: TODOs.md
+wait-gone: esc cancel · Y delete

@@ -4,7 +4,7 @@ key: right
 wait: description indented 2
 # and `F` asks, because a tidy moves a person's lines
 key: F
-wait: tidy
+wait: esc cancel · Y tidy
 key: Y
 wait: much
 screen: prose straight under it

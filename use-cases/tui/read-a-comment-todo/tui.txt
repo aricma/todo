@@ -1,5 +1,6 @@
 wait: retry.rs
 key: right
+wait: ● [0] retry.rs
 wait: back off before retry
 screen: ● [0] retry.rs
 screen: 6 fn f6() {}
