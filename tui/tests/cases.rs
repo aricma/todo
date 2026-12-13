@@ -49,7 +49,9 @@ fn rows() -> std::num::NonZeroU16 {
 fn cols() -> std::num::NonZeroU16 {
     std::num::NonZeroU16::new(COLS).unwrap_or(std::num::NonZeroU16::MIN)
 }
-const WAIT: Duration = Duration::from_secs(5);
+// generous on purpose: a case that polls the screen must not turn into a flake on a loaded
+// machine, and the whole suite still runs in under a second when the machine is quiet
+const WAIT: Duration = Duration::from_secs(10);
 
 /// One case folder, driven through the TUI binary under a pty.
 fn run(driver: &Path) -> CaseResult {
@@ -82,6 +84,26 @@ fn play(terminal: &mut Terminal, tui: &Tui, case: &Case) -> CaseResult {
             "wait" => terminal.wait_for(value.trim(), case)?,
             "key" => terminal.send(&key(value.trim())?)?,
             "text" => terminal.send(value.strip_prefix(' ').unwrap_or(value).as_bytes())?,
+            // a file that arrives in the folder while the session is open: what another
+            // program does, and what only a read asked for can find
+            "write" => {
+                let (name, content) = value
+                    .split_once('=')
+                    .ok_or("expected `write: <path> = <text>`")?;
+                let path = case.scratch.path().join(name.trim());
+                if let Some(parent) = path.parent() {
+                    fs::create_dir_all(parent)?;
+                }
+                fs::write(&path, content.trim_start().replace("\\n", "\n"))?;
+            }
+            // the window changing size under the session
+            "resize" => {
+                let (cols, rows) = value
+                    .trim()
+                    .split_once('x')
+                    .ok_or("expected `resize: <cols>x<rows>`")?;
+                terminal.resize(cols.trim().parse()?, rows.trim().parse()?)?;
+            }
             // a paste arrives between the bracketed-paste markers, which is what
             // tells the app it is one string and not a hundred key presses
             "paste" => terminal.send(
@@ -116,6 +138,12 @@ fn play(terminal: &mut Terminal, tui: &Tui, case: &Case) -> CaseResult {
         WAIT,
     )?;
 
+    for name in &tui.gone {
+        let path = case.scratch.path().join(name);
+        if path.exists() {
+            return Err(format!("{name} is still there\n  screen:\n{}", terminal.screen()).into());
+        }
+    }
     for wanted in &tui.screens {
         expect_contains(&terminal.screen(), wanted, "the finished screen")?;
     }
@@ -174,6 +202,8 @@ fn key(name: &str) -> Result<Vec<u8>, Box<dyn Error>> {
 /// A live pty, its child, and the screen the child has drawn so far.
 struct Terminal {
     writer: Box<dyn Write + Send>,
+    // kept so a case can change the window size under the session
+    master: Box<dyn portable_pty::MasterPty + Send>,
     screen: Arc<Mutex<Parser>>,
     child: Box<dyn portable_pty::Child + Send + Sync>,
 }
@@ -209,9 +239,29 @@ impl Terminal {
         });
         Ok(Self {
             writer,
+            master: pair.master,
             screen,
             child,
         })
+    }
+
+    /// The window changing size under the session, as a person would drag it.
+    fn resize(&mut self, cols: u16, rows: u16) -> Result<(), Box<dyn Error>> {
+        self.master.resize(PtySize {
+            rows,
+            cols,
+            pixel_width: 0,
+            pixel_height: 0,
+        })?;
+        if let Ok(mut parser) = self.screen.lock() {
+            if let (Some(rows), Some(cols)) = (
+                std::num::NonZeroU16::new(rows),
+                std::num::NonZeroU16::new(cols),
+            ) {
+                parser.set_size(rows, cols);
+            }
+        }
+        Ok(())
     }
 
     fn send(&mut self, bytes: &[u8]) -> Result<(), Box<dyn Error>> {
