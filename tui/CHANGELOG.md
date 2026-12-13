@@ -18,8 +18,8 @@ and its description. A cut does not ask, finds its todo by what it says even whe
 around it, and says so in a box instead of removing anything when the words are gone; a paste with
 nothing to paste says so in a box any key closes.
 
-A todo can carry a description: the lines indented under it belong to it, are deleted and moved with
-it, and are searched with it, and the tags and names written in them count as the todo's. A checkbox
+A todo can carry a description: the lines indented under it belong to it, the band under the cursor
+covers them with it and they are drawn in the todo's own colour, they are deleted and moved with it, and are searched with it, and the tags and names written in them count as the todo's. A checkbox
 indented under a todo is one of those lines: it is not a todo, so it is not counted and cannot be
 checked.
 
