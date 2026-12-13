@@ -55,7 +55,7 @@ jobs:
       # no checkout, on the tree the promise is about.
       - name: Keep the measuring tree between runs
         if: matrix.os == 'ubuntu-24.04'
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: tmp/linux
           key: linux-master
