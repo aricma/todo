@@ -13,6 +13,10 @@ permissions:
 
 jobs:
   checks:
+    # A hung pty or a checkout that never finishes must fail, not sit on the runner: the
+    # suites take a couple of minutes cold, and the kernel tree the perf step measures on is
+    # cloned once. GitHub's own default is six hours.
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
