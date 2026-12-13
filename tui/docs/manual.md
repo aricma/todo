@@ -530,6 +530,14 @@ The paste lands where the file now reads, so a todo that moved between the yank 
 takes the copy in the right place. In a file with no todos `p` and `P` both write at the top, where
 the cursor is.
 
+A cut lands wherever the todo's words are, so a file that changed around it is no obstacle: the line
+is found by what it says, above or below where it was, and removed there. When the words themselves
+changed, or the line is gone, nothing is removed and the cut is not said to have happened. A box
+says the file on disk changed and the line could not be found, so the todo was copied but not removed
+and the cut did not complete; you can still paste the copy with `p`, and the original may still be in
+the file with different words. Any key closes it, and the screen shows the file as it is now: the copy
+was taken before the file was touched, so nothing is lost whatever you decide.
+
 A paste with nothing to paste says so in a box that any key closes — nothing yanked yet, or a yank
 that was not a todo, like a file's path. Nothing is written and nothing is guessed. The terminal's
 own paste (`cmd+v`) is text: in a field it goes in at the cursor, and in a panel it says that a todo

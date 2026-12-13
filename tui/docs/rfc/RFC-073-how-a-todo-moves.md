@@ -18,7 +18,9 @@ not the thing the paste reads.
    copied.
 2. **`m` MUST cut: the yank, and then the todo is taken off the file.** It **MUST NOT** ask: unlike
    `d`, nothing is lost while the session lives, and a question before every move is the blocker the
-   move exists to remove. `d` keeps asking, because a deleted line has no copy anywhere
+   move exists to remove. **The cut MUST be said only once the file has taken it**: a write that asks,
+   or fails, is the answer, and a header that says `cut` before the write has landed would claim
+   something the file still holds. `d` keeps asking, because a deleted line has no copy anywhere
    ([RFC-045](RFC-045-tidying-a-todo-document.md) is not this: nothing is reordered).
 3. **A todo OPS would refuse MUST NOT be cut**, because then nothing was kept: the yank fails first
    and the line stays, for the reason `y` already gives.
@@ -31,12 +33,25 @@ not the thing the paste reads.
 6. **A todo MUST paste whole**: its line, and the description as `notes` in the document that was
    copied, written back in the column the new todo's words start in
    ([RFC-071](RFC-071-where-a-description-sits.md) rule 1).
-7. **`p` and `P` MUST be keys of a todo file**: a paste writes a file, and the other panels are
+7. **A cut MUST be judged by the todo's words, never by its line number**, so a file that changed
+   around it changes nothing:
+   - the words are there and the line did not move: the line goes, and the cut is a cut;
+   - the words are there and the line moved: it goes where it is now, and the cut is a cut;
+   - the words are gone, or no longer read the same — wherever the line sits: **nothing is removed**
+     and **the cut is not said**. The screen shows the file as it is now, and a box any key closes says
+     all of it in the order it happened: **the file on disk changed**, so **the line could
+     not be found**; **the todo was copied but not removed**, so **the cut did not complete**; the copy
+     still pastes with `p`; and **the original may still be in the file with different words**. A line
+     whose words changed may be someone else's todo now, and removing it would be a guess; a cut that
+     kept the todo and lost nothing is the smaller harm.
+8. **A refused cut MUST keep the copy.** The yank happened before the write, so the todo is in hand
+   either way — the person decides whether to paste it, edit the line by hand, or drop it.
+9. **`p` and `P` MUST be keys of a todo file**: a paste writes a file, and the other panels are
    readings of files. Nowhere else does the key exist, and nowhere else may it say anything.
-8. **A paste with nothing to paste MUST say so in a box, not in a footer**: nothing yanked, or text
+10. **A paste with nothing to paste MUST say so in a box, not in a footer**: nothing yanked, or text
    that is not a todo — the same box, one reason each, **closed by any key**. A paste that cannot
    happen must not look like one that did.
-9. **The clipboard MUST NOT be read.** A terminal clipboard is write-only, and reading one takes a
+11. **The clipboard MUST NOT be read.** A terminal clipboard is write-only, and reading one takes a
    program outside this app on every press. What `p` pastes is the session's own copy of what it last
    yanked or cut, and reading a document that arrived from somewhere else is its own decision and
    its own `[D]` item.
