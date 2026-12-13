@@ -4,13 +4,15 @@ What changed in `lazytodo`, the todo client. Each package here has its own versi
 its own tag — this one is `lazytodo-v<version>` — independent of the others.
 
 A change lands under `Unreleased`; a release renames that heading to the version and
-starts a new `Unreleased` above it. The pipeline reads the first `##` heading here and
-refuses to release a version it does not name, so the rename is part of cutting the
-release.
+starts a new `Unreleased` above it. The pipeline reads the first released `##` heading
+here, skipping `Unreleased`, and refuses to release a version it does not name, so the
+rename is part of cutting the release.
 
 ## Unreleased
 
-## Added
+## 0.2.0
+
+### Added
 
 A todo moves with three keys instead of the terminal's paste: `y` copies it, `m` cuts it, and `p` or
 `P` puts it below or above the todo under the cursor, whole — with its tags, its priority, its box
@@ -77,7 +79,7 @@ for todos can be tidied, so a README or a code file is never reordered, and a fi
 already reads right is left alone, and nothing is written unless `Y` answers the question
 that comes first.
 
-## Changed
+### Changed
 
 The terminal's own paste no longer pastes a todo: in a field it is still text at the cursor, and in a
 panel it says that a todo is pasted with `p` and `P`, so where the line lands is the person's
@@ -213,7 +215,7 @@ The scrollbar is drawn on the panel's border now, not in the last column of its 
 `▐` replaces the border's own line, so a row no longer gives up a column to a bar, and a
 selected row's band reaches the text edge.
 
-## Fixed
+### Fixed
 
 A folder of screenshots no longer fills the files panel with files that say they are too long to
 read. Only text is read now: a screenshot, a font, an archive or a video is not opened, not listed
@@ -248,7 +250,7 @@ wrong`, is now drawn in colour to align with how we draw tags and assignments in
 
 Scrolling the terminal no longer slides the screen away from you.
 
-## Removed
+### Removed
 
 The history panel and the undo are removed, with the three keys that served them: `space`
 (undo / redo), `d forget` and `h hide` in that panel.
