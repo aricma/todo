@@ -10,9 +10,11 @@ So the text the screen says quietly is one grey, and the value is the one alread
 
 ## Rules
 
-1. **Every quiet line MUST wear one grey**, the note grey: a description, prose, a heading, a note
-   in a footer, and the words of a finished todo. The four that had drifted apart are one value
-   again, and there is no fifth.
+1. **Every quiet line MUST wear one grey**, the note grey: prose, a heading, a note in a footer, and
+   the words of a finished todo — with its description, which is those words continued
+   ([RFC-066](RFC-066-what-a-description-is.md) rule 2). The lines that had drifted apart are one
+   value again, and there is no fifth. **A description is not quiet**: it is the todo's own text and
+   wears the colour its title wears, so a reader sees which lines belong to which todo.
 2. **The value MUST be the note's**, `Rgb(140, 140, 140)` — the grey a finished todo already wears
    ([RFC-058](RFC-058-what-a-finished-todo-looks-like.md) rule 1) — and it MUST be reached through
    one name, so a later change is one line and cannot land on half the screen.

@@ -10,9 +10,12 @@ one thing with the todo, read and written as one.
 1. **The description MUST be the lines under a todo that are deeper than it**, up to the first
    non-blank line at or left of the todo's own indent. A blank line inside it is part of it; a blank
    line followed by a line at the todo's indent ends it.
-2. **It MUST belong to the todo.** It is drawn under it as its own text, it moves with it (`K` and
-   `J`), it goes with it when the todo is deleted (`d`, and the question says how many lines go), and
-   the tidy keeps it byte for byte while the todo is sorted (`F` already moves the block whole).
+2. **It MUST belong to the todo.** It is drawn under it as its own text, **the band under the cursor
+   covers the whole block** and **its lines wear the colour the title wears** — a description is the
+   todo's sentence continued, and the two are only separate fields while one is open — it moves with
+   it (`K` and `J`), it goes with it when the todo
+   is deleted (`d`, and the question says how many lines go), and the tidy keeps it byte for byte
+   while the todo is sorted (`F` already moves the block whole).
 3. **It MUST be read verbatim.** Spacing and blank lines are the person's, and a write re-emits them
    unchanged: the app does not re-wrap or trim a description. Its **column** is the one thing the
    format owns, and only the tidy moves a line there

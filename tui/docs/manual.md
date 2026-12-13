@@ -49,9 +49,11 @@ brings the index back.
 **Sidebar and view.** `tab` / `shift+tab` loop the sidebar; `→` steps into the view and
 `←` comes back to the section you left. Being in the view is what lets `x` check a todo.
 
-**The cursor row** wears a green band across the panel's text. Gutters — line numbers,
-a heading's `##` — stay unbanded, so a marker never looks like a selection. Nothing is
-inserted above or below the row: the neighbours stay put.
+**The cursor row** wears a green band across the panel's text — the todo **and the description
+under it**, because the two are one thing: a description is the todo's own sentence, continued,
+and is only a separate field while one is open. Gutters — line numbers, a heading's `##` — stay
+unbanded, so a marker never looks like a selection. Nothing is inserted above or below the row:
+the neighbours stay put.
 
 **The thumb** is `▐` on the panel's right border, there whenever the rows do not fit.
 Its length is the share of the rows you can see, and it reaches the bottom of the panel
@@ -94,8 +96,9 @@ something to act on, so it is named inside the row. After the files come the
 
 **Row shapes.** A todo is drawn as the line it is — indentation, bullet, checkbox,
 body — with the file's own line number in a dim gutter, so a todo on screen can be
-found again in an editor. A todo that does not fit wraps under its body. Prose is the grey of a
-note, one row, cut with `…`. A heading wraps under its text; a heading the cursor is not on
+found again in an editor. A todo that does not fit wraps under its body. A description is drawn in
+the todo's own colour, like the title it continues; prose is the grey of a note, one row, cut with
+`…`. A heading wraps under its text; a heading the cursor is not on
 is one row ending in `…`. A file path that does not fit loses its front
 (`…place/where/TODOs.md`) — the name is the part that says which file it is — its
 numbers never give way, and the row under the cursor wraps whole. A tag or a person
