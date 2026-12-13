@@ -28,6 +28,28 @@ pub enum Syntax {
 }
 
 impl Syntax {
+    /// Whether a file is one this tool reads at all.
+    ///
+    /// The extension table is the allow-list, because it is the same list a person's editor
+    /// knows: markdown, the languages named below, `.txt`, and a file with no extension
+    /// (`NOTES`, `Makefile`). Anything else — a screenshot, a font, an archive — holds no
+    /// todo for anyone, so it is never opened and a folder full of them costs the walk
+    /// nothing (RFC-074).
+    pub fn is_text(path: &Path) -> bool {
+        let name = path
+            .file_name()
+            .and_then(|name| name.to_str())
+            .unwrap_or_default()
+            .to_lowercase();
+        if super::Source::of(path) == super::Source::Document {
+            return true;
+        }
+        match extension(&name) {
+            None | Some("txt") => true,
+            Some(_) => Self::of(path) != Self::Any,
+        }
+    }
+
     /// What a file's own language says a comment looks like.
     ///
     /// The extension decides, because that is what a person's editor decides from. A

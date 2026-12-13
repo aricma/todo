@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 
 use super::ignore::{Files, GitIgnore, Rules};
 use super::{is_candidate, order, Entry};
+use crate::doc::comment::Syntax;
 use crate::doc::{Doc, Source};
 use crate::error::Error;
 use crate::limits;
@@ -51,6 +52,9 @@ impl Wanted {
 
     /// Whether this walk reads the file at `path`, by what kind of file it is.
     fn wants(self, path: &Path) -> bool {
+        if !Syntax::is_text(path) {
+            return false;
+        }
         match Source::of(path) {
             Source::Comment => self.has(Self::CODE),
             Source::Document if is_candidate(&name_of(path)) => self.has(Self::TODO),
@@ -635,6 +639,38 @@ mod tests {
         )
         .unwrap();
         assert!(scan(root).unwrap().entries.is_empty());
+    }
+
+    /// A screenshot is not a notes file, however its bytes happen to read: the extension is
+    /// not one the tool knows, so it is never opened and never listed (RFC-074).
+    #[test]
+    fn a_screenshot_holding_text_is_still_not_a_todo_file() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        write(root, "shot.png", "# TODO: pay rent\n");
+        assert!(scan(root).unwrap().entries.is_empty());
+    }
+
+    /// and a big one is not a todo file that was too long to read either: the size cap is
+    /// asked about files the tool reads, not about every file in the tree.
+    #[test]
+    fn a_big_screenshot_is_not_listed_as_a_long_file() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let padding = "# TODO: pay rent\n".repeat(80_000);
+        write(root, "shot.png", &padding);
+        assert!(scan(root).unwrap().entries.is_empty());
+    }
+
+    /// A notes file with no extension is text all the same, and the tool still reads it.
+    #[test]
+    fn a_notes_file_with_no_extension_is_read() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        write(root, "NOTES", "TODO: pay rent\n");
+        let entries = scan(root).unwrap().entries;
+        assert_eq!(entries.len(), 1, "{entries:#?}");
+        assert_eq!(entries[0].stats.all, 1);
     }
 
     /// The folder a session opens on is the root: the rules that decide are the ones at or
