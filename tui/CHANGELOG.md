@@ -12,6 +12,11 @@ release.
 
 ## Added
 
+A todo can carry a description: the lines indented under it belong to it, are deleted and moved with
+it, and are searched with it, and the tags and names written in them count as the todo's. A checkbox
+indented under a todo is one of those lines: it is not a todo, so it is not counted and cannot be
+checked.
+
 A view with nothing in it says so once the folder has been read, and says what the walk found
 too: `[note] read 593 files, 593 listed` above `[info] no code files in <path>`, so an empty tab is never
 mistaken for an empty folder. The tabs on the files panel also end in a stretch of the border, so
