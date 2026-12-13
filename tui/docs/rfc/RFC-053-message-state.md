@@ -64,6 +64,12 @@ refactor removes.
    a row cannot be redone, the fact that a panel is still loading — is computed, so it cannot
    outlive its cause. **A derived message and a stored one for the same key MUST both be drawn**,
    the derived last: it is about the state the row is in now, not about what happened to it.
+9. **A walk's limit warnings MUST be the files panel's warnings**, said in the panel's scope
+   with the kind's time — so they wear the warning colour every other warning wears, wrap like a
+   message, and go when `esc` clears the panel. A second walk says the new ones and not the old ones
+   with them. Their folder is named from the top of the tree like every other path on screen
+   ([RFC-001](RFC-001-panels-and-their-names.md)).
+
 7. **Scope capacity MUST NOT be compensated with layout**: a header with a message still has one row,
    and a row with five messages under it takes those rows from its panel's list, never from the frame
    ([RFC-028](RFC-028-scrollbar-length.md)). The panel footer is the one place that grows: it may take

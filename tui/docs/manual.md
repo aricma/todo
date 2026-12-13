@@ -803,10 +803,12 @@ it.
 
 A file that is not UTF-8, or that holds a NUL byte, is not a text file and is not read.
 
-Warnings are printed in orange at the bottom of the files panel, one line each:
+A warning is a message like every other one: the warning orange, at the bottom of the files
+panel, wrapped under its own mark, and cleared by `esc` while you are in the panel. It names the
+first folder by the path the whole screen uses, counted from the folder you opened:
 
 ```
-[warn] 1 folder is deeper than 10 levels, not searched (first: …/web/vendor/css)
+[warn] 1 folder is deeper than 10 levels, not searched (first: web/vendor/css)
 ```
 
 `↓` steps over a `too long` file rather than stopping on it. A folder whose every todo
