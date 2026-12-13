@@ -5,6 +5,7 @@
 Priority first, then the shortest way to get it. Within a priority the order is the order
 they were written in; `## Done ✅` is the record of how each one was decided.
 
+- [ ] (A) creating a new file should not need to wait for the tree walk to be finished ... we can create the new file and if we see it exists we tell the user via a message #ux #bug #perf
 - [ ] (A) I would like to have a loding indecator for when we read files and walk the tree ... this helps with large repos #ux #perf
 - [ ] (A) we experiance performance issues with larger files #perf #bug #ux #files #todos
       can we read large files in the background but only for stats and we only ever keep the amount of rows in memory that we also can display on the screen
