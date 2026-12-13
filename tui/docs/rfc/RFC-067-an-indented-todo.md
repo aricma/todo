@@ -1,9 +1,10 @@
 # An indented todo
 
-A checkbox written under a todo, deeper than it, looks like a todo inside a todo. The app has been
-reading it as one, and that has been wrong in every direction: `J` on the parent swaps it *under its
-own child*, the check counts it, the delete asks about it, and the tidy sorts it as a todo of the
-chapter. This decides that it is not a todo at all: it is the todo's description
+A checkbox written under a todo, deeper than it, looks like a todo inside a todo. The parser has
+been reading it as one, and that has been wrong in three places: `J` on the parent swaps it *under
+its own child*, the count includes it, and a delete asks about it as a todo of its own. The tidy
+never did, because it has always kept every deeper line with the todo above it. This decides that
+the line is not a todo at all: it is the todo's description
 ([RFC-066](RFC-066-what-a-description-is.md) rule 1), and nesting is not supported.
 
 ## Rules

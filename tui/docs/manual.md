@@ -157,6 +157,28 @@ keep the colours that say what the todo was about. The file keeps `[x]`, which i
 markdown reads; only the screen writes a tick. A list reads then in two weights, the open work
 loud and the done work quiet, without losing what the done work was.
 
+### Under a todo
+
+The lines under a todo, indented deeper than it, are its **description** — what to call, when,
+with whom:
+
+```md
+- [ ] pay rent #home
+  the landlord's number is on the fridge
+  before the fifth
+```
+
+A description belongs to the todo. It is drawn under it, it moves with it (`K`/`J`), it goes
+with it when the todo is deleted, and tidying a file keeps it exactly as written. The tags and
+names in it are the todo's, so `#home` there files the todo under `#home` just as one on its own
+line would; a priority in it is not a priority. A search matches its words too, and the hit
+is the todo's line and the todo's title.
+
+**A checkbox under a todo is description, not a todo.** `  - [ ] buy stamps` under `pay rent` is a
+second line of the description: it cannot be checked, it is not counted, its tags belong to the
+todo above it, and nothing converts it — `F` leaves it exactly as it is. Nested todos are not
+supported for now; a line you meant as its own todo belongs at the left edge of the list.
+
 ### A todo in a comment
 
 ```rust
@@ -192,10 +214,10 @@ you are in first. `?`, `esc` and `q` close it.
 | `{` / `}` | the block before or after: todos with nothing drawn between them, a blank row in a document or a `…` in a code file; in a collection the next file, or the first done todo of this one |
 | `home` / `end` | the same |
 | `x` / `Space` | toggle the selected todo, where todos are shown |
-| `d` | delete the selected todo (then a capital `Y`), or the whole file in the files panel (the same capital) |
+| `d` | delete the selected todo and its description (then a capital `Y`), or the whole file in the files panel (the same capital) |
 | `n` | new: a todo file in the files panel (overview and todos), a todo in a todo panel, a heading in the index |
 | `e` | edit the selected todo's text, on its own row |
-| `K` / `J` | move the selected todo up or down |
+| `K` / `J` | move the selected todo, and its description, up or down |
 | `Ctrl+↑` / `Ctrl+↓` | the same |
 | `A`–`D` | set the priority; the letter a todo already has clears it |
 | `enter` | a collection's row: open the file the todo lives in, with the cursor on it |
