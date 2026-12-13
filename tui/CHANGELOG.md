@@ -14,8 +14,9 @@ release.
 
 A todo moves with three keys instead of the terminal's paste: `y` copies it, `m` cuts it, and `p` or
 `P` puts it below or above the todo under the cursor, whole — with its tags, its priority, its box
-and its description. A cut does not ask, and a paste with nothing to paste says so in a box any key
-closes.
+and its description. A cut does not ask, finds its todo by what it says even when the file changed
+around it, and says so in a box instead of removing anything when the words are gone; a paste with
+nothing to paste says so in a box any key closes.
 
 A todo can carry a description: the lines indented under it belong to it, are deleted and moved with
 it, and are searched with it, and the tags and names written in them count as the todo's. A checkbox
