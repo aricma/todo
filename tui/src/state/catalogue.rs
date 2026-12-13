@@ -17,6 +17,7 @@ pub enum Target {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Event {
     Copied(String),
+    Cut(String),
     Pasted(usize),
     Tidied,
     SearchMiss,
@@ -25,8 +26,6 @@ pub enum Event {
     NeedsAHeading,
     StillReading,
     PasteNotHere,
-    NotOps,
-    NoTodosInOps,
     NothingToSwap(&'static str),
     FileTooLong { file: String, lines: usize },
     CollectionNotReady(String),
@@ -49,6 +48,7 @@ impl Event {
     pub fn message(&self) -> Message {
         match self {
             Self::Copied(what) => Message::success(text::copied(what)),
+            Self::Cut(what) => Message::success(text::cut(what)),
             Self::Pasted(count) => Message::success(text::pasted(*count)),
             Self::Tidied => Message::success(text::tidied()),
             Self::SearchMiss => Message::info(text::NO_MATCH),
@@ -56,8 +56,6 @@ impl Event {
             Self::NeedsAHeading => Message::warn(text::NEEDS_A_HEADING),
             Self::StillReading => Message::warn(text::STILL_READING),
             Self::PasteNotHere => Message::warn(text::PASTE_NOT_HERE),
-            Self::NotOps => Message::warn(text::NOT_OPS),
-            Self::NoTodosInOps => Message::warn(text::NO_TODOS_IN_OPS),
             Self::NothingToSwap(way) => Message::warn(text::nothing_to_swap(way)),
             Self::FileTooLong { file, lines } => Message::warn(text::too_long(file, *lines)),
             Self::CollectionNotReady(error) => Message::warn(error.clone()),
@@ -79,6 +77,7 @@ impl Event {
     pub fn place(&self) -> Place {
         match self {
             Self::Copied(_)
+            | Self::Cut(_)
             | Self::Pasted(_)
             | Self::Tidied
             | Self::Walked(_)
@@ -129,8 +128,6 @@ mod tests {
                         (Event::SearchMiss, Kind::Info, Place::Panel),
                         (Event::NeedsATitle, Kind::Warn, Place::Panel),
                         (Event::PasteNotHere, Kind::Warn, Place::Panel),
-                        (Event::NotOps, Kind::Warn, Place::Panel),
-                        (Event::NoTodosInOps, Kind::Warn, Place::Panel),
                         (Event::NothingToSwap("below"), Kind::Warn, Place::Panel),
                         (
                             Event::FileTooLong {

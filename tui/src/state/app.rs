@@ -81,6 +81,9 @@ pub struct App {
     // written for is open. It is the session's and not the question's: `M` writes our version
     // over the file, and once it lands the copy has no job left (RFC-065).
     left_a_copy: Option<PathBuf>,
+    // What `y` or `m` last put on the clipboard, kept because a terminal clipboard cannot be read
+    // back: `p` and `P` paste this, and it is the same text the system clipboard got (RFC-073).
+    pub yanked: Option<String>,
 }
 
 /// A todo being typed: the row it waits in, the cursor to put back when it is cancelled, and the
@@ -144,6 +147,7 @@ impl App {
             read_what: None,
             auto: true,
             left_a_copy: None,
+            yanked: None,
         })
     }
 
@@ -1042,6 +1046,7 @@ impl App {
             Mode::Help => return PanelKey::of(Panel::Help),
             Mode::Confirming(_) => return PanelKey::of(Panel::Confirm),
             Mode::Gone { .. } => return PanelKey::of(Panel::Gone),
+            Mode::CannotPaste(_) => return PanelKey::of(Panel::CannotPaste),
             Mode::Conflicted(_) => return PanelKey::of(Panel::Conflict),
             Mode::Normal => {}
         }

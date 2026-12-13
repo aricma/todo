@@ -89,6 +89,8 @@ fn ops(task: &Task, id: Option<String>) -> Option<OpsTask> {
     let title = title(task);
     let mut ops = OpsTask::new(title, status(task));
     ops.id = id;
+    // the lines under a todo travel as its notes, so a copied todo arrives whole (RFC-073)
+    ops.notes = task.notes();
     let metadata = metadata(task);
     if !metadata.is_empty() {
         ops.metadata = Some(metadata);
@@ -190,6 +192,23 @@ mod tests {
             Value::Array(items) => items,
             single => vec![single],
         }
+    }
+
+    #[test]
+    fn a_description_travels_as_notes() {
+        let doc =
+            Doc::parse("- [ ] pay rent #home\n      before the fifth\n      the landlord knows\n");
+        let copied = super::one(&doc.tasks()[0], Path::new("/tree/TODOs.md")).unwrap();
+        let json: Value = serde_json::from_str(&copied).unwrap();
+        assert_eq!(
+            json["notes"], "before the fifth\nthe landlord knows",
+            "the description, without the column it sat in"
+        );
+        // a todo with no description writes no notes at all
+        let doc = Doc::parse("- [ ] pay rent\n");
+        let copied = super::one(&doc.tasks()[0], Path::new("/tree/TODOs.md")).unwrap();
+        let json: Value = serde_json::from_str(&copied).unwrap();
+        assert!(json.get("notes").is_none(), "{json}");
     }
 
     #[test]

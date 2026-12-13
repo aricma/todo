@@ -303,6 +303,10 @@ pub fn copied(what: &str) -> String {
     format!("copied {what}")
 }
 
+pub fn cut(what: &str) -> String {
+    format!("cut {what}")
+}
+
 pub fn pasted(count: usize) -> String {
     match count {
         1 => "pasted 1 todo".to_owned(),
@@ -310,11 +314,13 @@ pub fn pasted(count: usize) -> String {
     }
 }
 
-pub const NOT_OPS: &str = "not an OPS document — nothing was pasted";
-
 pub const NO_TODOS_IN_OPS: &str = "that document holds no todos";
 
-pub const PASTE_NOT_HERE: &str = "a pasted todo goes into a file's todos";
+pub const PASTE_NOT_HERE: &str = "a todo is pasted with p and P, in a todo file";
+
+pub const CANNOT_PASTE: &str = "cannot paste";
+pub const NOTHING_YANKED: &str = "nothing was yanked or cut, so there is nothing to paste";
+pub const NOT_A_TODO: &str = "what was yanked is not a todo, so nothing was pasted";
 
 pub const NO_MATCH: &str = "no todo matches";
 

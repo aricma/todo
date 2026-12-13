@@ -39,6 +39,13 @@ fn description_lines(form: &Form) -> Vec<String> {
     lines
 }
 
+/// Where `p` and `P` put what they paste: under the todo and its description, or above the todo.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Side {
+    Below,
+    Above,
+}
+
 // A field is the only thing that reads a movement: the panels keep their arrows and the other
 // modals never hear a modified one (RFC-070).
 fn in_a_field(mode: &Mode) -> bool {
@@ -178,7 +185,9 @@ impl App {
             Mode::Creating(create) => self.creating(create, code),
             Mode::Help => self.keys_on_the_help_page(code),
             Mode::Confirming(confirm) => self.confirming(confirm, code),
-            Mode::Gone { .. } => {
+            // a paste that cannot happen is read and closed: the key that closes it is not a key
+            // that does something else (RFC-073), and a file that is gone is the same kind of box
+            Mode::Gone { .. } | Mode::CannotPaste(_) => {
                 self.mode = Mode::Normal;
                 None
             }
@@ -576,6 +585,9 @@ impl App {
             // `y` copies — vim's yank, and the key the hands of a person who uses this
             // screen already know. `c` is free and stays free (RFC-042)
             KeyCode::Char('y') => self.copy(),
+            KeyCode::Char('m') => self.cut(),
+            KeyCode::Char('p') => self.paste(Side::Below),
+            KeyCode::Char('P') => self.paste(Side::Above),
             KeyCode::Char('t') => {
                 self.roomy = !self.roomy;
                 None
@@ -901,7 +913,47 @@ impl App {
             }
         };
         self.notify(&Event::Copied(what.clone()));
+        self.yanked = Some(text.clone());
         Some(Action::Copy { text })
+    }
+
+    /// `m`: take the todo off the file and keep it, so `p` can put it somewhere else. It does not
+    /// ask: unlike `d`, the line is still in hand, and a question before every move would be the
+    /// blocker the move was meant to remove (RFC-073). A todo OPS would refuse is not cut either,
+    /// because then nothing was kept.
+    fn cut(&mut self) -> Option<Action> {
+        if self.pane != Pane::FileView || self.is_comment_file() {
+            return None;
+        }
+        let action = self.copy()?;
+        let task = self.current_task()?;
+        let anchor = self.anchor(&task);
+        self.doc.delete(task.line)?;
+        self.clamp_task();
+        self.sync_item();
+        self.refresh_stats();
+        // the same words the yank says: the whole line, so a cut reads like a copy that left
+        self.notify(&Event::Cut(format!("{}{}", task.lead(), task.body)));
+        // the delete is the write; the copy is already on the clipboard, and the register holds it
+        let _ = action;
+        Some(Action::Patch(aricma_todo_lib::write::Patch::Delete {
+            anchor,
+        }))
+    }
+
+    /// `p` and `P`: put what was yanked or cut under the todo under the cursor, or above it. The
+    /// clipboard cannot be read back, so this pastes the session's own copy; a copy that is not a
+    /// todo says so in a box that any key closes, because a paste that cannot happen must not look
+    /// like one that did (RFC-073).
+    fn paste(&mut self, side: Side) -> Option<Action> {
+        if self.pane != Pane::FileView || self.is_comment_file() {
+            return None;
+        }
+        let Some(yanked) = self.yanked.clone() else {
+            self.mode = Mode::CannotPaste(text::NOTHING_YANKED.to_owned());
+            return None;
+        };
+        self.paste_text(&yanked, side)
     }
 
     // What arrived from the clipboard: `Event::Paste`, one string.
@@ -921,10 +973,16 @@ impl App {
             }
             return action;
         }
-        if self.pane != Pane::FileView || self.is_comment_file() {
-            self.notify(&Event::PasteNotHere);
-            return None;
-        }
+        // a todo is pasted with `p` or `P`, where the person says which side of the cursor it goes
+        // on: the clipboard's own paste cannot say that, and it cannot be read back to be checked
+        // either (RFC-073)
+        self.notify(&Event::PasteNotHere);
+        None
+    }
+
+    /// Put `text` in the file as todos, below the todo under the cursor or above it. The document
+    /// that arrives is never pasted, only the lines it holds (RFC-014).
+    fn paste_text(&mut self, text: &str, side: Side) -> Option<Action> {
         // the sides the pasted lines go between, read before the document grows them: the todo
         // above, the todo below, and the heading of the block, so a file that moved can still take
         // them (RFC-057)
@@ -940,24 +998,42 @@ impl App {
                 .rev()
                 .find(|heading| heading.line < task.line)
         });
-        let at = self.where_it_goes(
-            above.as_ref().map(|task| task.line),
-            below.map(|task| task.line),
-            heading.map(|heading| heading.line),
-        );
-        let after = above.map_or_else(|| self.doc.lines().len(), |task| task.line + 1);
-        let written = match aricma_todo_lib::ops::paste(&mut self.doc, text, after) {
-            Ok(written) => written,
-            Err(error) => {
-                let _ = error;
-                self.notify(&Event::NotOps);
-                return None;
+        let at = match (side, &above) {
+            (Side::Below, _) => self.where_it_goes(
+                above.as_ref().map(|task| task.line),
+                below.map(|task| task.line),
+                heading.map(|heading| heading.line),
+            ),
+            // above the todo under the cursor, or at the top of a file that has none
+            (Side::Above, Some(task)) => {
+                let mut at = vec![aricma_todo_lib::write::Placement::Before(self.anchor(task))];
+                at.extend(self.where_it_goes(None, None, None));
+                at
             }
+            (Side::Above, None) => self.where_it_goes(None, None, None),
         };
-        let Some(&first) = written.first() else {
-            self.notify(&Event::NoTodosInOps);
+        // where the lines go in the copy this session holds: under the todo and its description,
+        // or above the todo. No todo at all is the cursor at the top of a file that is still empty
+        let after = match (side, &above) {
+            (Side::Below, Some(task)) => task.line + 1 + task.description.len(),
+            (Side::Above, Some(task)) => task.line,
+            // no todo at all: the cursor is at the top of a file that is still empty
+            (_, None) => 0,
+        };
+        let Ok(written) = aricma_todo_lib::ops::paste(&mut self.doc, text, after) else {
+            self.mode = Mode::CannotPaste(text::NOT_A_TODO.to_owned());
             return None;
         };
+        let Some(&first) = written.first() else {
+            self.mode = Mode::CannotPaste(text::NO_TODOS_IN_OPS.to_owned());
+            return None;
+        };
+        // the lines that arrived are the todos and their descriptions; the message counts todos
+        let todos = self
+            .tasks()
+            .into_iter()
+            .filter(|task| written.contains(&task.line))
+            .count();
         let mut lines: Vec<String> = Vec::with_capacity(written.len());
         for line in &written {
             lines.push(self.doc.lines().get(*line).cloned()?);
@@ -969,7 +1045,7 @@ impl App {
             .iter()
             .position(|task| task.line == first)
             .unwrap_or(0);
-        self.notify(&Event::Pasted(written.len()));
+        self.notify(&Event::Pasted(todos));
         Some(Action::Patch(aricma_todo_lib::write::Patch::Insert {
             at,
             lines,

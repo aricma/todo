@@ -51,9 +51,44 @@ fn insert(
     };
     *at += 1;
     written.push(line);
-    let mut added = 1;
+    let mut added = 1 + notes(doc, task, line, at, written);
     for child in &task.subtasks {
         added += insert(doc, child, at, indent + 2, written);
+    }
+    added
+}
+
+/// The notes as description lines under the todo they came with: in the column the todo's own
+/// words start in, one line each, and the cursor goes below them (RFC-071, RFC-073).
+fn notes(
+    doc: &mut Doc,
+    task: &OpsTask,
+    line: usize,
+    at: &mut usize,
+    written: &mut Vec<usize>,
+) -> usize {
+    let Some(notes) = &task.notes else {
+        return 0;
+    };
+    let column = doc
+        .lines()
+        .get(line)
+        .map_or(0, |text| text.len() - text.trim_start_matches(' ').len())
+        + 6;
+    let mut added = 0;
+    for (offset, text) in notes.lines().enumerate() {
+        if doc
+            .insert_line(
+                line + 1 + offset,
+                &format!("{}{}", " ".repeat(column), text),
+            )
+            .is_none()
+        {
+            break;
+        }
+        added += 1;
+        written.push(line + 1 + offset);
+        *at += 1;
     }
     added
 }
@@ -88,6 +123,32 @@ mod tests {
 
     fn ops(task: &serde_json::Value) -> String {
         serde_json::to_string(task).unwrap()
+    }
+
+    #[test]
+    fn notes_come_back_as_the_description_under_the_todo() {
+        let mut doc = Doc::parse("- [ ] a\n");
+        let text = ops(&serde_json::json!({
+            "title": "b",
+            "status": "open",
+            "notes": "one\ntwo",
+        }));
+        assert!(super::append(&mut doc, &text, Format::Json).is_ok());
+        assert_eq!(doc.render(), "- [ ] a\n- [ ] b\n      one\n      two\n");
+    }
+
+    #[test]
+    fn a_todo_and_its_description_survive_a_round_trip() {
+        let doc = Doc::parse("- [ ] (A) pay rent #home @sam\n      before the fifth\n");
+        let task = doc.tasks().remove(0);
+        let copied =
+            super::super::export::one(&task, std::path::Path::new("/tree/TODOs.md")).unwrap();
+        let mut into = Doc::parse("");
+        assert!(super::append(&mut into, &copied, Format::Json).is_ok());
+        assert_eq!(
+            into.render(),
+            "- [ ] (A) pay rent #home @sam\n      before the fifth\n"
+        );
     }
 
     #[test]

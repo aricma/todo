@@ -40,7 +40,8 @@ use crate::doc::Doc;
 use crate::error::Error;
 
 /// Insert an OPS **JSON** document at `at`, in todo lines, and say which lines were
-/// written: what a paste becomes.
+/// written — a todo, and the description lines it came with: what a paste becomes, and what a
+/// write has to put in the file.
 ///
 /// JSON because that is what `c` puts on the clipboard for a todo, and because a
 /// document copied out of another tool, an export or an agent arrives as JSON. The

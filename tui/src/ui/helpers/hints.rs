@@ -36,7 +36,7 @@ pub fn modal_keys(app: &App) -> Option<Vec<String>> {
         Mode::Creating(_) => words(&[text::ESC_CANCEL, text::ENTER_CREATE]),
         Mode::Help => words(&[text::ESC_CLOSE, text::Q_QUIT]),
         Mode::Conflicted(_) => words(&[text::KEEP_MINE, text::TAKE_THEIRS]),
-        Mode::Gone { .. } => words(&[text::ACKNOWLEDGE]),
+        Mode::Gone { .. } | Mode::CannotPaste(_) => words(&[text::ACKNOWLEDGE]),
         Mode::Searching => {
             let mut keys = words(&[text::ESC_CANCEL]);
             if app.search.current().is_some() {
@@ -213,6 +213,17 @@ pub const BINDINGS: &[Binding] = &[
             .or(Where::COLLECTION),
         Bar::Verb,
     ),
+    // moving a todo: cut it here, paste it there. The bar has no room for three more keys, so
+    // they are offered where every key is (RFC-073)
+    Binding::new("m", "cut", Where::TODO, Bar::No)
+        .on_something()
+        .but_not(Where::COMMENT),
+    Binding::new("p", "paste below", Where::TODO, Bar::No)
+        .on_something()
+        .but_not(Where::COMMENT),
+    Binding::new("P", "paste above", Where::TODO, Bar::No)
+        .on_something()
+        .but_not(Where::COMMENT),
     Binding::new(
         "r",
         "read file",

@@ -7,7 +7,11 @@ pub enum Mode {
     AddingHeading(Prompt),
     Creating(crate::state::create::Create),
     Confirming(crate::state::confirm::Confirm),
-    Gone { path: std::path::PathBuf },
+    Gone {
+        path: std::path::PathBuf,
+    },
+    /// A paste that cannot happen, and why: any key closes it (RFC-073).
+    CannotPaste(String),
     Searching,
     Help,
 }

@@ -1362,7 +1362,7 @@ behave! {
             app.pane = Pane::Files;
             app.on_paste(PASTED);
             assert!(
-                app.message_text().contains("goes into a file's todos"),
+                app.message_text().contains("a todo is pasted with p and P"),
                 "{:?}",
                 app.messages
             );
@@ -1672,7 +1672,8 @@ behave! {
             let path = tmp.path().join("TODOs.md");
 
             std::fs::write(&path, "- [ ] one, rewritten\n- [ ] two\n").unwrap();
-            let action = app.on_paste(PASTED);
+            app.yanked = Some(PASTED.to_owned());
+            let action = press(&mut app, KeyCode::Char('p'));
             crate::testing::act(&mut app, action);
 
             let text = std::fs::read_to_string(&path).unwrap();
@@ -1897,6 +1898,167 @@ behave! {
             assert!(
                 app.popover_message().is_none(),
                 "the line goes as soon as there is room"
+            );
+        }
+
+        "yank then p puts the todo under the one it was taken from" {
+            let (tmp, mut app) = app(&[("TODOs.md", "- [ ] one\n- [ ] two\n")]);
+            app.pane = Pane::FileView;
+            let path = tmp.path().join("TODOs.md");
+
+            press(&mut app, KeyCode::Char('y'));
+            let action = press(&mut app, KeyCode::Char('p'));
+            crate::testing::act(&mut app, action);
+
+            assert_eq!(
+                std::fs::read_to_string(&path).unwrap(),
+                "- [ ] one\n- [ ] one\n- [ ] two\n",
+                "the yank is still on the file and its copy landed under it"
+            );
+            assert!(app.message_text().contains("pasted 1 todo"), "{:?}", app.messages);
+        }
+
+        "yank then P puts it above the todo under the cursor" {
+            let (tmp, mut app) = app(&[("TODOs.md", "- [ ] one\n- [ ] two\n")]);
+            app.pane = Pane::FileView;
+            let path = tmp.path().join("TODOs.md");
+
+            press(&mut app, KeyCode::Down);
+            press(&mut app, KeyCode::Char('y'));
+            let action = press(&mut app, KeyCode::Char('P'));
+            crate::testing::act(&mut app, action);
+
+            assert_eq!(
+                std::fs::read_to_string(&path).unwrap(),
+                "- [ ] one\n- [ ] two\n- [ ] two\n",
+                "above the todo under the cursor, which is the second one"
+            );
+        }
+
+        "cut then p takes the line off one file and puts it on the other" {
+            let (tmp, mut app) = app(&[
+                ("a/TODOs.md", "- [ ] hold\n"),
+                ("b/TODOs.md", "- [ ] mine\n"),
+            ]);
+            crate::testing::overview(&mut app);
+            app.pane = Pane::FileView;
+            press(&mut app, KeyCode::Enter);
+            let taken = press(&mut app, KeyCode::Char('m'));
+            crate::testing::act(&mut app, taken);
+
+            assert_eq!(
+                std::fs::read_to_string(tmp.path().join("a/TODOs.md")).unwrap(),
+                "",
+                "the todo left the file it was cut from"
+            );
+            assert!(
+                app.message_text().contains("cut - [ ] hold"),
+                "{:?}",
+                app.messages
+            );
+
+            // the other file: step to it in the files panel, which previews it, then walk in
+            app.pane = Pane::Files;
+            press(&mut app, KeyCode::Char(']'));
+            press(&mut app, KeyCode::Down);
+            app.wait();
+            press(&mut app, KeyCode::Right);
+            assert_eq!(
+                app.open_file().as_deref(),
+                Some(tmp.path().join("b/TODOs.md").as_path()),
+                "the other file is open"
+            );
+            let action = press(&mut app, KeyCode::Char('p'));
+            crate::testing::act(&mut app, action);
+
+            assert_eq!(
+                std::fs::read_to_string(tmp.path().join("b/TODOs.md")).unwrap(),
+                "- [ ] mine\n- [ ] hold\n",
+                "and it landed under the todo in the other file"
+            );
+        }
+
+        "cut then P puts it above the todo it lands on" {
+            let (tmp, mut app) = app(&[("TODOs.md", "- [ ] one\n- [ ] two\n")]);
+            app.pane = Pane::FileView;
+            let path = tmp.path().join("TODOs.md");
+
+            let taken = press(&mut app, KeyCode::Char('m'));
+            crate::testing::act(&mut app, taken);
+            let action = press(&mut app, KeyCode::Char('P'));
+            crate::testing::act(&mut app, action);
+
+            // the cut took "one" off the top, so the cursor is on "two" and P puts it back above
+            assert_eq!(
+                std::fs::read_to_string(&path).unwrap(),
+                "- [ ] one\n- [ ] two\n",
+                "cut and put back where it was"
+            );
+        }
+
+        "a todo takes its description with it when it moves" {
+            let (tmp, mut app) = app(&[("TODOs.md", "- [ ] one\n      its own words\n- [ ] two\n")]);
+            app.pane = Pane::FileView;
+            let path = tmp.path().join("TODOs.md");
+
+            press(&mut app, KeyCode::Char('y'));
+            press(&mut app, KeyCode::Down);
+            let action = press(&mut app, KeyCode::Char('p'));
+            crate::testing::act(&mut app, action);
+
+            assert_eq!(
+                std::fs::read_to_string(&path).unwrap(),
+                "- [ ] one\n      its own words\n- [ ] two\n- [ ] one\n      its own words\n",
+                "the copy carries the description in the todo's column"
+            );
+        }
+
+        "a paste with nothing yanked says so and writes nothing" {
+            let (tmp, mut app) = app(&[("TODOs.md", "- [ ] one\n")]);
+            app.pane = Pane::FileView;
+            let path = tmp.path().join("TODOs.md");
+
+            let action = press(&mut app, KeyCode::Char('p'));
+            assert!(action.is_none(), "nothing to write");
+            assert_eq!(app.mode, Mode::CannotPaste(crate::text::NOTHING_YANKED.to_owned()));
+            assert_eq!(std::fs::read_to_string(&path).unwrap(), "- [ ] one\n");
+        }
+
+        "a paste of something that is not a todo says so" {
+            let (tmp, mut app) = app(&[("TODOs.md", "- [ ] one\n")]);
+            app.pane = Pane::FileView;
+            let path = tmp.path().join("TODOs.md");
+            app.yanked = Some("/some/path/TODOs.md".to_owned());
+
+            let action = press(&mut app, KeyCode::Char('P'));
+            assert!(action.is_none(), "nothing to write");
+            assert_eq!(app.mode, Mode::CannotPaste(crate::text::NOT_A_TODO.to_owned()));
+            assert_eq!(std::fs::read_to_string(&path).unwrap(), "- [ ] one\n");
+            // any key closes the box, and does nothing else
+            press(&mut app, KeyCode::Char('x'));
+            assert_eq!(app.mode, Mode::Normal);
+            assert_eq!(std::fs::read_to_string(&path).unwrap(), "- [ ] one\n");
+        }
+
+        "a paste into a file with no todos goes in at the top" {
+            let (tmp, mut app) = app(&[("TODOs.md", "")]);
+            app.pane = Pane::FileView;
+            let path = tmp.path().join("TODOs.md");
+            app.yanked = Some(r#"{"title":"from the clipboard","status":"open"}"#.to_owned());
+
+            let action = press(&mut app, KeyCode::Char('p'));
+            crate::testing::act(&mut app, action);
+            assert_eq!(
+                std::fs::read_to_string(&path).unwrap(),
+                "- [ ] from the clipboard\n"
+            );
+
+            // and P into the same file puts its copy above the one that is there now
+            let action = press(&mut app, KeyCode::Char('P'));
+            crate::testing::act(&mut app, action);
+            assert_eq!(
+                std::fs::read_to_string(&path).unwrap(),
+                "- [ ] from the clipboard\n- [ ] from the clipboard\n"
             );
         }
 

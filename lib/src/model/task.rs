@@ -58,6 +58,20 @@ impl Task {
         self.lead().chars().count()
     }
 
+    /// The description as OPS wants it: its lines with the description's own indent taken off,
+    /// joined by newlines. `None` when there is none, so an empty description writes no `notes`.
+    pub fn notes(&self) -> Option<String> {
+        let mut lines: Vec<&str> = self
+            .description
+            .iter()
+            .map(|line| line.trim_start_matches(' '))
+            .collect();
+        while lines.last().is_some_and(|line| line.is_empty()) {
+            lines.pop();
+        }
+        (!lines.is_empty()).then(|| lines.join("\n"))
+    }
+
     /// Whether this todo is a comment in a code file rather than a checkbox
     /// in a todo document. A comment todo can be edited, copied and deleted; it can
     /// be neither checked nor moved, because the line it lives on is code (RFC-016).

@@ -55,6 +55,7 @@ pub fn draw(frame: &mut Frame, app: &App) {
     draw_conflict(frame, app);
     draw_confirm(frame, app);
     draw_gone(frame, app);
+    draw_cannot_paste(frame, app);
     if app.mode != Mode::Searching {
         return;
     }
@@ -299,6 +300,30 @@ fn draw_gone(frame: &mut Frame, app: &App) {
     };
     frame.render_widget(Clear, area);
     let block = floating(text::GONE).title_bottom(bottom_right(text::ACKNOWLEDGE));
+    frame.render_widget(Paragraph::new(rows).block(block), area);
+}
+
+fn draw_cannot_paste(frame: &mut Frame, app: &App) {
+    let Mode::CannotPaste(why) = &app.mode else {
+        return;
+    };
+    let screen = frame.area();
+    let width = asking_width(screen);
+    let room = inner_width(width).max(NARROWEST_WRAP_COLUMNS);
+    let mut rows: Vec<Line<'static>> = wrap::lines(why, room)
+        .into_iter()
+        .map(|chunk| spans::line(&chunk))
+        .collect();
+    rows.truncate(ROWS);
+    let height = as_u16(rows.len()).saturating_add(POPOVER_BORDER_ROWS);
+    let area = Rect {
+        x: screen.x + (screen.width.saturating_sub(width)) / 2,
+        y: screen.y + screen.height / POPOVER_THIRD_DENOMINATOR,
+        width,
+        height: height.min(screen.height),
+    };
+    frame.render_widget(Clear, area);
+    let block = floating(text::CANNOT_PASTE).title_bottom(bottom_right(text::ACKNOWLEDGE));
     frame.render_widget(Paragraph::new(rows).block(block), area);
 }
 
