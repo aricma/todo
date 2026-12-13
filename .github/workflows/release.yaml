@@ -107,7 +107,7 @@ jobs:
           SHA: ${{ steps.commit.outputs.sha }}
           VERSION: ${{ steps.version.outputs.version }}
         run: |
-          latest=$(git show "$SHA:$PACKAGE/CHANGELOG.md" | sed -n 's/^## //p' | head -1)
+          latest=$(git show "$SHA:$PACKAGE/CHANGELOG.md" | sed -n 's/^## //p' | grep -v '^Unreleased$' | head -1)
           if [ "$latest" != "$VERSION" ]; then
             echo "the newest section in $PACKAGE/CHANGELOG.md at $SHA is ${latest:-none}, not $VERSION"
             exit 1
