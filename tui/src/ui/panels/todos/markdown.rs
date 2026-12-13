@@ -5,8 +5,8 @@ use ratatui::layout::Rect;
 use ratatui::text::Line;
 
 use crate::state::App;
-use crate::ui::helpers::lines::{number, prose};
-use crate::ui::helpers::rows::offset_for;
+use crate::ui::helpers::lines::{description, number, prose};
+use crate::ui::helpers::rows::{self, offset_for};
 
 use super::{doc_notes, heights, task_rows, Rendered};
 
@@ -26,6 +26,19 @@ pub(super) fn rows(
     let notes = doc_notes(app);
     let heights = heights(lines, tasks, &keep, &gap, width, roomy, &notes);
     let offset = offset_for(&heights, selected, height);
+    // a description is the todo's, so the band under the cursor covers it too: what belongs
+    // together is shown as one thing, and the two are only told apart while a field is open
+    // (RFC-066 rule 2)
+    let block =
+        selected.map(|at| at + 1..=at + tasks.get(&at).map_or(0, |task| task.description.len()));
+    // every description line, by the todo it belongs to: those are the todo's words, and the rest
+    // of a file is prose (RFC-066 rule 2)
+    let mut described: HashMap<usize, bool> = HashMap::new();
+    for (at, task) in tasks {
+        for line in at + 1..=at + task.description.len() {
+            described.insert(line, task.done);
+        }
+    }
 
     let mut rows = Vec::new();
     let cursor = None;
@@ -44,7 +57,14 @@ pub(super) fn rows(
                 rows.push(Line::from(""));
             }
         } else {
-            rows.push(prose(lines.get(index).map_or("", String::as_str), width));
+            let raw = lines.get(index).map_or("", String::as_str);
+            let mut made = described
+                .get(&index)
+                .map_or_else(|| prose(raw, width), |done| description(raw, width, *done));
+            if block.as_ref().is_some_and(|range| range.contains(&index)) {
+                made = rows::banded(made, width);
+            }
+            rows.push(made);
             // the notes of a block come after its description, which is this line (RFC-071 rule 5)
             if let Some(format) = notes.get(&index) {
                 rows.extend(crate::ui::helpers::rows::note_lines(width, format));

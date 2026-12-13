@@ -104,6 +104,79 @@ behave! {
             );
         }
 
+        "a description wears the colour its title wears, and prose does not" {
+            // the cursor sits on a todo with no description of its own, so the three below are read
+            // as they are drawn and not under the band
+            let (_tmp, mut app) = app(&[(
+                "TODOs.md",
+                "- [ ] open\n      open line\n\nsome prose\n\n- [x] finished\n      done line\n- [ ] last\n",
+            )]);
+            app.pane = crate::state::action::Pane::FileView;
+            app.task_idx = app.tasks().len() - 1;
+            let colour = |app: &crate::state::App, text: &str| {
+                let buffer = terminal(app, WIDTH, HEIGHT).backend().buffer().clone();
+                let lines = screen(app);
+                let row = lines
+                    .iter()
+                    .position(|line| line.contains(text))
+                    .unwrap_or_else(|| panic!("{text} is not on screen: {lines:#?}"));
+                let column = u16::try_from(lines[row].find(text).unwrap()).unwrap();
+                buffer[(column, u16::try_from(row).unwrap())].fg
+            };
+
+            // a description is the todo's own words, so it wears the title's colour: the default
+            assert_eq!(
+                colour(&app, "open line"),
+                ratatui::style::Color::Reset,
+                "an open todo's description is as loud as its title"
+            );
+            // prose is not the todo's, so it stays quiet
+            assert_eq!(colour(&app, "some prose"), consts::NOTE, "prose is quiet");
+            // and a finished todo's description is quiet with the words over it
+            assert_eq!(
+                colour(&app, "done line"),
+                consts::NOTE,
+                "a finished todo's description is quiet with it"
+            );
+        }
+
+        "the band covers a todo and the description that belongs to it" {
+            let (_tmp, mut app) = app(&[(
+                "TODOs.md",
+                "- [ ] one\n      its line\n      its other line\n- [ ] two\n      its own line\n",
+            )]);
+            app.pane = crate::state::action::Pane::FileView;
+            let band = |app: &crate::state::App, text: &str| {
+                let buffer = terminal(app, WIDTH, HEIGHT).backend().buffer().clone();
+                let lines = screen(app);
+                let row = lines
+                    .iter()
+                    .position(|line| line.contains(text))
+                    .unwrap_or_else(|| panic!("{text} is not on screen: {lines:#?}"));
+                let column = u16::try_from(lines[row].find(text).unwrap()).unwrap();
+                buffer[(column, u16::try_from(row).unwrap())].bg
+            };
+
+            // a description is the todo's, so the band is the whole block and not the title alone
+            for text in ["one", "its line", "its other line"] {
+                assert_eq!(
+                    band(&app, text),
+                    consts::SELECTED,
+                    "{text} is part of the todo under the cursor"
+                );
+            }
+
+            // and it follows the cursor to the next block
+            press(&mut app, ratatui::crossterm::event::KeyCode::Down);
+            for text in ["two", "its own line"] {
+                assert_eq!(
+                    band(&app, text),
+                    consts::SELECTED,
+                    "{text} is part of the todo under the cursor now"
+                );
+            }
+        }
+
         "a description out of column says so after the description, not under the title" {
             let (_tmp, mut app) = app(&[(
                 "TODOs.md",
