@@ -215,6 +215,10 @@ selected row's band reaches the text edge.
 
 ## Fixed
 
+A folder of screenshots no longer fills the files panel with files that say they are too long to
+read. Only text is read now: a screenshot, a font, an archive or a video is not opened, not listed
+and not mentioned, so a tree with images in it reads as fast as one without them.
+
 The `.gitignore` files are read by the tool itself, and `git` is no longer run: a session
 obeys the rules at or below the folder it was opened on and none above it. That takes git off
 the list of things to install, and it means a folder the repository above it ignores opens
