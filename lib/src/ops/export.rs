@@ -224,7 +224,10 @@ mod tests {
         assert_eq!(json["metadata"]["tags"], serde_json::json!(["home"]));
         assert_eq!(json["metadata"]["assignee"], "sam");
         // and where it came from: one pointer, path and line in one value
-        assert_eq!(json["metadata"][super::ORIGIN], "file:///tree/TODOs.md#L1");
+        assert_eq!(
+            json["metadata"][super::ORIGIN],
+            want_origin("/tree/TODOs.md", 1)
+        );
         // and no id: nothing refers to a copied task, so there is nothing to name
         assert!(json.get("id").is_none(), "{json}");
     }
@@ -238,9 +241,18 @@ mod tests {
         let json: Value = serde_json::from_str(&copied).unwrap();
         assert_eq!(
             json["metadata"],
-            serde_json::json!({ "origin": "file:///tree/TODOs.md#L2" }),
+            serde_json::json!({ "origin": want_origin("/tree/TODOs.md", 2) }),
             "the second line of the file, and nothing else"
         );
+    }
+
+    /// What the origin of a copy from `path` must be: the file's own absolute path, in the
+    /// pointer's spelling. The spelling is `a_pointer_is_uri_shaped_on_every_platform`'s
+    /// claim; these tests are about *which path* is named, and on a machine whose root is
+    /// `D:\` the unix-shaped `/tree/…` is not the path they meant.
+    fn want_origin(path: &str, line: usize) -> String {
+        let absolute = std::path::absolute(path).unwrap();
+        super::pointer(&absolute.display().to_string(), line)
     }
 
     /// The pointer is spelled the same way on a machine whose paths do not start with a
@@ -264,10 +276,14 @@ mod tests {
         let doc = Doc::parse("- [ ] pay rent\n");
         let copied = super::one(&doc.tasks()[0], Path::new("TODOs.md")).unwrap();
         let json: Value = serde_json::from_str(&copied).unwrap();
-        let absolute = std::path::absolute("TODOs.md").unwrap();
         assert_eq!(
             json["metadata"]["origin"],
-            format!("file://{}#L1", absolute.display())
+            want_origin("TODOs.md", 1),
+            "absolute, so it means something where the copy is read"
+        );
+        assert!(
+            !json["metadata"]["origin"].to_string().contains('\\'),
+            "and spelled the way a pointer is, whatever the platform: {json}"
         );
     }
 
