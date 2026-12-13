@@ -5,11 +5,12 @@
 //! `wait:` can poll for text instead of sleeping, and `screen:` says what the
 //! finished screen must show. See `use-cases/README.md`.
 //!
-//! Windows is left out for now: under a `ConPTY` the child either dies at startup
-//! (`STATUS_DLL_INIT_FAILED`, 0xC0000142) or draws nothing the parser can read, so
-//! every case reports an empty screen. The binary itself starts on Windows —
-//! `tui/tests/tui.rs` runs it — so what is missing is the harness, not the program.
-//! `TODOs.md` carries the follow-up.
+//! Windows is left out for now: under a `ConPTY` a run that was tried once reported the child
+//! either dying at startup (`STATUS_DLL_INIT_FAILED`, 0xC0000142) or drawing nothing the parser
+//! could read. What is *proven* on every platform is smaller: `tui/tests/tui.rs` drives the binary
+//! through a pty, reads the frame, and parses it with `vt100` — the two things these cases need.
+//! So the next step is one line: when that test is green on `windows-latest`, take the gate below
+//! off and let these run there. `TODOs.md` carries the follow-up.
 
 // The cases below are unix-only for now. A `harness = false` target still needs a
 // `main` where the harness is compiled out, and the helpers it used read as dead code.

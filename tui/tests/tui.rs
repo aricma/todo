@@ -119,6 +119,7 @@ fn the_terminal_does_not_scroll_while_the_tui_runs() {
     let mut child = pair.slave.spawn_command(command).unwrap();
     drop(pair.slave);
     // quit as soon as the frame is drawn: the key waits in the queue for the loop
+
     let mut writer = pair.master.take_writer().unwrap();
     writer.write_all(b"q").unwrap();
     writer.flush().unwrap();
@@ -169,4 +170,86 @@ fn an_answer_is_read_before_the_path() {
     // a second path is a usage mistake: the program says so and opens neither
     let output = run(BIN, &[dir, dir]);
     assert_eq!(output.status.code(), Some(2), "{}", stderr(&output));
+}
+
+/// The screen arrives on a real terminal, and a key leaves it cleanly: the header, the file's
+/// row and a todo are drawn, `q` is read, and the child exits zero. This is the one test that
+/// drives the screen through a pty on every platform — the case suite in `tests/cases.rs` parses
+/// the same bytes with `vt100` but runs on unix only, so this is what tells a Windows run
+/// whether the screen arrives at all (`TODOs.md`).
+#[test]
+fn the_screen_arrives_on_a_real_terminal_and_a_key_leaves_it() {
+    use portable_pty::{native_pty_system, CommandBuilder, PtySize};
+    use std::io::{Read as _, Write as _};
+    use std::sync::{Arc, Mutex};
+    use std::time::{Duration, Instant};
+
+    let tmp = tempfile::tempdir().unwrap();
+    fs::write(tmp.path().join("TODOs.md"), "- [ ] a drawn todo\n").unwrap();
+    let (rows, cols) = (24_u16, 80_u16);
+    let pair = native_pty_system()
+        .openpty(PtySize {
+            rows,
+            cols,
+            pixel_width: 0,
+            pixel_height: 0,
+        })
+        .unwrap();
+    let mut command = CommandBuilder::new(BIN);
+    command.arg(tmp.path().to_str().unwrap());
+    command.env("TERM", "xterm-256color");
+    let mut child = pair.slave.spawn_command(command).unwrap();
+    drop(pair.slave);
+
+    // what the child has written so far, read while it runs: a frame is only proof once it is on
+    // the wire, and the key that quits has to be pressed after it has been drawn
+    let drawn = Arc::new(Mutex::new(String::new()));
+    let shared = Arc::clone(&drawn);
+    let mut reader = pair.master.try_clone_reader().unwrap();
+    std::thread::spawn(move || {
+        let mut buffer = [0_u8; 4096];
+        while let Ok(read) = reader.read(&mut buffer) {
+            if read == 0 {
+                break;
+            }
+            if let Ok(mut text) = shared.lock() {
+                text.push_str(&String::from_utf8_lossy(&buffer[..read]));
+            }
+        }
+    });
+    let seen = |what: &str| drawn.lock().is_ok_and(|text| text.contains(what));
+    let deadline = Instant::now() + Duration::from_secs(10);
+    while Instant::now() < deadline && !seen("a drawn todo") {
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    let so_far = drawn.lock().map(|text| text.clone()).unwrap_or_default();
+    assert!(
+        so_far.contains("lazytodo") && so_far.contains("a drawn todo"),
+        "the frame was drawn before the key went in: {so_far:?}"
+    );
+
+    // the parser the case suite reads the screen with sees the same frame. It is read while the app
+    // runs, because on the way out it gives the screen back
+    let size = |cells: u16| std::num::NonZeroU16::new(cells).unwrap_or(std::num::NonZeroU16::MIN);
+    let mut parser = vt100::Parser::new(size(rows), size(cols), 0);
+    parser.process(so_far.as_bytes());
+    let screen = parser.screen().contents();
+    assert!(
+        screen.contains("lazytodo") && screen.contains("a drawn todo"),
+        "the screen as vt100 reads it: {screen:?}"
+    );
+
+    let mut writer = pair.master.take_writer().unwrap();
+    writer.write_all(b"q").unwrap();
+    writer.flush().unwrap();
+    let status = child.wait().unwrap();
+    let text = drawn.lock().map(|text| text.clone()).unwrap_or_default();
+
+    assert!(status.success(), "the child left with {status}: {so_far}");
+    assert!(text.contains("lazytodo"), "the header was drawn: {text}");
+    assert!(
+        text.contains("TODOs.md"),
+        "the file's row was drawn: {text}"
+    );
+    assert!(text.contains("a drawn todo"), "the todo was drawn: {text}");
 }
