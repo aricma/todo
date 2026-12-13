@@ -30,7 +30,8 @@ nothing under it is the heading alone.
 A todo whose title is past the 1024 bytes OPS allows says so on a row under itself, for as long
 as the file is open, and `y` on it answers in the header instead of putting a document on the
 clipboard. The bound is the standard's own, read from `ops-lib`, so the row and the copy cannot
-disagree about it.
+disagree about it. A title and a description stop at the same sizes while they are typed, and the
+field says so in its footer for as long as it is full.
 
 The files panel has tabs now: `overview`, `todos`, `MD`, `code`, `#` and `@`, stepped with
 `[` and `]` — which name the tab they land on, `[ overview` or `] md` — and drawn on the
