@@ -42,16 +42,14 @@ fn insert(
     indent: usize,
     written: &mut Vec<usize>,
 ) -> usize {
-    let Some(inverse) = doc.insert_at(*at, indent, &body(task)) else {
+    let done = task.status == Status::Done;
+    let Some(inverse) = doc.insert_at(*at, indent, &body(task), done) else {
         return 0;
     };
     let crate::model::Inverse::Insert { line, .. } = inverse else {
         return 0;
     };
     *at += 1;
-    if task.status == Status::Done {
-        doc.check(line);
-    }
     written.push(line);
     let mut added = 1;
     for child in &task.subtasks {

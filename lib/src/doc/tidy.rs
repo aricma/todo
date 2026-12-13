@@ -313,6 +313,17 @@ mod tests {
     }
 
     #[test]
+    fn a_nested_checkbox_travels_with_its_todo_and_is_not_converted() {
+        let mut doc = Doc::parse("# a\n\n- [ ] (B) b\n  - [ ] kid\n- [ ] (A) a\n");
+        doc.tidy();
+        assert_eq!(
+            doc.render(),
+            "# a\n\n- [ ] (A) a\n- [ ] (B) b\n  - [ ] kid\n",
+            "sorted, and the checkbox under b is still exactly what the person wrote"
+        );
+    }
+
+    #[test]
     fn todos_are_sorted_by_priority_and_then_by_title() {
         assert_eq!(
             tidy("# a\n\n- [ ] (B) banana\n- [ ] zebra\n- [ ] (A) apple\n- [ ] (C) cherry\n"),

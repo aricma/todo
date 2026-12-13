@@ -19,6 +19,10 @@ pub struct Task {
     pub body: String,
     /// The body with the priority token and the tags/assignees set aside.
     pub title: String,
+    /// The lines under this todo that are its description, verbatim: deeper than it, up to the
+    /// first non-blank line at or left of its indent. A checkbox in there is description and not a
+    /// todo ([RFC-066](../../../docs/rfc/RFC-066-what-a-description-is.md), RFC-067).
+    pub description: Vec<String>,
     pub tags: Vec<Tag>,
     pub assignees: Vec<Assignee>,
     /// The bullet that opened the line (`-`, `*`, `+`, `1.`), kept verbatim.

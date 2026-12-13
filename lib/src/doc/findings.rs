@@ -17,9 +17,20 @@ impl Doc {
             return Vec::new();
         }
         let fenced = parse::fenced(&self.lines);
+        // a checkbox inside a description is description, so it is not held to the todo rules
+        // (RFC-067); `format` does not touch it either, since neither writes a line it cannot
+        // recognise as a todo
+        let tasks = self.tasks();
+        let mut described = vec![false; self.lines.len()];
+        for task in &tasks {
+            let end = task.line + 1 + task.description.len();
+            for flag in described.iter_mut().take(end).skip(task.line + 1) {
+                *flag = true;
+            }
+        }
         let mut findings = Vec::new();
         for (index, line) in self.lines.iter().enumerate() {
-            if fenced[index] {
+            if fenced[index] || described[index] {
                 continue;
             }
             match parse::parse_line(line, index) {
@@ -131,13 +142,19 @@ mod tests {
 
     #[test]
     fn format_fixes_only_checkbox_and_letter_case() {
-        let mut doc = Doc::parse("- [X] (b) a  #x  \n  * [X] (d) b\n- [ ] (A) c\n");
+        let mut doc = Doc::parse("- [X] (b) a  #x  \n- [ ] (A) c\n");
         doc.format();
-        assert_eq!(
-            doc.render(),
-            "- [x] (B) a  #x  \n  * [x] (D) b\n- [ ] (A) c\n"
-        );
+        assert_eq!(doc.render(), "- [x] (B) a  #x  \n- [ ] (A) c\n");
         assert_eq!(messages(&doc), Vec::<String>::new());
+    }
+
+    #[test]
+    fn format_leaves_what_a_description_holds_alone() {
+        // the indented line is description, so its case is the person's and not the tool's
+        // (RFC-067 rule 4)
+        let mut doc = Doc::parse("- [X] (b) a\n  * [X] (d) b\n");
+        doc.format();
+        assert_eq!(doc.render(), "- [x] (B) a\n  * [X] (d) b\n");
     }
 
     #[test]

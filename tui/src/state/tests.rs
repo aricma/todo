@@ -1744,6 +1744,26 @@ behave! {
                 "and back on top, still a and not b"
             );
         }
+        "an indented checkbox is description, so no key acts on it and it is not counted" {
+            let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] a\n  - [ ] b\n")]);
+            app.pane = Pane::FileView;
+            assert_eq!(app.tasks().len(), 1, "one todo, not two");
+            assert_eq!(app.files[0].stats.all, 1, "and the file row counts one");
+
+            press(&mut app, KeyCode::Char('x'));
+            assert_eq!(
+                app.doc.render(),
+                "- [x] a\n  - [ ] b\n",
+                "the todo checks, the indented box is text"
+            );
+
+            press(&mut app, KeyCode::Down);
+            assert_eq!(
+                app.current_task().map(|task| task.line),
+                Some(0),
+                "there is no second todo for the cursor to land on"
+            );
+        }
         "a new todo is typed under the description of the one above it" {
             let (tmp, mut app) = app(&[("TODOs.md", "- [ ] a\n  about a\n- [ ] b\n")]);
             app.pane = Pane::FileView;

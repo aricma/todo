@@ -5,7 +5,7 @@
 
 use super::comment::{self, Comment};
 use super::spans;
-use super::{Doc, Source, Syntax};
+use super::{headings, Doc, Source, Syntax};
 use crate::model::{Assignee, Severity, Tag, Task};
 
 impl Doc {
@@ -122,6 +122,7 @@ fn todo_in(line: &str, comment: &Comment) -> Option<Task> {
         indent: line.len() - line.trim_start_matches(' ').len(),
         done: false,
         severity: Some(word.severity),
+        description: Vec::new(),
         prio: parts.prio,
         title: parts.title,
         body: body.to_owned(),
@@ -229,12 +230,83 @@ fn quoted(lead: &str) -> bool {
 /// Walk the lines, skipping fenced code blocks, and collect the tasks.
 fn scan(lines: &[String]) -> Vec<Task> {
     let fenced = fenced(lines);
-    lines
-        .iter()
-        .enumerate()
-        .filter(|(index, _)| !fenced[*index])
-        .filter_map(|(index, line)| parse_line(line, index))
-        .collect()
+    let mut tasks: Vec<Task> = Vec::new();
+    // the todo whose description we may be inside, as its indent and where that description ends
+    let mut claim: Option<(usize, usize)> = None;
+    for (index, line) in lines.iter().enumerate() {
+        if fenced[index] {
+            continue;
+        }
+        let Some(mut task) = parse_line(line, index) else {
+            continue;
+        };
+        if let Some((indent, end)) = claim {
+            // a checkbox inside a description is description and not a todo (RFC-067); its words
+            // are already counted with the todo's, because the todo owns every line of the run
+            if index < end && task.indent > indent {
+                continue;
+            }
+        }
+        let end = description_end(lines, &fenced, index, task.indent);
+        claim = Some((task.indent, end));
+        task.description = lines[index + 1..end].to_vec();
+        // the tags and names written anywhere in the description are the todo's (RFC-066 rule 5)
+        for line in &task.description {
+            let parts = spans::parts(line);
+            for tag in parts.tags {
+                if !task.tags.contains(&tag) {
+                    task.tags.push(tag);
+                }
+            }
+            for who in parts.assignees {
+                if !task.assignees.contains(&who) {
+                    task.assignees.push(who);
+                }
+            }
+        }
+        tasks.push(task);
+    }
+    tasks
+}
+
+/// Where the description of the todo at `line` ends: every deeper line, with a blank line inside
+/// only when something deeper follows it, and never through a heading or a fence (RFC-066 rule 1).
+pub(crate) fn description_end(
+    lines: &[String],
+    fenced: &[bool],
+    line: usize,
+    indent: usize,
+) -> usize {
+    let deeper = |at: usize| {
+        lines.get(at).is_some_and(|text| {
+            !text.trim().is_empty()
+                && depth(text) > indent
+                && !fenced.get(at).copied().unwrap_or(false)
+                && headings::heading(text, at).is_none()
+        })
+    };
+    let mut end = line + 1;
+    while end < lines.len() {
+        if deeper(end) {
+            end += 1;
+            continue;
+        }
+        let mut next = end;
+        while lines.get(next).is_some_and(|text| text.trim().is_empty()) {
+            next += 1;
+        }
+        if next > end && deeper(next) {
+            end = next;
+            continue;
+        }
+        break;
+    }
+    end
+}
+
+/// How deep a line sits, in bytes.
+fn depth(line: &str) -> usize {
+    line.len() - line.trim_start_matches(' ').len()
 }
 
 /// Which lines sit inside a fenced code block. The fence lines themselves do
@@ -299,6 +371,7 @@ pub(crate) fn parse_line(line: &str, index: usize) -> Option<Task> {
         indent,
         done,
         severity: None,
+        description: Vec::new(),
         prio: parts.prio,
         title: parts.title,
         body: body.to_owned(),
@@ -668,15 +741,61 @@ mod tests {
     }
 
     #[test]
-    fn parses_checked_unchecked_and_indented_tasks() {
-        let doc = Doc::parse("- [ ] buy milk\n  - [x] pay rent\n");
+    fn a_checkbox_under_a_todo_is_description_not_a_todo() {
+        let doc = Doc::parse("- [ ] buy milk\n  - [x] pay rent\n- [ ] after\n");
         let tasks = doc.tasks();
-        assert_eq!(tasks.len(), 2);
+        assert_eq!(
+            tasks.len(),
+            2,
+            "the indented one belongs to the todo above it"
+        );
         assert_eq!(tasks[0].title, "buy milk");
-        assert!(!tasks[0].done);
-        assert!(tasks[1].done);
-        assert_eq!(tasks[1].indent, 2);
-        assert_eq!(tasks[1].line, 1);
+        assert_eq!(
+            tasks[0].description,
+            vec!["  - [x] pay rent".to_owned()],
+            "kept verbatim, checkbox and all"
+        );
+        assert_eq!(tasks[1].title, "after");
+
+        // the first checkbox of a block is a todo whatever its indent
+        let indented = Doc::parse("  - [ ] a\n  - [ ] b\n");
+        assert_eq!(
+            indented.tasks().len(),
+            2,
+            "a file whose todos are all indented still has todos"
+        );
+
+        // and a heading starts a block
+        let after_heading = Doc::parse("- [ ] a\n  - [ ] b\n# later\n  - [ ] c\n");
+        assert_eq!(
+            after_heading.tasks().len(),
+            2,
+            "c starts the block under the heading"
+        );
+
+        // a description line's own checkbox is not counted either
+        assert_eq!(doc.stats().all, 2, "the count is the todos'");
+    }
+
+    #[test]
+    fn the_tags_and_names_in_a_description_are_the_todo_s() {
+        let doc = Doc::parse("- [ ] pay rent\n  call #home about @sam\n  and #home again\n");
+        let task = &doc.tasks()[0];
+        assert_eq!(
+            task.tags
+                .iter()
+                .map(crate::model::Tag::as_str)
+                .collect::<Vec<_>>(),
+            vec!["home"]
+        );
+        assert_eq!(
+            task.assignees
+                .iter()
+                .map(crate::model::Assignee::as_str)
+                .collect::<Vec<_>>(),
+            vec!["sam"]
+        );
+        assert_eq!(doc.stats().tags, 1, "and the file counts it once");
     }
 
     #[test]

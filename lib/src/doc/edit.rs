@@ -123,12 +123,21 @@ impl Doc {
 
     /// Insert a new unchecked task at a line index with an explicit indent,
     /// which is how a nested OPS tree is written back as indented todos.
-    pub fn insert_at(&mut self, at: usize, indent: usize, body: &str) -> Option<Inverse> {
+    pub fn insert_at(
+        &mut self,
+        at: usize,
+        indent: usize,
+        body: &str,
+        done: bool,
+    ) -> Option<Inverse> {
         let body = clean(body)?;
         if at > self.lines.len() || spans::parts(&body).title.trim().is_empty() {
             return None;
         }
-        let text = format!("{}- [ ] {body}", " ".repeat(indent));
+        // the box is written as it will read: a nested line is description and cannot be checked
+        // afterwards, so a done child has to arrive done (RFC-067)
+        let boxed = if done { "[x]" } else { "[ ]" };
+        let text = format!("{}- {boxed} {body}", " ".repeat(indent));
         self.lines.insert(at, text.clone());
         Some(Inverse::Insert { line: at, text })
     }

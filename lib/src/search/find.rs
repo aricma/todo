@@ -16,7 +16,13 @@ pub fn find(files: &[Entry], query: &str) -> Result<Vec<Hit>, Error> {
     for file in files.iter().filter(|entry| !entry.too_long) {
         let loaded = store::load(&file.path)?;
         for task in Doc::parse_at(&file.path, &loaded.text).tasks() {
-            if let Some(score) = fuzzy::score(query, &task.body) {
+            // the description is part of the todo, so its words find it too — and the best line
+            // decides the score, while the result stays the todo (RFC-066 rule 7)
+            let score = std::iter::once(task.body.as_str())
+                .chain(task.description.iter().map(String::as_str))
+                .filter_map(|line| fuzzy::score(query, line))
+                .max();
+            if let Some(score) = score {
                 hits.push(Hit {
                     path: file.path.clone(),
                     line: task.line,
@@ -52,6 +58,22 @@ mod tests {
             fs::write(path, text).unwrap();
         }
         scan(root).unwrap().entries
+    }
+
+    #[test]
+    fn a_description_finds_its_todo_and_the_hit_is_the_todo() {
+        let tmp = tempfile::tempdir().unwrap();
+        let files = files(
+            tmp.path(),
+            &[(
+                "TODOs.md",
+                "- [ ] pay rent\n  the landlord changed the code\n",
+            )],
+        );
+        let hits = find(&files, "landlord").unwrap();
+        assert_eq!(hits.len(), 1);
+        assert_eq!(hits[0].line, 0, "the todo, not the line that matched");
+        assert_eq!(hits[0].body, "pay rent", "and the row shows the todo");
     }
 
     #[test]
