@@ -129,8 +129,10 @@ of ninety thousand files it takes as long as one, and not as long as the tree.
 
 `n` makes a file from the **overview** and the **todos** tab, and from nowhere else: those are the
 two tabs that can show what it makes, so a file never arrives somewhere you cannot see it. It works
-on a tab that lists nothing too, which is how a folder with no todo file gets one from the panel:
-the field starts in the open file's folder and `TODOs.md` is the first name it offers.
+on a tab that lists nothing too, which is how a folder with no todo file gets one from the panel.
+The field starts in the folder of the row the cursor is on, and at the folder the session was
+opened on when the tab lists nothing — there is no row to sit beside, and the file that happens to
+be open is not the place you are looking at. `TODOs.md` is the first name it offers.
 
 ### A todo line
 

@@ -80,7 +80,9 @@ has to be told, row by row, which kind of thing it is standing on.
     count, kept as a fact ([RFC-061](RFC-061-when-the-screen-reads-the-disk.md) rule 8), not a
     message, because a message answers one key and this answers the screen. **And it MUST still offer
     to start the first file of the kind it shows**: `n` is a verb there, not a missing row, because a
-    panel that explains an emptiness without a way out of it is a dead end.
+    panel that explains an emptiness without a way out of it is a dead end. The field it opens
+    starts at the folder the session was opened on: with no row there is no folder to sit beside,
+    and the file that happens to be open is not the place the person is looking at.
 12. **A tab MUST keep the place its cursor was on**, that memory **MUST** be the only one, and a place
     is what a row *is*, never where
     it sits: a file by its path, a collection by its kind and name. A row's number cannot be
