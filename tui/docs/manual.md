@@ -94,8 +94,8 @@ something to act on, so it is named inside the row. After the files come the
 
 **Row shapes.** A todo is drawn as the line it is — indentation, bullet, checkbox,
 body — with the file's own line number in a dim gutter, so a todo on screen can be
-found again in an editor. A todo that does not fit wraps under its body. Prose is dim,
-one row, cut with `…`. A heading wraps under its text; a heading the cursor is not on
+found again in an editor. A todo that does not fit wraps under its body. Prose is the grey of a
+note, one row, cut with `…`. A heading wraps under its text; a heading the cursor is not on
 is one row ending in `…`. A file path that does not fit loses its front
 (`…place/where/TODOs.md`) — the name is the part that says which file it is — its
 numbers never give way, and the row under the cursor wraps whole. A tag or a person
@@ -164,13 +164,18 @@ with whom:
 
 ```md
 - [ ] pay rent #home
-  the landlord's number is on the fridge
-  before the fifth
+      the landlord's number is on the fridge
+      before the fifth
 ```
 
 A description belongs to the todo. It is drawn under it, it moves with it (`K`/`J`), it goes
-with it when the todo is deleted, and tidying a file keeps it exactly as written. The tags and
-names in it are the todo's, so `#home` there files the todo under `#home` just as one on its own
+with it when the todo is deleted, and it sits in the column the todo's own words start in — six
+spaces under a `- [ ]` at the left margin, more under an indented todo. A line that is indented
+too little or too much, text run straight onto the line under a todo, and a paragraph run into the
+todo under it are each said on a warning row — one row for a block, naming the columns it was
+indented at, or saying how many ways past three of them — and `F` puts them right: what is wrong with the
+description is said after it, and what is wrong with the paragraph above a todo under its title.
+Nothing is re-indented behind your back until you tidy. The tags and names in it are the todo's, so `#home` there files the todo under `#home` just as one on its own
 line would; a priority in it is not a priority. A search matches its words too, and the hit
 is the todo's line and the todo's title.
 
@@ -347,8 +352,8 @@ then by title — A, B, C, D, then the ones with none — and every finished tod
 rebuilt too: two before a heading, one between any other two blocks, none between two todos,
 and nothing above the first line. A heading that sits *under* the one above it — a title, then
 its first section — takes one blank line instead of two, so the two read as one block. A
-sub-todo travels with the todo it belongs to, and a fenced code block is left exactly as it
-is.
+sub-todo travels with the todo it belongs to, a fenced code block is left exactly as it is, and
+every description line is put in the column its todo's words start in.
 
 Only a file named for todos can be tidied — `TODOs.md`, `Tasks.md` — so a README's prose and a
 code file's code are never reordered, and the key is not offered for them. A file that is

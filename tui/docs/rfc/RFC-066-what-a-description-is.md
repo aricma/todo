@@ -13,8 +13,10 @@ one thing with the todo, read and written as one.
 2. **It MUST belong to the todo.** It is drawn under it as its own text, it moves with it (`K` and
    `J`), it goes with it when the todo is deleted (`d`, and the question says how many lines go), and
    the tidy keeps it byte for byte while the todo is sorted (`F` already moves the block whole).
-3. **It MUST be read verbatim.** Indentation, spacing and blank lines are the person's, and a write
-   re-emits them unchanged. The app does not re-indent, re-wrap or trim a description.
+3. **It MUST be read verbatim.** Spacing and blank lines are the person's, and a write re-emits them
+   unchanged: the app does not re-wrap or trim a description. Its **column** is the one thing the
+   format owns, and only the tidy moves a line there
+   ([RFC-071](RFC-071-where-a-description-sits.md)).
 4. **The cursor MUST NOT stop on it.** The unit of the app is the todo, so no key acts on a
    description line as a line: no check, no rank, no edit and no delete of one line.
 5. **The tags and names in it MUST count.** `#home` or `@who` written in a description are the
@@ -29,8 +31,10 @@ one thing with the todo, read and written as one.
    under the title, reached with `Tab`, and that field is multiline. `Enter` there starts a new line,
    `Esc` does nothing there, and both saving and cancelling happen on the title — the habit a person
    has from `git commit`: the message area takes the text, the way out is above it.
-9. **A new description MUST be written at the todo's indent plus two spaces**, and one that already
-   exists keeps the indent it had.
+9. **A new description MUST be written in the column the todo's own words start in**, which is the
+   width of its lead — `- [ ] ` puts a description at six. One that already exists keeps the indent
+   it had until a tidy
+   ([RFC-071](RFC-071-where-a-description-sits.md)).
 
 ## The case for
 
