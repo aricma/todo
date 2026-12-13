@@ -14,7 +14,7 @@
 //! the fresh text, so the whole decision is one pure function and a test can drive it with two
 //! strings.
 
-use crate::doc::Doc;
+use crate::doc::{Doc, Syntax};
 use crate::model::{Prio, Task};
 
 /// The todo a change is anchored on, as it read when we looked at it.
@@ -265,9 +265,20 @@ fn locate(fresh: &Doc, anchor: &Anchor) -> Option<Task> {
     }
 }
 
-// The words an anchor names, parsed out of the line as it read.
+// The words an anchor names, parsed out of the line as it read. A comment todo's line is code
+// around a comment, so the document parse comes first and the comment parse catches the rest —
+// an anchor text is one line, and only one of the two readings finds a todo in it.
 fn wanted(anchor: &Anchor) -> Option<(String, Vec<String>, Vec<String>)> {
-    let task = Doc::parse(&anchor.text).tasks().into_iter().next()?;
+    let task = Doc::parse(&anchor.text)
+        .tasks()
+        .into_iter()
+        .next()
+        .or_else(|| {
+            Doc::parse_comment_in(Syntax::Any, &anchor.text)
+                .tasks()
+                .into_iter()
+                .next()
+        })?;
     Some(words(&task))
 }
 

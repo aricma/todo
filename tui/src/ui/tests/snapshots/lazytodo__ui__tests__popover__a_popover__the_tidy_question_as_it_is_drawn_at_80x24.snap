@@ -1,0 +1,28 @@
+---
+source: tui/src/ui/tests/popover.rs
+expression: "masked(&app, &screen(&app).join(\"\\n\"))"
+---
+ ✅  lazytodo · …/<tree>
+╭ [1] files ──────── ‹ ✔ › ──╮╭ ● [0] TODOs.md ────────────────────────────────╮
+│TODOs.md  0/2               ││1 # a                                           │
+│                            ││2                                               │
+│                            ││3 - [ ] (B) b                                   │
+│                            ││4 - [ ] (A) a                                   │
+│                            ││                                                │
+│                            ││                                                │
+│                   ╭ tidy TODOs.md ───────────────────────╮                   │
+│                   │ Tidying is not destructive: every    │                   │
+│                   │ todo stays, and the order, blank     │                   │
+╰───────────────────│ lines and indentation are rebuilt.   │                   │
+╭ [2] index ────────│ The whole file is rewritten in       │                   │
+│# a  0/2  A1  B1   │ place, though, and there is no undo. │                   │
+│                   │                                      │                   │
+│                   │ Confirm to proceed.                  │                   │
+│                   ╰───────────────── esc cancel · Y tidy ╯                   │
+│                            ││                                                │
+│                            ││                                                │
+│                            ││                                                │
+│                            ││                                                │
+╰────────────────────────────╯╰─────────────────────────────────────────── 0/2 ╯
+ ← files · f search · ? help · q quit · R read all again
+ esc cancel · Y tidy                                                     <version>

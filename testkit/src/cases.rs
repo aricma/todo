@@ -33,6 +33,9 @@ pub struct Case {
     /// `details.txt`: what this use case is for. Never asserted — it is the part a
     /// person reads.
     pub details: Option<String>,
+    /// `expect-<name>`: what a file of the case must hold afterwards, for the cases whose
+    /// file is not `TODOs.md` — a code file whose comment was ranked, a file the case made.
+    pub others: Vec<(String, String)>,
 }
 
 impl Case {
@@ -52,11 +55,34 @@ impl Case {
             }
             fs::write(&input, text)?;
         }
+        // `{folder}` is the scratch directory's own name, so a file the app makes can be expected
+        // without the case knowing what the harness called the folder
+        let folder_name = scratch
+            .path()
+            .file_name()
+            .map(|name| name.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        let expect = read_optional(&folder.join("expect.md"))?
+            .map(|text| text.replace("{folder}", &folder_name));
+        let mut others: Vec<(String, String)> = Vec::new();
+        for entry in fs::read_dir(folder)?.flatten() {
+            let name = entry.file_name().to_string_lossy().into_owned();
+            let Some(file) = name.strip_prefix("expect-") else {
+                continue;
+            };
+            if file.is_empty() {
+                continue;
+            }
+            let text = fs::read_to_string(entry.path())?.replace("{folder}", &folder_name);
+            others.push((file.to_owned(), text));
+        }
+        others.sort();
         Ok(Self {
             before: fs::read(&input).ok(),
-            expect: read_optional(&folder.join("expect.md"))?,
+            expect,
             stdout: read_optional(&folder.join("stdout.md"))?,
             details: read_optional(&folder.join("details.txt"))?,
+            others,
             input,
             scratch,
         })

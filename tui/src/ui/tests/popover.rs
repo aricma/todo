@@ -5,6 +5,7 @@ use crate::testing::{
     app, must_contain, must_not_contain, press, press_with, screen, screen_at, terminal, type_text,
     HEIGHT, WIDTH,
 };
+use crate::ui::tests::support::masked;
 use crate::ui::tests::support::texts;
 
 behave! {
@@ -523,6 +524,27 @@ behave! {
             );
         }
 
+        "the delete file question names only the parts the file has" {
+            let (_tmp, mut app) = app(&[("web/TODOs.md", "# a\n\n- [ ] one\n- [x] two\n")]);
+            app.pane = crate::state::action::Pane::Files;
+            press(&mut app, ratatui::crossterm::event::KeyCode::Char('d'));
+
+            let lines = screen(&app);
+            let facts = lines
+                .iter()
+                .find(|row| row.contains("lines,"))
+                .unwrap_or_else(|| panic!("the question says what goes: {lines:#?}"));
+            let said = facts
+                .split('│')
+                .find(|part| part.contains("lines,"))
+                .unwrap_or_default()
+                .trim();
+            assert_eq!(
+                said, "4 lines, 2 todos, 1 done",
+                "a file with no tags and no people says nothing about them"
+            );
+        }
+
         "the delete question says how much goes under the todo" {
             let (_tmp, mut app) = app(&[(
                 "TODOs.md",
@@ -552,47 +574,61 @@ behave! {
             must_contain(&status[1], "esc cancel · Y delete");
         }
 
-        "the search popover lists the matching todos" {
+        "the search says how many matched" {
             let (_tmp, mut app) = app(&[(
                 "TODOs.md",
-                "# milk\n\n- [ ] email the landlord\n- [ ] buy milk\n",
+                "- [ ] pay rent\n- [ ] pay the bill\n- [ ] something else\n",
             )]);
-            app.open_search();
-            for character in "milk".chars() {
-                app.press(ratatui::crossterm::event::KeyCode::Char(character));
-            }
+            press(&mut app, ratatui::crossterm::event::KeyCode::Char('f'));
+            type_text(&mut app, "pay");
+
             let lines = screen(&app);
-            let text = lines.join("\n");
-            must_contain(&text, "search");
-            must_contain(&text, "buy milk");
-            assert!(
-                text.contains("TODOs.md:4"),
-                "the result names its line: {text}"
-            );
+            must_contain(&lines.join("\n"), "search · 2 matches");
+            let title = lines
+                .iter()
+                .find(|row| row.contains("search ·"))
+                .expect("the box is titled");
+            must_contain(title, "search · 2 matches");
+        }
+
+        "the search box never takes more than two thirds of the screen" {
+            let mut todos = String::new();
+            for index in 0..40 {
+                let _ = std::fmt::Write::write_fmt(
+                    &mut todos,
+                    format_args!("- [ ] pay rent {index}\n"),
+                );
+            }
+            let (_tmp, mut app) = app(&[("TODOs.md", &todos)]);
+            press(&mut app, ratatui::crossterm::event::KeyCode::Char('f'));
+            type_text(&mut app, "pay");
+
+            let lines = screen(&app);
             let top = lines
                 .iter()
-                .position(|line| line.contains("search · 1 match"))
-                .expect("the popover");
-            let column = lines[top].chars().position(|c| c == '╭').expect("a corner");
-            let bottom = top
-                + lines[top..]
-                    .iter()
-                    .position(|line| line.chars().nth(column) == Some('╰'))
-                    .expect("its bottom border");
-            let inside = lines[top..=bottom].join("\n");
+                .position(|row| row.contains("search ·"))
+                .expect("the box is drawn");
+            // the box floats over a screen that has frames of its own, so its corner is the last
+            let left = lines[top]
+                .chars()
+                .collect::<Vec<char>>()
+                .iter()
+                .rposition(|cell| *cell == '╭')
+                .unwrap_or(0);
+            // the box's own frames: the left border down to the row that closes it
+            let rows = lines[top + 1..]
+                .iter()
+                .take_while(|row| row.chars().nth(left) == Some('│'))
+                .count()
+                + 2;
             assert!(
-                !inside.contains("email the landlord"),
-                "only matches are listed: {inside}"
+                rows <= usize::from(HEIGHT) * 2 / 3,
+                "the box is {rows} rows of {HEIGHT}: {lines:#?}"
             );
-            must_contain(&inside, "buy milk");
-            assert!(bottom - top < 8, "and the box is short: {inside}");
             assert!(
-                lines.iter().any(|line| line.contains("files")),
-                "the screen is still drawn under it"
+                rows > 5,
+                "and it is as tall as its content until the cap: {rows}"
             );
-            let bar = lines.last().expect("a status row").clone();
-            must_contain(&bar, "esc cancel");
-            must_contain(&bar, "ctrl+u clear");
         }
 
         "a search result says whether the todo is done" {
@@ -632,6 +668,33 @@ behave! {
                 !text.contains("enter jump"),
                 "nothing to open, so the key is not offered: {text}"
             );
+        }
+
+        "the help page holds every binding of the panel it is opened in" {
+            use crate::ui::helpers::hints::{bindings, Where};
+
+            for (pane, panes) in [
+                (
+                    crate::state::action::Pane::Files,
+                    vec![Where::FILES, Where::FILE_ROW],
+                ),
+                (crate::state::action::Pane::Outline, vec![Where::OUTLINE]),
+                (crate::state::action::Pane::FileView, vec![Where::TODO]),
+            ] {
+                let (_tmp, mut app) = app(&[("TODOs.md", "# a\n\n- [ ] x\n")]);
+                app.pane = pane;
+                press(&mut app, ratatui::crossterm::event::KeyCode::Char('?'));
+                let text = screen_at(&app, 200, 60).join("\n");
+
+                for binding in bindings(&panes) {
+                    assert!(
+                        text.contains(binding.keys),
+                        "{} ({}) is on the page of {pane:?}:\n{text}",
+                        binding.keys,
+                        binding.does
+                    );
+                }
+            }
         }
 
         "the help page breathes" {
@@ -748,6 +811,67 @@ behave! {
                     .is_empty(),
                 "the list has nothing to say about a tidy"
             );
+        }
+
+        "the tidy question as it is drawn at 80x24" {
+            let (_tmp, mut app) = app(&[("TODOs.md", "# a\n\n- [ ] (B) b\n- [ ] (A) a\n")]);
+            app.pane = crate::state::action::Pane::FileView;
+            press(&mut app, ratatui::crossterm::event::KeyCode::Char('F'));
+            insta::assert_snapshot!(masked(&app, &screen(&app).join("\n")));
+        }
+
+        "the conflict question as it is drawn at 80x24" {
+            let (_tmp, mut app) = app(&[("web/TODOs.md", "- [ ] a\n")]);
+            app.pane = crate::state::action::Pane::FileView;
+            press(&mut app, ratatui::crossterm::event::KeyCode::Char('x'));
+            app.conflict("- [ ] a\n- [ ] b\n- [ ] c\n- [ ] d\n");
+            insta::assert_snapshot!(masked(&app, &screen(&app).join("\n")));
+        }
+
+        "the notice that a cut could not land as it is drawn at 80x24" {
+            let (_tmp, mut app) = app(&[("web/TODOs.md", "- [ ] a\n")]);
+            app.pane = crate::state::action::Pane::FileView;
+            app.cut_did_not_land("- [ ] a, rewritten\n");
+            insta::assert_snapshot!(masked(&app, &screen(&app).join("\n")));
+        }
+
+        "the notice that nothing was yanked as it is drawn at 80x24" {
+            let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] a\n")]);
+            app.pane = crate::state::action::Pane::FileView;
+            press(&mut app, ratatui::crossterm::event::KeyCode::Char('p'));
+            insta::assert_snapshot!(masked(&app, &screen(&app).join("\n")));
+        }
+
+        "the help page as it is drawn at 80x24" {
+            let (_tmp, mut app) = app(&[("TODOs.md", "# a\n\n- [ ] x\n")]);
+            press(&mut app, ratatui::crossterm::event::KeyCode::Char('?'));
+            insta::assert_snapshot!(masked(&app, &screen(&app).join("\n")));
+        }
+
+        "a search that found nothing as it is drawn at 80x24" {
+            let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] pay rent\n")]);
+            press(&mut app, ratatui::crossterm::event::KeyCode::Char('f'));
+            type_text(&mut app, "zzzz");
+            insta::assert_snapshot!(masked(&app, &screen(&app).join("\n")));
+        }
+
+        "the new file field with its offers as it is drawn at 80x24" {
+            let (_tmp, mut app) = app(&[
+                ("web/src/TODOs.md", "- [ ] a\n"),
+                ("web/TASKS.md", "- [ ] b\n"),
+            ]);
+            app.pane = crate::state::action::Pane::Files;
+            press(&mut app, ratatui::crossterm::event::KeyCode::Char('n'));
+            insta::assert_snapshot!(masked(&app, &screen(&app).join("\n")));
+        }
+
+        "the delete todo question as it is drawn at 80x24" {
+            let (_tmp, mut app) = crate::testing::single(
+                "# a\n\n- [ ] (A) pay rent #home\n      on the first\n      of the month\n",
+            );
+            app.pane = crate::state::action::Pane::FileView;
+            press(&mut app, ratatui::crossterm::event::KeyCode::Char('d'));
+            insta::assert_snapshot!(masked(&app, &screen(&app).join("\n")));
         }
 
         "the tidy question names the file the trade and the key" {

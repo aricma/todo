@@ -138,6 +138,20 @@ fn play(terminal: &mut Terminal, tui: &Tui, case: &Case) -> CaseResult {
         WAIT,
     )?;
 
+    for (name, wanted) in &case.others {
+        let path = case.scratch.path().join(name);
+        eventually(
+            || {
+                expect(
+                    &fs::read_to_string(&path).ok(),
+                    &Some(wanted.clone()),
+                    &format!("{name}\n  screen:\n{}", terminal.screen()),
+                )
+            },
+            WAIT,
+        )?;
+    }
+
     for name in &tui.gone {
         let path = case.scratch.path().join(name);
         if path.exists() {

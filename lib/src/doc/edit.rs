@@ -58,11 +58,31 @@ impl Doc {
     pub fn add_heading(&mut self, text: &str) -> Option<Inverse> {
         let line = heading_line(text)?;
         let at = self.lines.len();
-        self.lines.push(line.clone());
-        Some(Inverse::Insert {
+        // the blank lines the file's own shape wants before a heading — two, or one when it sits
+        // under the heading above — so the file this writes is not a file the next tidy would
+        // change (`format::` rebuilds the blanks the same way, RFC-045)
+        let mut inserted = vec![String::new(); self.blanks_before_a_heading(&line)];
+        inserted.push(line);
+        self.lines.extend(inserted.iter().cloned());
+        Some(Inverse::SetRun {
             line: at,
-            text: line,
+            expect: Vec::new(),
+            text: inserted,
         })
+    }
+
+    /// How many blank lines a heading being added at the end of the file wants in front of it:
+    /// none above the first line, one under a heading it is deeper than, two otherwise.
+    fn blanks_before_a_heading(&self, heading: &str) -> usize {
+        let Some(last) = self.lines.iter().rev().find(|line| !line.trim().is_empty()) else {
+            return 0;
+        };
+        let before = super::headings::heading(last, 0).map(|head| head.level);
+        let now = super::headings::heading(heading, 0).map(|head| head.level);
+        match (before, now) {
+            (Some(before), Some(now)) if now > before => 1,
+            _ => 2,
+        }
     }
 
     /// Insert a new unchecked task after `after`, copying its bullet and
@@ -488,7 +508,12 @@ mod tests {
         ] {
             let mut doc = Doc::parse("- [ ] a\n");
             let inverse = doc.add_heading(typed).expect("a heading");
-            assert_eq!(doc.render(), format!("- [ ] a\n{expected}\n"), "{typed:?}");
+            // two blank lines before a heading, so the file this writes is one a tidy leaves alone
+            assert_eq!(
+                doc.render(),
+                format!("- [ ] a\n\n\n{expected}\n"),
+                "{typed:?}"
+            );
             // and it undoes like any other insert
             doc.apply(inverse.flip()).expect("undo");
             assert_eq!(doc.render(), "- [ ] a\n", "{typed:?}");

@@ -1,0 +1,1 @@
+A cut whose todo was rewritten asks nothing and removes nothing: it says the line could not be found, and the copy can still be pasted.

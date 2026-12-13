@@ -147,7 +147,7 @@ behave! {
 
         "a collection takes the number of the panel it replaces" {
             let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] a #home\n")]);
-            press(&mut app, KeyCode::Char('3'));
+            press(&mut app, KeyCode::Char('2'));
             press(&mut app, KeyCode::Char('1'));
             press(&mut app, KeyCode::Char('['));
             press(&mut app, KeyCode::Down);
@@ -710,7 +710,7 @@ behave! {
             assert!(made.is_file(), "the file exists");
             assert_eq!(
                 std::fs::read_to_string(&made).unwrap(),
-                "# a todos\n\n",
+                "# a todos\n",
                 "the heading names the folder"
             );
 
@@ -1683,6 +1683,37 @@ behave! {
             assert!(lines[1].contains("pay rent"), "{text}");
             assert!(lines[2].contains("already done"), "{text}");
             assert_eq!(lines[3], "- [ ] two", "their line and ours, in order: {text}");
+        }
+
+        "a heading added at the end leaves nothing to tidy" {
+            let (tmp, mut app) = app(&[("TODOs.md", "# a\n\n- [ ] one\n")]);
+            app.pane = Pane::Outline;
+            press(&mut app, KeyCode::Char('n'));
+            type_text(&mut app, "## later");
+            let action = press(&mut app, KeyCode::Enter);
+            crate::testing::act(&mut app, action);
+            assert_eq!(
+                std::fs::read_to_string(tmp.path().join("TODOs.md")).unwrap(),
+                "# a\n\n- [ ] one\n\n\n## later\n",
+                "the heading brought the blank lines the shape wants"
+            );
+
+            // and what the tidy would rebuild is what the write left: nothing
+            app.pane = Pane::FileView;
+            let ask = press(&mut app, KeyCode::Char('F'));
+            crate::testing::act(&mut app, ask);
+            let tidy = press(&mut app, KeyCode::Char('Y'));
+            crate::testing::act(&mut app, tidy);
+            must_contain(&app.message_text(), "nothing to tidy");
+        }
+
+        "a file the session makes is already tidy" {
+            let text = crate::text::new_file("a");
+            let mut doc = aricma_todo_lib::doc::Doc::parse(&text);
+            assert!(
+                !doc.tidy(),
+                "a new file is a tidy file: {text:?}"
+            );
         }
 
         "a new heading is written at the end of a file that grew underneath it" {
@@ -3011,6 +3042,151 @@ behave! {
             );
         }
 
+        "y on a heading copies its text" {
+            let (_tmp, mut app) = app(&[("TODOs.md", "# inbox\n\n- [ ] a\n")]);
+            app.pane = Pane::Outline;
+            let text = app.headings()[0].text.clone();
+
+            assert_eq!(
+                press(&mut app, KeyCode::Char('y')),
+                Some(Action::Copy { text }),
+                "a heading gives its words"
+            );
+        }
+
+        "y on a file row copies its path" {
+            let (tmp, mut app) = app(&[("a/TODOs.md", "- [ ] one\n")]);
+            app.pane = Pane::Files;
+
+            assert_eq!(
+                press(&mut app, KeyCode::Char('y')),
+                Some(Action::Copy {
+                    text: tmp.path().join("a/TODOs.md").display().to_string()
+                }),
+                "a file gives where it is, so it can be opened elsewhere"
+            );
+        }
+
+        "y on a collection row copies its word" {
+            let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] one #home\n")]);
+            app.pane = Pane::Files;
+            press(&mut app, KeyCode::Char('['));
+            press(&mut app, KeyCode::Down);
+
+            assert_eq!(
+                press(&mut app, KeyCode::Char('y')),
+                Some(Action::Copy {
+                    text: "#home".to_owned()
+                }),
+                "a collection gives the word it is about"
+            );
+        }
+
+        "a session writes its todos and nothing else" {
+            let (tmp, mut app) = app(&[("TODOs.md", "- [ ] one\n")]);
+            app.pane = Pane::FileView;
+            press(&mut app, KeyCode::Char('x'));
+            press(&mut app, KeyCode::Char('n'));
+            type_text(&mut app, "two");
+            press(&mut app, KeyCode::Enter);
+
+            let mut names: Vec<String> = std::fs::read_dir(tmp.path())
+                .unwrap()
+                .map(|item| item.unwrap().file_name().to_string_lossy().into_owned())
+                .collect();
+            names.sort();
+            assert_eq!(
+                names,
+                ["TODOs.md"],
+                "no settings file, no cache, no record of the session"
+            );
+        }
+
+        "taking theirs reads the file and takes the copy with it" {
+            let (tmp, mut app) = app(&[("TODOs.md", "- [ ] one\n")]);
+            app.pane = Pane::FileView;
+            let path = tmp.path().join("TODOs.md");
+            let copy = tmp.path().join("TODOs.md.new");
+
+            let action = press(&mut app, KeyCode::Char('x'));
+            std::fs::write(&path, "- [ ] one, but rewritten\n").unwrap();
+            crate::testing::act(&mut app, action);
+            assert!(matches!(app.mode, Mode::Conflicted(_)));
+
+            let action = press(&mut app, KeyCode::Char('T'));
+            crate::testing::act(&mut app, action);
+            assert_eq!(app.mode, Mode::Normal);
+            assert_eq!(
+                std::fs::read_to_string(&path).unwrap(),
+                "- [ ] one, but rewritten\n",
+                "the file on disk won, and nothing was written to it"
+            );
+            assert!(
+                !copy.exists(),
+                "an answer takes the copy away: it is a decision"
+            );
+        }
+
+        "quitting at the question keeps the copy" {
+            let (tmp, mut app) = app(&[("TODOs.md", "- [ ] one\n")]);
+            app.pane = Pane::FileView;
+            let copy = tmp.path().join("TODOs.md.new");
+
+            let action = press(&mut app, KeyCode::Char('x'));
+            std::fs::write(tmp.path().join("TODOs.md"), "- [ ] one, changed\n").unwrap();
+            crate::testing::act(&mut app, action);
+            assert!(matches!(app.mode, Mode::Conflicted(_)));
+
+            assert_eq!(
+                press(&mut app, KeyCode::Char('q')),
+                Some(Action::Quit),
+                "the question is answered by leaving"
+            );
+            assert!(
+                copy.exists(),
+                "a session that ends at the question leaves the version to come back to"
+            );
+        }
+
+        "enter from a collection puts the index on the heading over the todo" {
+            let (_tmp, mut app) = app(&[(
+                "TODOs.md",
+                "# inbox\n\n- [ ] (A) one #home\n\n## later\n\n- [ ] two\n",
+            )]);
+            app.pane = Pane::Files;
+            press(&mut app, KeyCode::Char('['));
+            press(&mut app, KeyCode::Down);
+            press(&mut app, KeyCode::Right);
+            assert_eq!(app.pane, Pane::CollectionView);
+
+            press(&mut app, KeyCode::Enter);
+            assert_eq!(app.pane, Pane::FileView, "the file is where the todo lives");
+            assert_eq!(
+                app.current_task().map(|task| task.body.clone()),
+                Some("(A) one #home".to_owned()),
+                "with the todo under the cursor"
+            );
+            assert_eq!(
+                app.headings().get(app.outline_idx).map(|head| head.text.as_str()),
+                Some("inbox"),
+                "and the index on the heading over it"
+            );
+        }
+
+        "an arrow steps into the view and back to the section it left" {
+            let (_tmp, mut app) = app(&[("TODOs.md", "# inbox\n\n- [ ] a\n")]);
+            app.pane = Pane::Files;
+
+            press(&mut app, KeyCode::Right);
+            assert_eq!(app.pane, Pane::FileView, "the keyboard crosses to the view");
+            press(&mut app, KeyCode::Left);
+            assert_eq!(app.pane, Pane::Files, "and back to the section it came from");
+            // from the index, the left arrow is already where it would go
+            app.pane = Pane::Outline;
+            press(&mut app, KeyCode::Left);
+            assert_eq!(app.pane, Pane::Outline, "the sidebar is one column");
+        }
+
         "there are no vim motions" {
             let (_tmp, mut app) = app(&[("TODOs.md", "# one\n\n- [ ] a\n\n## two\n\n- [ ] b\n")]);
             for key in "jklh".chars().map(KeyCode::Char) {
@@ -3136,7 +3312,7 @@ behave! {
                 (KeyCode::Char(' '), M::NONE),
                 (KeyCode::Char('0'), M::NONE),
                 (KeyCode::Char('1'), M::NONE),
-                (KeyCode::Char('3'), M::NONE),
+                (KeyCode::Char('2'), M::NONE),
                 (KeyCode::Tab, M::NONE),
                 (KeyCode::BackTab, M::SHIFT),
                 (KeyCode::Up, M::SHIFT),

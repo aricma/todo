@@ -91,6 +91,35 @@ behave! {
                 .to_equal(crate::ui::helpers::consts::PRIO_B)?;
         }
 
+        "a chapter lists only the ranks its todos carry, in reading order" {
+            let (_tmp, app) = app(&[(
+                "TODOs.md",
+                "# inbox\n\n- [ ] (C) c\n- [ ] (A) a\n- [ ] no rank\n\n## later\n\n- [ ] b\n",
+            )]);
+            let lines = screen(&app);
+            let panel = lines
+                .iter()
+                .position(|line| line.contains("[2] index"))
+                .expect("the index is drawn");
+            let row = lines[panel..]
+                .iter()
+                .find(|line| line.contains("# inbox"))
+                .unwrap_or_else(|| panic!("the chapter is drawn: {lines:#?}"));
+
+            let inside = row
+                .split('│')
+                .nth(1)
+                .unwrap_or_else(|| panic!("the index panel is the first column: {row}"));
+            let (_, ranks) = inside
+                .split_once("0/3")
+                .unwrap_or_else(|| panic!("the chapter counts its todos: {row}"));
+            assert_eq!(
+                ranks.trim(),
+                "A1  C1",
+                "only A and C are there: {row}"
+            );
+        }
+
         "a chapter with nothing under it is the heading alone" {
             let (_tmp, app) = app(&[("TODOs.md", "# empty\n\n## next\n\n- [ ] (D) one\n")]);
             // the index panel is the left column: its body is what sits between the first two

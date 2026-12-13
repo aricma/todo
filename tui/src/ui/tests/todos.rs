@@ -70,6 +70,37 @@ behave! {
             assert!(row(&app, "one").is_some(), "the file's own text is shown");
         }
 
+        "the line number in the gutter is not under the band" {
+            let (_tmp, app) = single("# a\n\n- [ ] pay rent\n");
+            let lines = screen(&app);
+            let row = lines
+                .iter()
+                .position(|line| line.contains("pay rent"))
+                .expect("the todo is on screen");
+            let text = &lines[row];
+            let column = |at: usize| u16::try_from(text[..at].chars().count()).unwrap();
+            let body = column(text.find("pay rent").unwrap());
+            let digit = u16::try_from(
+                text.chars()
+                    .position(|cell| cell.is_ascii_digit())
+                    .expect("the gutter has the line's number"),
+            )
+            .unwrap();
+            let buffer = terminal(&app, WIDTH, HEIGHT).backend().buffer().clone();
+            let y = u16::try_from(row).unwrap();
+
+            assert_eq!(
+                buffer[(body, y)].bg,
+                consts::SELECTED,
+                "the words wear the band: {text}"
+            );
+            assert_eq!(
+                buffer[(digit, y)].bg,
+                ratatui::style::Color::Reset,
+                "a line number is a gutter, and a marker never looks like a selection: {text}"
+            );
+        }
+
         "todo rows show marker and coloured body" {
             let (_tmp, app) = single("- [ ] plain\n- [x] (A) pay rent #home @sam\n");
             let lines = screen(&app);
@@ -480,6 +511,16 @@ behave! {
             let (_tmp, app) =
                 single("# inbox\n\n- [ ] (A) pay rent #home @sam\n- [x] ship it\n\n## later\n");
             insta::assert_snapshot!(masked(&app, &screen(&app).join("\n")));
+        }
+
+        "a session with no sidebar offers no arrow to one" {
+            let (_tmp, app) = single_named("retry.rs", "fn main() {\n    // TODO: wire it up\n}\n");
+            let bar = screen(&app).join("\n");
+            must_contain(&bar, "? help");
+            assert!(
+                !bar.contains("← index"),
+                "there is no index to go back to: {bar}"
+            );
         }
 
         "a single file names the panel both arrows cross to" {

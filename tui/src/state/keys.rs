@@ -420,16 +420,16 @@ impl App {
     fn add_heading(&mut self, text: &str) -> Option<Action> {
         let inverse = self.doc.add_heading(text)?;
         self.outline_idx = self.headings().len().saturating_sub(1);
-        let Inverse::Insert { line, .. } = inverse else {
+        // the run the document inserted: the blank lines the shape wants, then the heading
+        let Inverse::SetRun { text: lines, .. } = inverse else {
             return None;
         };
-        let heading = self.doc.line(line)?.to_owned();
         self.sync_item();
         self.refresh_stats();
         Some(Action::Patch(aricma_todo_lib::write::Patch::Insert {
             // the end of the file is placeable wherever the rest of it moved to
             at: vec![aricma_todo_lib::write::Placement::End],
-            lines: vec![heading],
+            lines,
         }))
     }
 
@@ -613,7 +613,7 @@ impl App {
             // panel a person works in most is `0` — the one thing lazygit and this
             // screen agree on. `0` used to clear a priority; the letter a todo already
             // carries does that, so nothing was lost
-            KeyCode::Char(digit @ '0'..='3') => {
+            KeyCode::Char(digit @ '0'..='2') => {
                 self.jump_panel(digit);
                 None
             }
@@ -650,8 +650,8 @@ impl App {
         let pane = match digit {
             '1' => Pane::Files,
             '2' => Pane::Outline,
-            // `0` is the right-hand column: a collection while one is open, the
-            // file view otherwise
+            // `0` is the right-hand column: a collection while one is open, the file view
+            // otherwise
             _ if self.open_collection().is_some() => Pane::CollectionView,
             _ => Pane::FileView,
         };

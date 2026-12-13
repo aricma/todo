@@ -2,7 +2,7 @@ use behave::prelude::*;
 use ratatui::style::Modifier;
 
 use crate::testing::{
-    app, press, screen, screen_at, single, single_named, terminal, HEIGHT, WIDTH,
+    app, must_contain, press, screen, screen_at, single, single_named, terminal, HEIGHT, WIDTH,
 };
 use crate::ui::helpers::consts;
 use crate::ui::tests::support::masked;
@@ -164,6 +164,93 @@ behave! {
                 "# inbox\n\n- [ ] (A) pay rent #home @sam\n- [x] ship it\n\n## later\n",
             )]);
             app.press(ratatui::crossterm::event::KeyCode::Right);
+            insta::assert_snapshot!(masked(&app, &screen(&app).join("\n")));
+        }
+
+        "the header loses the front of a path too long for its row" {
+            let tmp = tempfile::tempdir().unwrap();
+            let deep = tmp
+                .path()
+                .join("a-folder-that-takes-up-the-row/and-another-one/and-one-more/deepest");
+            std::fs::create_dir_all(&deep).unwrap();
+            std::fs::write(deep.join("TODOs.md"), "- [ ] a\n").unwrap();
+            let app = crate::state::App::loaded(&deep).unwrap();
+
+            let header = screen_at(&app, 80, 24).remove(0);
+            let after = header.split_once("· ").map(|(_, rest)| rest.to_owned()).unwrap_or_default();
+            assert!(
+                after.starts_with('…'),
+                "the front is the part that goes: {header}"
+            );
+            assert!(
+                after.trim_end().ends_with("deepest"),
+                "the end still says which folder this is: {header}"
+            );
+        }
+
+        "a panel that is not on screen carries no number" {
+            let (_tmp, app) = single_named("retry.rs", "fn main() {\n    // TODO: wire it up\n}\n");
+            let titles: Vec<String> = screen(&app)
+                .into_iter()
+                .filter(|row| row.contains("[0]") || row.contains("[1]") || row.contains("[2]"))
+                .collect();
+            assert_eq!(titles.len(), 1, "one panel, one number: {titles:#?}");
+            must_contain(&titles[0], "[0] retry.rs");
+        }
+
+        "a read the session does itself is a success and a read you asked for is a note" {
+            use crate::state::message::Kind;
+
+            let tmp = tempfile::tempdir().unwrap();
+            std::fs::write(tmp.path().join("TODOs.md"), "- [ ] a\n").unwrap();
+            let mut app = crate::state::App::open(tmp.path()).unwrap();
+            app.wait();
+            assert_eq!(
+                app.messages.app().map(|message| message.kind),
+                Some(Kind::Success),
+                "the session saying it is ready"
+            );
+
+            press(&mut app, ratatui::crossterm::event::KeyCode::Char('R'));
+            app.wait();
+            assert_eq!(
+                app.messages.app().map(|message| message.kind),
+                Some(Kind::Note),
+                "routine work is a grey note, not an announcement"
+            );
+        }
+
+        "nothing about a message is drawn on a frame" {
+            let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] one\n")]);
+            let borders = |app: &crate::state::App| -> Vec<String> {
+                screen(app)
+                    .into_iter()
+                    .filter(|row| row.contains('╰'))
+                    .collect()
+            };
+            let without = borders(&app);
+
+            app.messages.push_panel(
+                crate::state::message::PanelKey::of(crate::state::message::Panel::Files),
+                crate::state::message::Message::warn("a folder is too deep to read"),
+            );
+            let with = borders(&app);
+
+            assert_eq!(
+                without.len(),
+                with.len(),
+                "a message takes rows from the list, never from the frame"
+            );
+            assert_eq!(without, with, "and never writes on a border");
+        }
+
+        "a screen with a blank row between rows at 80x24" {
+            let (_tmp, mut app) = app(&[(
+                "TODOs.md",
+                "# a\n\n- [ ] (A) one #home\n- [ ] two\n- [x] three\n",
+            )]);
+            app.pane = crate::state::action::Pane::FileView;
+            press(&mut app, ratatui::crossterm::event::KeyCode::Char('t'));
             insta::assert_snapshot!(masked(&app, &screen(&app).join("\n")));
         }
 

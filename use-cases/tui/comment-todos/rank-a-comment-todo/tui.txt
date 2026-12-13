@@ -1,0 +1,8 @@
+wait: retry.rs
+key: ]
+key: ]
+wait: retry.rs
+key: right
+wait: back off before the retry
+key: A
+wait: (A) back off

@@ -282,7 +282,9 @@ pub fn new_file(folder: &str) -> String {
     if folder.is_empty() {
         String::new()
     } else {
-        format!("# {folder} todos\n\n")
+        // no blank line after the heading: a new file is a tidy file, and the tidy puts the
+        // blank line in front of the first block that arrives, not behind the heading
+        format!("# {folder} todos\n")
     }
 }
 

@@ -876,6 +876,36 @@ behave! {
             insta::assert_snapshot!(masked(&app, &screen(&app).join("\n")));
         }
 
+        "the last tab of the strip is not glued to the panel's corner" {
+            let (_tmp, app) = app(&[("TODOs.md", "- [ ] a\n")]);
+            for width in [140, 240] {
+                let border = screen_at(&app, width, 20)
+                    .into_iter()
+                    .find(|row| row.contains("[1] files"))
+                    .unwrap_or_else(|| panic!("the files panel is drawn at {width}"));
+
+                // the last thing that is not border: the last tab's mark or its word
+                let cells: Vec<char> = border.chars().collect();
+                let last = cells
+                    .iter()
+                    .rposition(|cell| *cell != '─' && *cell != '╮')
+                    .unwrap_or(0);
+                let stretch = cells[last + 1..]
+                    .iter()
+                    .take_while(|cell| **cell == '─')
+                    .count();
+                assert!(
+                    stretch >= 2,
+                    "a stretch of the border says the strip ends, at {width}: {border}"
+                );
+                assert_eq!(
+                    cells.get(last + 1 + stretch),
+                    Some(&'╮'),
+                    "and the corner closes it, at {width}: {border}"
+                );
+            }
+        }
+
         "the tabs are on the border in the long form or the short one" {
             let (_tmp, app) = app(&[("TODOs.md", "- [ ] a\n")]);
             let border_at = |width: u16| -> String {

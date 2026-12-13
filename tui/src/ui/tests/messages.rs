@@ -4,6 +4,7 @@ use ratatui::crossterm::event::KeyCode;
 use crate::state::action::Pane;
 use crate::testing::{app, must_contain, must_not_contain, press, screen, terminal, HEIGHT, WIDTH};
 use crate::ui::helpers::consts;
+use crate::ui::tests::support::masked;
 
 behave! {
     "where a message lands" {
@@ -140,6 +141,24 @@ behave! {
                 row > top && row < bottom,
                 "the query's answer is inside the query's own frame: rows {top}..{bottom}, message on {row}"
             );
+        }
+
+        "three messages and one that cannot fit as they are drawn at 80x24" {
+            let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] a\n")]);
+            let key = crate::state::message::PanelKey::of(crate::state::message::Panel::Files);
+            for message in [
+                crate::state::message::Message::note("read 593 files, 593 listed"),
+                crate::state::message::Message::info("no todo files in linux"),
+                crate::state::message::Message::warn(
+                    "1 folder is deeper than 10 levels, not searched (first: web/vendor/css)",
+                ),
+                crate::state::message::Message::warn(
+                    "1000 files is the limit; the walk stopped at a folder with a name long enough to be cut",
+                ),
+            ] {
+                app.messages.push_panel(key.clone(), message);
+            }
+            insta::assert_snapshot!(masked(&app, &screen(&app).join("\n")));
         }
 
         "the panel with the keyboard is the one that speaks" {

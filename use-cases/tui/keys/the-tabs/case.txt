@@ -1,0 +1,1 @@
+The brackets step the files panel's tabs, and the bar names the tab they land on.

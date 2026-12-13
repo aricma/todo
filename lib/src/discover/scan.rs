@@ -187,6 +187,7 @@ fn walk(
                         limits::MAX_FILES,
                         directory.display()
                     ));
+                    scan.read = *seen;
                     return;
                 }
                 let path = item.path.clone();
@@ -211,6 +212,7 @@ fn walk(
                             "{} files is the limit; the walk stopped there",
                             limits::MAX_READ
                         ));
+                        scan.read = *seen;
                         return;
                     }
                     *seen += 1;
@@ -237,12 +239,14 @@ fn entry(path: &Path, strict: bool) -> Result<(Entry, bool), Error> {
     // size in waiting, and the cap is what keeps a walk through a repository short
     let size = fs::metadata(path).map_or(0, |meta| meta.len());
     if size > limits::MAX_BYTES {
+        // listed and marked, never opened: the file is a place the list can name and step
+        // over, and the reason it was not read is the row's own (manual, Limits)
         return Ok((
             Entry {
                 too_long: true,
                 ..blank(path, source)
             },
-            false,
+            true,
         ));
     }
     let bytes = fs::read(path)?;
@@ -499,6 +503,59 @@ mod tests {
         };
         assert!(too_long("TODOs.md"), "the long one is marked");
         assert!(!too_long("TASKS.md"), "the short one is not");
+    }
+
+    #[test]
+    fn a_file_over_the_byte_limit_is_listed_but_marked() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        // one byte over the cap, in a file that would otherwise be worth listing
+        let big = "- [ ] a\n".repeat(usize::try_from(limits::MAX_BYTES).unwrap() / 8 + 1);
+        write(root, "TODOs.md", &big);
+        write(root, "TASKS.md", "- [ ] short\n");
+
+        let scan = scan(root).unwrap();
+        let marked = |name: &str| {
+            scan.entries
+                .iter()
+                .find(|entry| entry.path.ends_with(name))
+                .map(|entry| entry.too_long)
+        };
+        assert_eq!(
+            marked("TODOs.md"),
+            Some(true),
+            "a bigger file is listed and marked, not dropped: {:?}",
+            scan.entries
+                .iter()
+                .map(|entry| entry.path.clone())
+                .collect::<Vec<_>>()
+        );
+        assert_eq!(marked("TASKS.md"), Some(false), "and the small one is fine");
+    }
+
+    #[test]
+    fn the_walk_stops_at_the_read_limit_and_says_so() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        // prose only: opened and not listed, so the file limit is not what stops the walk
+        for index in 0..=limits::MAX_READ {
+            write(root, &format!("f{index}.md"), "just prose\n");
+        }
+
+        // the scope that wants every markdown file: it is the one a 20000-file walk meets
+        let scan = super::scan_scope(root, super::Wanted::ALL).unwrap();
+        assert_eq!(
+            scan.read,
+            limits::MAX_READ,
+            "the walk stopped where it said"
+        );
+        assert!(
+            scan.warnings
+                .iter()
+                .any(|warning| warning.contains("20000 files is the limit")),
+            "{:?}",
+            scan.warnings
+        );
     }
 
     #[test]

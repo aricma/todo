@@ -144,7 +144,7 @@ impl Binding {
 pub const BINDINGS: &[Binding] = &[
     Binding::new("tab", "next section", Where::ANY, Bar::Nav),
     Binding::new("shift+tab", "prev", Where::ANY, Bar::Nav),
-    Binding::new("0-3", "that panel", Where::ANY, Bar::No),
+    Binding::new("0-2", "that panel", Where::ANY, Bar::No),
     Binding::new("→", "into view", Where::ANY, Bar::Nav),
     Binding::new("←", "back out", Where::ANY, Bar::Nav),
     Binding::new("g / G", "first / last", Where::ANY, Bar::No),
@@ -315,7 +315,11 @@ fn nav(app: &App, binding: &Binding) -> Option<String> {
     let named = match binding.keys {
         "tab" => format!("tab {}", app.focus_target(true)?.name()),
         "shift+tab" => format!("shift+tab {}", app.focus_target(false)?.name()),
-        "←" if app.crossing() => format!("← {}", app.last_sidebar.name()),
+        // only a sidebar that is drawn: a code file opened as the session's file has neither
+        // the files panel nor the index, and a key that names a panel that is not there is a lie
+        "←" if app.crossing() && !app.sections().is_empty() => {
+            format!("← {}", app.last_sidebar.name())
+        }
         "→" if !app.crossing() => {
             let what = match app.selected_row().and_then(Row::collection) {
                 Some(collection) => collection.to_string(),
