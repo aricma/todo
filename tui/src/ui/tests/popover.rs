@@ -30,9 +30,9 @@ behave! {
             let lines = screen(&app);
             let at = lines
                 .iter()
-                .position(|line| line.contains("new todo"))
+                .position(|line| line.contains("new · todo title"))
                 .expect("the field is on screen");
-            let left = lines[at].find("╭ new todo").expect("a framed field");
+            let left = lines[at].find("╭ new · todo title").expect("a framed field");
             let edge = terminal(&app, WIDTH, HEIGHT).backend().buffer().clone();
             assert!(
                 !edge[(u16::try_from(left).unwrap(), u16::try_from(at).unwrap())]
@@ -280,6 +280,78 @@ behave! {
                 &app,
                 &screen(&app).join("\n")
             ));
+        }
+
+        "the new todo field as it is drawn at 80x24" {
+            let (_tmp, mut app) = app(&[("TODOs.md", "# inbox\n\n- [ ] pay rent\n")]);
+            app.pane = crate::state::action::Pane::FileView;
+            press(&mut app, ratatui::crossterm::event::KeyCode::Char('n'));
+            type_text(&mut app, "call the plumber");
+            press(&mut app, ratatui::crossterm::event::KeyCode::Tab);
+            type_text(&mut app, "tuesday, before noon");
+            insta::assert_snapshot!(crate::ui::tests::support::masked(
+                &app,
+                &screen(&app).join("\n")
+            ));
+        }
+
+        "the split is offered while there are words on both sides of the caret" {
+            let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] one\n")]);
+            app.pane = crate::state::action::Pane::FileView;
+            press(&mut app, ratatui::crossterm::event::KeyCode::Char('n'));
+            type_text(&mut app, "one two");
+            // the caret is at the end, so the key is a letter and the bar says so
+            must_contain(&texts(&app), "esc cancel · tab description · enter add");
+
+            press(&mut app, ratatui::crossterm::event::KeyCode::Left);
+            must_contain(
+                &texts(&app),
+                "esc cancel · b split · tab description · enter add",
+            );
+        }
+
+        "the edit field is wider than the new one, because what is read there grows" {
+            let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] one\n  a description that has been lived in\n")]);
+            app.pane = crate::state::action::Pane::FileView;
+            let width_of = |lines: Vec<String>, title: &str| {
+                let line = lines
+                    .iter()
+                    .find(|line| line.contains(title))
+                    .unwrap_or_else(|| panic!("{title} is not on screen"));
+                // columns, not bytes: a box-drawing character is three bytes and one cell
+                let cells: Vec<char> = line.chars().collect();
+                let left = cells.iter().position(|cell| *cell == '╭').expect("a frame");
+                let right = cells.iter().rposition(|cell| *cell == '╮').expect("a frame");
+                right - left + 1
+            };
+
+            press(&mut app, ratatui::crossterm::event::KeyCode::Char('n'));
+            let fresh = width_of(screen(&app), crate::text::NEW_TODO);
+            press(&mut app, ratatui::crossterm::event::KeyCode::Esc);
+
+            press(&mut app, ratatui::crossterm::event::KeyCode::Char('e'));
+            let lived_in = width_of(screen(&app), crate::text::EDIT_TODO);
+
+            // two thirds of the screen against half: the keys on a frame widen the small one
+            // past its half, and that is not the rule being checked here
+            let two_thirds = usize::from(WIDTH) * 2 / 3;
+            assert!(fresh < two_thirds, "a new todo is the small one: {fresh}");
+            assert!(
+                lived_in >= two_thirds,
+                "an edit gets two thirds: {lived_in}, not {fresh}"
+            );
+        }
+
+        "a message too wide for the field wraps inside it instead of being cut" {
+            let long = format!("- [ ] {}\n", "a".repeat(aricma_todo_lib::limits::MAX_TITLE_BYTES));
+            let (_tmp, mut app) = app(&[("TODOs.md", long.as_str())]);
+            app.pane = crate::state::action::Pane::FileView;
+            press(&mut app, ratatui::crossterm::event::KeyCode::Char('e'));
+
+            // a tall enough screen: the field itself is a thousand bytes of text
+            let text = screen_at(&app, 80, 60).join("\n");
+            must_contain(&text, "title is at the OPS");
+            must_contain(&text, "nothing more fits");
         }
 
         "the conflict question is a warning over the answers and their commands" {
@@ -607,9 +679,9 @@ behave! {
             let lines = screen(&app);
             let bottom = lines
                 .iter()
-                .position(|line| line.contains("esc cancel · enter add"))
-                .expect("the field is on screen");
-            assert!(usize::from(later) < bottom, "the cursor stays in the field");
+                .position(|line| line.contains("esc cancel · tab description · enter add"))
+                .expect("the title's box is on screen");
+            assert!(usize::from(later) < bottom, "the cursor stays in its field");
         }
 
         "nothing to tidy is a note under the document" {

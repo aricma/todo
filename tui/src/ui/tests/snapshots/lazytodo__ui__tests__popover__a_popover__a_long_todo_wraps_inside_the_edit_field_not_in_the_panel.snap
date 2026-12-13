@@ -10,14 +10,14 @@ expression: "crate::ui::tests::support::masked(&app, &screen(&app).join(\"\\n\")
 │                            ││        one row of the field, because the field │
 │                            ││        is never wider than a sentence          │
 │                            ││                                                │
-│                   ╭ edit todo ───────────────────────────╮                   │
-│                   │ a todo that is far too long to fit   │                   │
-│                   │ on one row of the field, because     │                   │
-╰───────────────────│ the field is never wider than a      │                   │
-╭ [2] index ────────│ sentence                             │                   │
-│# inbox  0/1       ╰───────────── esc cancel · enter save ╯                   │
-│                            ││                                                │
-│                            ││                                                │
+│            ╭ edit · todo title ────────────────────────────────╮             │
+│            │ a todo that is far too long to fit on one row of  │             │
+│            │ the field, because the field is never wider than  │             │
+╰────────────│ a sentence                                        │             │
+╭ [2] index ─╰──────── esc cancel · tab description · enter save ╯             │
+│# inbox  0/1╭ description ──────────────────────────────────────╮             │
+│            │                                                   │             │
+│            ╰─────────────────────── tab title · enter new line ╯             │
 │                            ││                                                │
 │                            ││                                                │
 │                            ││                                                │
@@ -25,4 +25,4 @@ expression: "crate::ui::tests::support::masked(&app, &screen(&app).join(\"\\n\")
 │                            ││                                                │
 ╰────────────────────────────╯╰─────────────────────────────────────────── 0/1 ╯
  ← files · f search · ? help · q quit · R read all again
- esc cancel · enter save                                                 <version>
+ esc cancel · tab description · enter save                               <version>

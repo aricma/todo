@@ -12,8 +12,27 @@ pub fn modal_keys(app: &App) -> Option<Vec<String>> {
     let words = |keys: &[&str]| keys.iter().map(|key| (*key).to_owned()).collect();
     let keys: Vec<String> = match &app.mode {
         Mode::Normal => return None,
-        Mode::Adding(_) | Mode::AddingHeading(_) => words(&[text::ESC_CANCEL, text::ENTER_ADD]),
-        Mode::Editing(_) => words(&[text::ESC_CANCEL, text::ENTER_SAVE]),
+        // a todo is two fields, and the bar names the keys of the one with the keyboard: the
+        // description has no way out of its own, so it is not offered there (RFC-066 rule 8)
+        Mode::Adding(form) | Mode::Editing(form) if form.on_description => {
+            words(&[text::TAB_TITLE, text::ENTER_NEW_LINE])
+        }
+        Mode::Adding(form) | Mode::Editing(form) => {
+            let mut keys = words(&[text::ESC_CANCEL]);
+            // a split needs words on both sides of the caret: with the caret at either end the
+            // key is a letter and not an offer (RFC-070)
+            if form.can_split() {
+                keys.push(text::B_SPLIT.to_owned());
+            }
+            let out = if matches!(app.mode, Mode::Adding(_)) {
+                text::ENTER_ADD
+            } else {
+                text::ENTER_SAVE
+            };
+            keys.extend(words(&[text::TAB_DESCRIPTION, out]));
+            keys
+        }
+        Mode::AddingHeading(_) => words(&[text::ESC_CANCEL, text::ENTER_ADD]),
         Mode::Creating(_) => words(&[text::ESC_CANCEL, text::ENTER_CREATE]),
         Mode::Help => words(&[text::ESC_CLOSE, text::Q_QUIT]),
         Mode::Conflicted(_) => words(&[text::KEEP_MINE, text::TAKE_THEIRS]),

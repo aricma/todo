@@ -1,7 +1,7 @@
 wait: first
 key: right
 key: n
-wait: esc cancel · enter add
+wait: esc cancel · tab description · enter add
 text: ship it #infra @dave
 key: enter
 wait: ship it #infra

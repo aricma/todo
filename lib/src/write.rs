@@ -66,8 +66,15 @@ pub enum Patch {
         before: Option<Prio>,
         after: Option<Prio>,
     },
-    /// Write `body` into the anchored todo, whatever it reads now.
-    Body { anchor: Anchor, body: String },
+    /// Write `body` into the anchored todo and `description` under it, whatever both read now.
+    ///
+    /// One patch and one write, because a person editing a todo changes the line and the lines
+    /// under it together ([RFC-066](../../docs/rfc/RFC-066-what-a-description-is.md) rule 8).
+    Todo {
+        anchor: Anchor,
+        body: String,
+        description: Vec<String>,
+    },
     /// Take the anchored todo's line out.
     Delete { anchor: Anchor },
     /// Put `lines` in at the first placement that can still be found, in order.
@@ -135,7 +142,11 @@ pub fn apply(patch: &Patch, fresh: &mut Doc) -> Outcome {
                 None => miss(fresh, anchor),
             }
         }
-        Patch::Body { anchor, body } => {
+        Patch::Todo {
+            anchor,
+            body,
+            description,
+        } => {
             // an edit changes the words it is recognised by, so the file either still has the ones
             // we read or already has the ones we are writing — both are the same todo
             let Some(task) = locate(fresh, anchor)
@@ -143,12 +154,17 @@ pub fn apply(patch: &Patch, fresh: &mut Doc) -> Outcome {
             else {
                 return miss(fresh, anchor);
             };
-            if task.body == *body {
-                // someone else already wrote these words
+            let same_words = task.body == *body;
+            if same_words && task.description == *description {
+                // someone else already wrote exactly this
                 return Outcome::Nothing;
             }
-            match fresh.set_body(task.line, body) {
-                Some(_) => Outcome::Applied { line: task.line },
+            let line = task.line;
+            fresh.set_description(line, description);
+            match fresh.set_body(line, body) {
+                Some(_) => Outcome::Applied { line },
+                // the line did not change, so only the description did
+                None if same_words => Outcome::Applied { line },
                 None => miss(fresh, anchor),
             }
         }
@@ -422,9 +438,10 @@ mod tests {
     #[test]
     fn an_edit_lands_when_a_heading_and_a_todo_were_added_above() {
         let mut fresh = doc("# new heading\n\n- [ ] someone else\n\n- [ ] mine #home\n");
-        let patch = Patch::Body {
+        let patch = Patch::Todo {
             anchor: anchor(0, "- [ ] mine #home"),
             body: "mine #home and more".to_owned(),
+            description: Vec::new(),
         };
         let outcome = apply(&patch, &mut fresh);
         assert_eq!(outcome, Outcome::Applied { line: 4 });
@@ -634,9 +651,10 @@ mod tests {
     fn an_edit_someone_else_already_made_writes_nothing() {
         let mut fresh = doc("- [ ] mine, already rewritten\n");
         let outcome = apply(
-            &Patch::Body {
+            &Patch::Todo {
                 anchor: anchor(0, "- [ ] mine"),
                 body: "mine, already rewritten".to_owned(),
+                description: Vec::new(),
             },
             &mut fresh,
         );
@@ -648,9 +666,10 @@ mod tests {
     fn an_edit_on_a_todo_whose_words_changed_is_a_question_at_that_line() {
         let mut fresh = doc("- [ ] mine, someone rewrote it\n");
         let outcome = apply(
-            &Patch::Body {
+            &Patch::Todo {
                 anchor: anchor(0, "- [ ] mine"),
                 body: "mine, edited".to_owned(),
+                description: Vec::new(),
             },
             &mut fresh,
         );
@@ -669,5 +688,81 @@ mod tests {
         );
         assert_eq!(outcome, Outcome::Unresolved { line: 0 });
         assert_eq!(fresh.render(), "- [ ] mine, someone rewrote it\n");
+    }
+}
+
+#[cfg(test)]
+mod description_tests {
+    use super::{apply, Anchor, Outcome, Patch};
+    use crate::doc::Doc;
+
+    fn anchor(line: usize, text: &str) -> Anchor {
+        Anchor::new(line, text)
+    }
+
+    // The edit writes the todo and the run under it in one patch: a person edits both.
+    #[test]
+    fn an_edit_writes_the_description_too() {
+        let mut fresh = Doc::parse("- [ ] mine\n  old note\n- [ ] other\n");
+        let outcome = apply(
+            &Patch::Todo {
+                anchor: anchor(0, "- [ ] mine\n  old note"),
+                body: "mine, edited".to_owned(),
+                description: vec!["  new note".to_owned(), "  and another".to_owned()],
+            },
+            &mut fresh,
+        );
+        assert_eq!(outcome, Outcome::Applied { line: 0 });
+        assert_eq!(
+            fresh.render(),
+            "- [ ] mine, edited\n  new note\n  and another\n- [ ] other\n"
+        );
+    }
+
+    #[test]
+    fn an_edit_gives_a_todo_a_description_it_did_not_have() {
+        let mut fresh = Doc::parse("- [ ] mine\n- [ ] other\n");
+        let outcome = apply(
+            &Patch::Todo {
+                anchor: anchor(0, "- [ ] mine"),
+                body: "mine".to_owned(),
+                description: vec!["  a note".to_owned()],
+            },
+            &mut fresh,
+        );
+        assert_eq!(outcome, Outcome::Applied { line: 0 });
+        assert_eq!(fresh.render(), "- [ ] mine\n  a note\n- [ ] other\n");
+    }
+
+    #[test]
+    fn an_edit_with_the_same_words_and_the_same_description_writes_nothing() {
+        let mut fresh = Doc::parse("- [ ] mine\n  a note\n");
+        let outcome = apply(
+            &Patch::Todo {
+                anchor: anchor(0, "- [ ] mine\n  a note"),
+                body: "mine".to_owned(),
+                description: vec!["  a note".to_owned()],
+            },
+            &mut fresh,
+        );
+        assert_eq!(outcome, Outcome::Nothing);
+        assert_eq!(fresh.render(), "- [ ] mine\n  a note\n");
+    }
+
+    // The identity of the todo is its own line's words: a tag written in the description belongs to
+    // the todo, so the anchor carries the whole block and finds it again (RFC-066 rule 5).
+    #[test]
+    fn a_todo_whose_description_carries_a_tag_is_still_found_by_its_block() {
+        let mut fresh = Doc::parse("- [ ] mine #home\n  and #work too\n");
+        let outcome = apply(
+            &Patch::Todo {
+                anchor: anchor(0, "- [ ] mine #home\n  and #work too"),
+                body: "mine #home".to_owned(),
+                description: vec!["  and #work still".to_owned()],
+            },
+            &mut fresh,
+        );
+        assert_eq!(outcome, Outcome::Applied { line: 0 });
+        assert_eq!(fresh.render(), "- [ ] mine #home\n  and #work still\n");
     }
 }

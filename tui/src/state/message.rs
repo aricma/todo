@@ -103,6 +103,13 @@ impl fmt::Display for PanelKey {
     }
 }
 
+/// What a message is about, when a scope may hold only one of it at a time: a field that is full
+/// is said once and left up, not once per keystroke (RFC-053 rule 4).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum About {
+    Limit,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Message {
     pub kind: Kind,
@@ -110,6 +117,8 @@ pub struct Message {
     /// Keystrokes left: `-1` means it does not count down. The kind sets it, and an action may
     /// still replace or drop the message before it runs out (RFC-053 rule 4).
     pub ttl: i16,
+    /// What it is about, when the scope keeps only the newest of it.
+    pub about: Option<About>,
 }
 
 impl Message {
@@ -118,7 +127,13 @@ impl Message {
             kind,
             text: text.into(),
             ttl: kind.ttl(),
+            about: None,
         }
+    }
+
+    pub fn about(mut self, about: About) -> Self {
+        self.about = Some(about);
+        self
     }
 
     pub fn success(text: impl Into<String>) -> Self {
@@ -177,6 +192,17 @@ impl Messages {
 
     pub fn push_panel(&mut self, key: PanelKey, message: Message) {
         Self::push(self.panels.entry(key).or_default(), message);
+    }
+
+    /// Say one thing while it stays true, or stop saying it: the scope keeps one message per
+    /// `about` and `None` takes it away, leaving everything else it holds where it is. A
+    /// keystroke that changes a fact changes its line instead of stacking another (RFC-053 rule 4).
+    pub fn hold(&mut self, key: PanelKey, about: About, message: Option<Message>) {
+        let held = self.panels.entry(key).or_default();
+        held.retain(|held| held.about != Some(about));
+        if let Some(message) = message {
+            Self::push(held, message);
+        }
     }
 
     // Newest at the end: the stack's top is what a scope says last.

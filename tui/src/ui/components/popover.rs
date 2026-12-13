@@ -8,10 +8,11 @@ use crate::ui::field;
 use crate::ui::helpers::consts;
 use crate::ui::helpers::consts::message_style;
 use crate::ui::helpers::consts::{
-    ADD_MAX_WIDTH, FRAME_PADDING, KEYS_COLUMN_GAP, KEYS_MAX_WIDTH, KEYS_PAD_COLS, KEYS_PAD_ROWS,
-    NARROWEST_WRAP_COLUMNS, POPOVER_BORDER_ROWS, POPOVER_HALF_DENOMINATOR, POPOVER_MIN_WIDTH,
-    POPOVER_THIRD_DENOMINATOR, SEARCH_HEIGHT_DEN, SEARCH_HEIGHT_NUM, SEARCH_MIN_HEIGHT,
-    SEARCH_MIN_WIDTH, SEARCH_WIDTH_DEN, SEARCH_WIDTH_NUM, TEXT_ROW_HEIGHT,
+    ADD_MAX_WIDTH, EDIT_MAX_WIDTH, EDIT_WIDTH_DEN, EDIT_WIDTH_NUM, FRAME_PADDING, KEYS_COLUMN_GAP,
+    KEYS_MAX_WIDTH, KEYS_PAD_COLS, KEYS_PAD_ROWS, NARROWEST_WRAP_COLUMNS, POPOVER_BORDER_ROWS,
+    POPOVER_HALF_DENOMINATOR, POPOVER_MIN_WIDTH, POPOVER_THIRD_DENOMINATOR, SEARCH_HEIGHT_DEN,
+    SEARCH_HEIGHT_NUM, SEARCH_MIN_HEIGHT, SEARCH_MIN_WIDTH, SEARCH_WIDTH_DEN, SEARCH_WIDTH_NUM,
+    TEXT_ROW_HEIGHT,
 };
 use crate::ui::messages;
 
@@ -21,10 +22,10 @@ use crate::helpers::{as_u16, cut, shorten};
 use crate::state::action::Pane;
 use crate::state::confirm::Confirm;
 use crate::state::message;
-use crate::state::prompt::{Mode, Prompt};
+use crate::state::prompt::{Form, Mode, Prompt};
 use crate::state::App;
 use crate::text;
-use crate::ui::components::frame::{self, bottom_right, floating};
+use crate::ui::components::frame::{self, border_style, bottom_right, floating};
 use crate::ui::helpers::hints::Where;
 use crate::ui::helpers::spans;
 use crate::ui::helpers::{hints, rows, wrap};
@@ -493,46 +494,58 @@ pub fn draw_create(frame: &mut Frame, app: &App) {
 }
 
 pub fn draw_add(frame: &mut Frame, app: &App) {
-    let (prompt, title, keys) = match &app.mode {
-        Mode::Adding(prompt) => (prompt, text::NEW_TODO, text::CANCEL_ADD),
-        Mode::AddingHeading(prompt) => (prompt, text::NEW_HEADING, text::CANCEL_ADD),
-        Mode::Editing(prompt) => (prompt, text::EDIT_TODO, text::CANCEL_EDIT),
-        _ => return,
-    };
+    match &app.mode {
+        Mode::Adding(form) => {
+            draw_form(frame, app, form, text::NEW_TODO, text::TITLE_ADD, Size::New);
+        }
+        Mode::Editing(form) => draw_form(
+            frame,
+            app,
+            form,
+            text::EDIT_TODO,
+            text::TITLE_EDIT,
+            Size::Edit,
+        ),
+        Mode::AddingHeading(prompt) => {
+            draw_one(frame, app, prompt, text::NEW_HEADING, text::CANCEL_ADD);
+        }
+        _ => {}
+    }
+}
+
+// A heading is one field: the field, its frame, and the keys on the frame.
+fn draw_one(frame: &mut Frame, app: &App, prompt: &Prompt, title: &str, keys: &str) {
     let screen = frame.area();
-    // half the screen, like the other popovers, and never wider than a sentence:
-    // what does not fit wraps onto the next row
-    let width = (screen.width / POPOVER_HALF_DENOMINATOR)
-        .clamp(POPOVER_MIN_WIDTH, ADD_MAX_WIDTH)
-        .min(screen.width);
-    let panel = app.popover_message();
+    let width = form_width(screen, keys, Size::New);
     let area = Rect {
         x: screen.x + (screen.width - width) / 2,
         y: screen.y + screen.height / POPOVER_THIRD_DENOMINATOR,
         width,
         height: 1,
     };
+    let panel = app.popover_message();
     let block = floating(title).title_bottom(bottom_right(keys));
     let inner = block.inner(Rect {
         height: u16::MAX,
         ..area
     });
-    let rows_wanted = field::rows(prompt.text(), inner.width as usize).len();
-    let height = POPOVER_BORDER_ROWS + as_u16(rows_wanted.max(1)) + u16::from(panel.is_some());
+    let room = inner.width as usize;
+    let said = panel.map_or_else(Vec::new, |message| {
+        messages::rows(message.kind, &message.text, room)
+    });
+    let rows_wanted = field::rows(prompt.text(), room).len();
+    let height = POPOVER_BORDER_ROWS + as_u16(rows_wanted.max(1)) + as_u16(said.len());
     let area = Rect {
         height: height.min(screen.height),
         ..area
     };
     frame.render_widget(Clear, area);
     let inner = block.inner(area);
-    let rows: Vec<Line<'static>> = field::rows(prompt.text(), inner.width as usize)
+    let mut rows: Vec<Line<'static>> = field::rows(prompt.text(), room)
         .into_iter()
         .map(|chunk| spans::line(&chunk))
         .collect();
-    let mut rows = rows;
-    if let Some(message) = panel {
-        rows.push(messages::marked(message.kind, &message.text));
-    }
+    rows.extend(said);
     frame.render_widget(Paragraph::new(rows).block(block), area);
 
     let (x, y) = field::caret(
@@ -546,15 +559,111 @@ pub fn draw_add(frame: &mut Frame, app: &App) {
     frame.set_cursor_position((x, y));
 }
 
+// A todo is two fields: the title in its own frame, and the description in the frame under it. The
+// field with the keyboard is the bright one, and the keys are written on both frames — the title's
+// say how to reach the description and how to save, the description's say the way back and that
+// `enter` starts a new line there (RFC-066 rule 8).
+fn draw_form(frame: &mut Frame, app: &App, form: &Form, title: &str, keys: &str, size: Size) {
+    let screen = frame.area();
+    let width =
+        form_width(screen, keys, size).max(form_width(screen, text::DESCRIPTION_KEYS, size));
+    let mut y = screen.y + screen.height / POPOVER_THIRD_DENOMINATOR;
+    let x = screen.x + (screen.width - width) / 2;
+    let room = usize::from(width).saturating_sub(2 * usize::from(FRAME_PADDING) + 2);
+
+    // the title, and the note about it when there is one
+    let mut title_rows: Vec<Line<'static>> = field::rows(form.title.text(), room)
+        .into_iter()
+        .map(|chunk| spans::line(&chunk))
+        .collect();
+    if let Some(message) = app.popover_message() {
+        title_rows.extend(messages::rows(message.kind, &message.text, room));
+    }
+    let title_height = POPOVER_BORDER_ROWS + as_u16(title_rows.len().max(1));
+    let title_area = Rect {
+        x,
+        y,
+        width,
+        height: title_height,
+    };
+    frame.render_widget(Clear, title_area);
+    let block = floating(title)
+        .title_bottom(bottom_right(keys))
+        .border_style(border_style(!form.on_description));
+    let inner = block.inner(title_area);
+    frame.render_widget(Paragraph::new(title_rows).block(block), title_area);
+    y = y.saturating_add(title_height);
+
+    // and the description under it, in a frame of its own
+    let description_rows: Vec<Line<'static>> = field::rows(form.description.text(), room)
+        .into_iter()
+        .map(|chunk| spans::line(&chunk))
+        .collect();
+    let description_height = POPOVER_BORDER_ROWS + as_u16(description_rows.len().max(1));
+    let description_area = Rect {
+        x,
+        y,
+        width,
+        height: description_height,
+    };
+    frame.render_widget(Clear, description_area);
+    let block = floating(text::DESCRIPTION)
+        .title_bottom(bottom_right(text::DESCRIPTION_KEYS))
+        .border_style(border_style(form.on_description));
+    let described = block.inner(description_area);
+    frame.render_widget(
+        Paragraph::new(description_rows).block(block),
+        description_area,
+    );
+
+    // the caret is in the field with the keyboard
+    let (area, prompt) = if form.on_description {
+        (described, &form.description)
+    } else {
+        (inner, &form.title)
+    };
+    let (x, y) = field::caret(
+        area,
+        0,
+        prompt.text(),
+        prompt.cursor(),
+        area.width as usize,
+        0,
+    );
+    frame.set_cursor_position((x, y));
+}
+
+/// How much room a field asks for: half the screen for a todo that is being written, two thirds
+/// for one that is being gone over, because what is being read there grows with the todo
+/// (RFC-069). What does not fit the width wraps onto the next row.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Size {
+    New,
+    Edit,
+}
+
+// Never wider than the screen, and never narrower than the keys on its frame, which are read in
+// full or not at all.
+fn form_width(screen: Rect, keys: &str, size: Size) -> u16 {
+    let wanted = match size {
+        Size::New => {
+            (screen.width / POPOVER_HALF_DENOMINATOR).clamp(POPOVER_MIN_WIDTH, ADD_MAX_WIDTH)
+        }
+        Size::Edit => (screen.width.saturating_mul(EDIT_WIDTH_NUM) / EDIT_WIDTH_DEN)
+            .clamp(POPOVER_MIN_WIDTH, EDIT_MAX_WIDTH),
+    };
+    wanted
+        .max(as_u16(UnicodeWidthStr::width(keys) + 2))
+        .min(screen.width)
+}
+
 fn rows(app: &App, inner: Rect) -> Vec<Line<'static>> {
     let mut rows = vec![query_line(&app.search.query)];
-    if let Some(message) = app.popover_message() {
-        rows.push(messages::marked(message.kind, &message.text));
-    }
-    let room = inner
-        .height
-        .saturating_sub(1)
-        .saturating_sub(u16::from(app.popover_message().is_some())) as usize;
+    let said = app.popover_message().map_or_else(Vec::new, |message| {
+        messages::rows(message.kind, &message.text, inner.width as usize)
+    });
+    let room = inner.height.saturating_sub(1) as usize - said.len().min(usize::from(inner.height));
+    rows.extend(said);
     let heights = vec![1; app.search.hits.len()];
     let (first, _) = rows::offset_for(&heights, Some(app.search.selected), room.max(1));
     for (index, hit) in app.search.hits.iter().enumerate().skip(first).take(room) {

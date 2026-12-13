@@ -15,12 +15,12 @@ expression: "crate::ui::tests::support::masked(&app, &screen_at(&app, 120, 40).j
 │                                            ││                                                                        │
 │                                            ││                                                                        │
 │                                            ││                                                                        │
-│                             ╭ edit todo ───────────────────────────────────────────────╮                             │
-│                             │ (A) pay rent #home @sam                                  │                             │
-│                             ╰───────────────────────────────── esc cancel · enter save ╯                             │
-│                                            ││                                                                        │
-│                                            ││                                                                        │
-│                                            ││                                                                        │
+│                   ╭ edit · todo title ───────────────────────────────────────────────────────────╮                   │
+│                   │ (A) pay rent #home @sam                                                      │                   │
+│                   ╰─────────────────────────────────── esc cancel · tab description · enter save ╯                   │
+│                   ╭ description ─────────────────────────────────────────────────────────────────╮                   │
+│                   │                                                                              │                   │
+│                   ╰────────────────────────────────────────────────── tab title · enter new line ╯                   │
 ╰────────────────────────────────────────────╯│                                                                        │
 ╭ [2] index ─────────────────────────────────╮│                                                                        │
 │# inbox  0/1  A1                            ││                                                                        │
@@ -41,4 +41,4 @@ expression: "crate::ui::tests::support::masked(&app, &screen_at(&app, 120, 40).j
 │                                            ││                                                                        │
 ╰────────────────────────────────────────────╯╰─────────────────────────────────────────────────────────── 0/1  #1  @1 ╯
  ← files · f search · ? help · q quit · R read all again
- esc cancel · enter save                                                                                         <version>
+ esc cancel · tab description · enter save                                                                       <version>

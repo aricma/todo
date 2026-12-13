@@ -12,7 +12,7 @@ use super::action::{Action, Pane};
 use super::catalogue::{Event, Place, Target};
 use super::conflict::Conflict;
 use super::load::{self, Loader};
-use super::message::{Message, Messages, Panel, PanelKey};
+use super::message::{About, Message, Messages, Panel, PanelKey};
 use super::prompt::Mode;
 use super::row::{next_is_after, Here, Row};
 use super::search::Search;
@@ -1131,6 +1131,34 @@ impl App {
         }
     }
 
+    /// A field that is as full as OPS would accept says so in the form's own footer, and stops
+    /// saying it the moment it has room again: one message per form scope, not one per keystroke
+    /// (RFC-068). Both form scopes are told, because the field of the other one is gone.
+    pub fn say_full(&mut self) {
+        let (here, said) = match &self.mode {
+            Mode::Adding(form) => (
+                PanelKey::of(Panel::Add),
+                form.full().map(|limit| {
+                    Message::warn(text::field_full(form.on_description, limit)).about(About::Limit)
+                }),
+            ),
+            Mode::Editing(form) => (
+                PanelKey::of(Panel::Edit),
+                form.full().map(|limit| {
+                    Message::warn(crate::text::field_full(form.on_description, limit))
+                        .about(About::Limit)
+                }),
+            ),
+            _ => (self.here_panel(), None),
+        };
+        self.messages.hold(here.clone(), About::Limit, said);
+        for form in [Panel::Add, Panel::Edit].map(PanelKey::of) {
+            if form != here {
+                self.messages.hold(form, About::Limit, None);
+            }
+        }
+    }
+
     // What the popover that has the keyboard has to say: its own footer, inside its own
     // frame, never the panel's underneath (RFC-051 rule 5).
     pub fn popover_message(&self) -> Option<&Message> {
@@ -1171,7 +1199,16 @@ impl App {
 
     /// The line at `line` as it reads now, which is what an anchor is made of.
     pub fn anchor_at(&self, line: usize) -> aricma_todo_lib::write::Anchor {
-        aricma_todo_lib::write::Anchor::new(line, self.doc.line(line).unwrap_or_default())
+        // the todo as it read, description and all: the tags written under it are the todo's, so a
+        // line on its own would not recognise it again (RFC-066 rule 5)
+        let end = self.doc.description(line).end.max(line + 1);
+        let text = self
+            .doc
+            .lines()
+            .get(line..end)
+            .map(|lines| lines.join("\n"))
+            .unwrap_or_default();
+        aricma_todo_lib::write::Anchor::new(line, text)
     }
 
     /// Ask which version wins, after leaving ours beside the file: the copy is what makes the

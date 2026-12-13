@@ -5,16 +5,31 @@
 //! it is, and a column of a header is worth more than a repeated word (RFC-052).
 
 use ratatui::text::{Line, Span};
+use unicode_width::UnicodeWidthStr;
 
 use crate::state::message::Kind;
 use crate::ui::helpers::consts::message_style;
+use crate::ui::helpers::wrap;
 
-/// A line of log: the kind's lead, then the words, in the colour of the kind.
-pub fn marked(kind: Kind, text: &str) -> Line<'static> {
-    Line::from(Span::styled(
-        format!("{}{text}", kind.lead()),
-        message_style(kind),
-    ))
+/// A line of log: the kind's lead, then the words, in the colour of the kind, in as many rows as
+/// the width takes. The mark is on the first row and the rows under it start where its words do,
+/// so a wrapped message has one column to read down (RFC-052).
+pub fn rows(kind: Kind, text: &str, width: usize) -> Vec<Line<'static>> {
+    let lead = kind.lead();
+    let mark = UnicodeWidthStr::width(lead);
+    let room = width.saturating_sub(mark).max(1);
+    wrap::lines(text, room)
+        .into_iter()
+        .enumerate()
+        .map(|(index, words)| {
+            let lead = if index == 0 {
+                lead.to_owned()
+            } else {
+                " ".repeat(mark)
+            };
+            Line::from(Span::styled(format!("{lead}{words}"), message_style(kind)))
+        })
+        .collect()
 }
 
 /// The same message where the mark is not drawn.
@@ -24,7 +39,7 @@ pub fn plain(kind: Kind, text: &str) -> Line<'static> {
 
 #[cfg(test)]
 mod tests {
-    use super::{marked, plain};
+    use super::{plain, rows};
     use crate::state::message::Kind;
 
     fn text(line: &ratatui::text::Line<'static>) -> String {
@@ -55,10 +70,24 @@ mod tests {
 
     #[test]
     fn the_header_draws_the_words_alone() {
-        assert_eq!(
-            text(&marked(Kind::Note, "read 1 file")),
-            "[note] read 1 file"
-        );
+        let said = rows(Kind::Note, "read 1 file", 40);
+        assert_eq!(said.len(), 1);
+        assert_eq!(text(&said[0]), "[note] read 1 file");
         assert_eq!(text(&plain(Kind::Note, "read 1 file")), "read 1 file");
+    }
+
+    #[test]
+    fn a_message_wider_than_its_room_wraps_under_its_own_words() {
+        let said = rows(Kind::Warn, "title is at the OPS limit of 1024 bytes", 24);
+        assert!(said.len() > 1, "it took more than a row: {said:?}");
+        assert_eq!(text(&said[0]), "[warn] title is at the");
+        // 7 columns of air, so the words of every row start in one column
+        for row in &said[1..] {
+            let words = text(row);
+            assert!(
+                words.starts_with("       ") && !words.trim().is_empty(),
+                "indented under the mark: {words:?}"
+            );
+        }
     }
 }

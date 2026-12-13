@@ -5,7 +5,8 @@ use ratatui::crossterm::event::{KeyCode, KeyModifiers};
 use crate::state::action::{Action, Pane};
 use crate::state::confirm::Confirm;
 use crate::state::conflict::Tool;
-use crate::state::prompt::{Mode, Prompt};
+use crate::state::message::{Panel, PanelKey};
+use crate::state::prompt::{Form, Mode, Prompt};
 use crate::state::tab::Tab;
 use crate::testing::{app, must_contain, press, press_with, screen, single, type_text};
 
@@ -316,7 +317,7 @@ behave! {
             press(&mut app, KeyCode::Char('n'));
             assert_eq!(
                 app.mode,
-                Mode::Adding(crate::state::prompt::Prompt::new(""))
+                Mode::Adding(crate::state::prompt::Form::new("", "", 2))
             );
             type_text(&mut app, "ship it #x @y");
             let action = press(&mut app, KeyCode::Enter);
@@ -339,7 +340,7 @@ behave! {
             press(&mut app, KeyCode::Char('e'));
             assert_eq!(
                 app.mode,
-                Mode::Editing(crate::state::prompt::Prompt::new("(A) old #tag @who"))
+                Mode::Editing(crate::state::prompt::Form::new("(A) old #tag @who", "", 4))
             );
             for _ in 0..5 {
                 press(&mut app, KeyCode::Backspace);
@@ -1074,11 +1075,11 @@ behave! {
             press_with(&mut app, KeyCode::Char('f'), KeyModifiers::CONTROL);
             assert_eq!(
                 app.mode,
-                Mode::Adding(Prompt::new("half")),
+                Mode::Adding(Form::new("half", "", 2)),
                 "the search stayed shut"
             );
             assert_eq!(press(&mut app, KeyCode::Char('q')), None, "still typing");
-            assert_eq!(app.mode, Mode::Adding(Prompt::new("halfq")));
+            assert_eq!(app.mode, Mode::Adding(Form::new("halfq", "", 2)));
 
             // and a field never opens on top of the search
             let (_second, mut app) = crate::testing::app(&[("TODOs.md", "- [ ] a\n")]);
@@ -1110,7 +1111,7 @@ behave! {
             app.pane = Pane::FileView;
             press(&mut app, KeyCode::Char('n'));
             assert_eq!(press(&mut app, KeyCode::Char('q')), None, "q was typed");
-            assert_eq!(app.mode, Mode::Adding(Prompt::new("q")));
+            assert_eq!(app.mode, Mode::Adding(Form::new("q", "", 2)));
 
             app.press(KeyCode::Esc);
             app.open_search();
@@ -1190,7 +1191,7 @@ behave! {
                 "- [ ] first\n- [ ]\n",
                 "the row waits, with no title on it"
             );
-            assert_eq!(app.mode, Mode::Adding(Prompt::new("  #tag @who")));
+            assert_eq!(app.mode, Mode::Adding(Form::new("  #tag @who", "", 2)));
             let text = screen(&app).join("\n");
             must_contain(&text, "[warn] a todo needs a title");
         }
@@ -1259,7 +1260,7 @@ behave! {
 
             assert_eq!(
                 app.mode,
-                Mode::Adding(Prompt::new("half typedr")),
+                Mode::Adding(Form::new("half typedr", "", 2)),
                 "the field owns the keyboard, so a read cannot land in the middle of it"
             );
         }
@@ -1353,7 +1354,7 @@ behave! {
             app.on_paste("with spaces");
             assert_eq!(
                 app.mode,
-                Mode::Editing(crate::state::prompt::Prompt::new("firstwith spaces")),
+                Mode::Editing(crate::state::prompt::Form::new("firstwith spaces", "", 2)),
                 "pasted at the cursor"
             );
 
@@ -1781,6 +1782,299 @@ behave! {
                 std::fs::read_to_string(&path).unwrap(),
                 "- [ ] a\n  about a\n- [ ] new\n- [ ] b\n- [ ] theirs\n",
                 "under the description, and their line kept"
+            );
+        }
+        "a todo is typed in two fields, and the description is written under it" {
+            let (tmp, mut app) = app(&[("TODOs.md", "- [ ] one\n")]);
+            app.pane = Pane::FileView;
+            let path = tmp.path().join("TODOs.md");
+
+            press(&mut app, KeyCode::Char('n'));
+            type_text(&mut app, "two");
+            press(&mut app, KeyCode::Tab);
+            let Mode::Adding(form) = &app.mode else {
+                panic!("the field: {:?}", app.mode);
+            };
+            assert!(form.on_description, "the description has the keyboard");
+
+            type_text(&mut app, "call them");
+            press(&mut app, KeyCode::Enter);
+            type_text(&mut app, "before friday");
+            assert!(
+                matches!(app.mode, Mode::Adding(_)),
+                "enter in the description is a new line, not a save"
+            );
+
+            press(&mut app, KeyCode::Tab); // back to the title, and the title saves
+            let action = press(&mut app, KeyCode::Enter);
+            crate::testing::act(&mut app, action);
+
+            assert_eq!(
+                std::fs::read_to_string(&path).unwrap(),
+                "- [ ] one\n- [ ] two\n  call them\n  before friday\n",
+                "the description sits two deeper than the todo, one line per enter"
+            );
+        }
+
+        "escape does nothing in the description" {
+            let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] one\n")]);
+            app.pane = Pane::FileView;
+            press(&mut app, KeyCode::Char('n'));
+            type_text(&mut app, "two");
+            press(&mut app, KeyCode::Tab);
+
+            press(&mut app, KeyCode::Esc);
+            let Mode::Adding(form) = &app.mode else {
+                panic!("the field has no way out but the title: {:?}", app.mode);
+            };
+            assert!(form.on_description, "still in the description");
+            assert_eq!(form.title.text(), "two", "and nothing was cancelled");
+            assert_eq!(app.doc.lines().len(), 2, "the row to be typed in is still there");
+        }
+
+        "a title stops at the OPS limit and says so while it is full" {
+            let (tmp, mut app) = app(&[("TODOs.md", "- [ ] one\n")]);
+            app.pane = Pane::FileView;
+            let path = tmp.path().join("TODOs.md");
+            let limit = aricma_todo_lib::limits::MAX_TITLE_BYTES;
+
+            press(&mut app, KeyCode::Char('n'));
+            type_text(&mut app, &"a".repeat(limit));
+            let Mode::Adding(form) = &app.mode else {
+                panic!("the field: {:?}", app.mode);
+            };
+            assert_eq!(form.title.text().len(), limit, "exactly the limit, in bytes");
+            let said = app.popover_message().expect("the footer says it").text.clone();
+            assert!(said.contains(&limit.to_string()), "{said}");
+
+            type_text(&mut app, "xyz");
+            let Mode::Adding(form) = &app.mode else {
+                panic!("the field: {:?}", app.mode);
+            };
+            assert_eq!(
+                form.title.text().len(),
+                limit,
+                "a byte past the limit is refused, not written"
+            );
+
+            // and what is at the limit is still a todo the file takes
+            let action = press(&mut app, KeyCode::Enter);
+            crate::testing::act(&mut app, action);
+            let written = std::fs::read_to_string(&path).unwrap();
+            assert_eq!(
+                written.lines().nth(1).unwrap().len(),
+                "- [ ] ".len() + limit,
+                "the line is the longest title OPS would take"
+            );
+        }
+
+        "a description stops at the notes limit OPS would take" {
+            let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] one\n")]);
+            app.pane = Pane::FileView;
+            let limit = aricma_todo_lib::limits::MAX_NOTES_BYTES;
+            press(&mut app, KeyCode::Char('e'));
+            press(&mut app, KeyCode::Tab);
+            let Mode::Editing(form) = &mut app.mode else {
+                panic!("the field: {:?}", app.mode);
+            };
+            form.description = Prompt::new(&"a".repeat(limit - 1));
+
+            press(&mut app, KeyCode::Char('b'));
+            let Mode::Editing(form) = &app.mode else {
+                panic!("the field: {:?}", app.mode);
+            };
+            assert_eq!(form.description.text().len(), limit, "up to the limit");
+            let said = app.popover_message().expect("the footer says it").text.clone();
+            assert!(said.contains(&limit.to_string()), "{said}");
+
+            press(&mut app, KeyCode::Char('c'));
+            let Mode::Editing(form) = &app.mode else {
+                panic!("the field: {:?}", app.mode);
+            };
+            assert_eq!(form.description.text().len(), limit, "and no further");
+
+            press(&mut app, KeyCode::Backspace);
+            assert!(
+                app.popover_message().is_none(),
+                "the line goes as soon as there is room"
+            );
+        }
+
+        "words and lines are a jump away, not a letter at a time" {
+            let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] one\n  first line\n  second line\n")]);
+            app.pane = Pane::FileView;
+
+            press(&mut app, KeyCode::Char('e'));
+            // the caret is at the end of the title: a word left from there is its start
+            crate::testing::press_with(&mut app, KeyCode::Left, KeyModifiers::CONTROL);
+            type_text(&mut app, "X");
+            let Mode::Editing(form) = &app.mode else {
+                panic!("the field: {:?}", app.mode);
+            };
+            assert_eq!(form.title.text(), "Xone", "one word left, not one character");
+
+            // the same jump with alt, which some terminals send instead of ctrl
+            crate::testing::press_with(&mut app, KeyCode::End, KeyModifiers::ALT);
+            crate::testing::press_with(&mut app, KeyCode::Left, KeyModifiers::ALT);
+            type_text(&mut app, "Y");
+            let Mode::Editing(form) = &app.mode else {
+                panic!("the field: {:?}", app.mode);
+            };
+            assert_eq!(
+                form.title.text(),
+                "YXone",
+                "alt+end is the end of the field, and alt+left a word back from it"
+            );
+
+            // shift is the pair a Mac keyboard can always send, and it is the same jump
+            crate::testing::press_with(&mut app, KeyCode::Left, KeyModifiers::SHIFT);
+            type_text(&mut app, "Z");
+            let Mode::Editing(form) = &app.mode else {
+                panic!("the field: {:?}", app.mode);
+            };
+            assert_eq!(form.title.text(), "ZYXone", "shift+left is a word, not a character");
+
+            press(&mut app, KeyCode::Tab);
+            press(&mut app, KeyCode::Home);
+            press(&mut app, KeyCode::Down);
+            type_text(&mut app, "<");
+            let Mode::Editing(form) = &app.mode else {
+                panic!("the field: {:?}", app.mode);
+            };
+            assert_eq!(
+                form.description.text(),
+                "first line\n<second line",
+                "down is the next line, and home is its start"
+            );
+        }
+
+        "the title splits at the caret and the rest becomes the description" {
+            let (tmp, mut app) = app(&[("TODOs.md", "- [ ] one\n")]);
+            app.pane = Pane::FileView;
+            let path = tmp.path().join("TODOs.md");
+
+            press(&mut app, KeyCode::Char('n'));
+            type_text(&mut app, "call them before friday");
+            for _ in 0..7 {
+                press(&mut app, KeyCode::Left);
+            }
+            press(&mut app, KeyCode::Char('b'));
+
+            let Mode::Adding(form) = &app.mode else {
+                panic!("the field: {:?}", app.mode);
+            };
+            assert_eq!(form.title.text(), "call them before", "what was left of the title");
+            assert_eq!(form.description.text(), "friday", "and in front of the description");
+
+            let action = press(&mut app, KeyCode::Enter);
+            crate::testing::act(&mut app, action);
+            assert_eq!(
+                std::fs::read_to_string(&path).unwrap(),
+                "- [ ] one\n- [ ] call them before\n  friday\n"
+            );
+        }
+
+        "a b with words on both sides splits instead of typing" {
+            let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] one\n")]);
+            app.pane = Pane::FileView;
+            press(&mut app, KeyCode::Char('n'));
+            type_text(&mut app, "ac");
+            press(&mut app, KeyCode::Left);
+            press(&mut app, KeyCode::Char('b'));
+
+            let Mode::Adding(form) = &app.mode else {
+                panic!("the field: {:?}", app.mode);
+            };
+            assert_eq!(form.title.text(), "a");
+            assert_eq!(form.description.text(), "c", "the letter moved, it was not typed");
+
+            // and at the end of the title the same key is a letter, because it has nothing to move
+            press(&mut app, KeyCode::Tab);
+            press(&mut app, KeyCode::Tab);
+            press(&mut app, KeyCode::End);
+            let action = press(&mut app, KeyCode::Char('b'));
+            crate::testing::act(&mut app, action);
+            let Mode::Adding(form) = &app.mode else {
+                panic!("the field: {:?}", app.mode);
+            };
+            assert_eq!(form.title.text(), "ab", "a plain b where it can type one");
+        }
+
+        "a full field says so once, not once per keystroke" {
+            let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] one\n")]);
+            app.pane = Pane::FileView;
+            let limit = aricma_todo_lib::limits::MAX_TITLE_BYTES;
+            press(&mut app, KeyCode::Char('n'));
+            type_text(&mut app, &"a".repeat(limit + 5));
+
+            let said = app.messages.panel(&PanelKey::of(Panel::Add));
+            assert_eq!(
+                said.len(),
+                1,
+                "one line for one fact: {:?}",
+                said.iter().map(|m| &m.text).collect::<Vec<_>>()
+            );
+        }
+
+        "the line is the field's: leaving it or having room takes it away" {
+            let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] one\n")]);
+            app.pane = Pane::FileView;
+            let limit = aricma_todo_lib::limits::MAX_TITLE_BYTES;
+            press(&mut app, KeyCode::Char('n'));
+            type_text(&mut app, &"a".repeat(limit));
+
+            // the description has room, so the title says nothing while it is not in hand
+            press(&mut app, KeyCode::Tab);
+            assert!(app.popover_message().is_none(), "nothing to say about the title");
+            press(&mut app, KeyCode::Tab);
+            assert!(app.popover_message().is_some(), "back in the title, back to the fact");
+
+            press(&mut app, KeyCode::Esc);
+            assert!(
+                app.messages.panel(&PanelKey::of(Panel::Add)).is_empty(),
+                "a field that is gone says nothing"
+            );
+        }
+
+        "an edit loads the description and writes it back with the title" {
+            let (tmp, mut app) = app(&[("TODOs.md", "- [ ] one\n  call them\n  before friday\n")]);
+            app.pane = Pane::FileView;
+            let path = tmp.path().join("TODOs.md");
+
+            press(&mut app, KeyCode::Char('e'));
+            let Mode::Editing(form) = &app.mode else {
+                panic!("the field: {:?}", app.mode);
+            };
+            assert_eq!(form.title.text(), "one");
+            assert_eq!(form.description.text(), "call them\nbefore friday");
+            assert_eq!(form.indent, 2, "the indent the description already had");
+
+            press(&mut app, KeyCode::Tab);
+            type_text(&mut app, " and more");
+            press(&mut app, KeyCode::Tab);
+            let action = press(&mut app, KeyCode::Enter);
+            crate::testing::act(&mut app, action);
+
+            assert_eq!(
+                std::fs::read_to_string(&path).unwrap(),
+                "- [ ] one\n  call them\n  before friday and more\n"
+            );
+        }
+
+        "a check lands on a todo whose description carries a tag" {
+            let (tmp, mut app) = app(&[("TODOs.md", "- [ ] one #home\n  and #work\n")]);
+            app.pane = Pane::FileView;
+            let path = tmp.path().join("TODOs.md");
+            // the identity of the todo is its whole block, because a tag written under it is
+            // the todo's (RFC-066 rule 5): the write still finds it when the file moved
+            std::fs::write(&path, "- [ ] one #home\n  and #work\n- [ ] theirs\n").unwrap();
+
+            let action = press(&mut app, KeyCode::Char('x'));
+            crate::testing::act(&mut app, action);
+
+            assert_eq!(
+                std::fs::read_to_string(&path).unwrap(),
+                "- [x] one #home\n  and #work\n- [ ] theirs\n"
             );
         }
         "keeping mine writes the document and takes the copy with it" {

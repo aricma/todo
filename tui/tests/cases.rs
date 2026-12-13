@@ -150,6 +150,15 @@ fn key(name: &str) -> Result<Vec<u8>, Box<dyn Error>> {
         "meta-down" => "\u{1b}[1;9B",
         "shift-down" => "\u{1b}[1;2B",
         "ctrl-down" => "\u{1b}[1;5B",
+        "ctrl-left" => "\u{1b}[1;5D",
+        "ctrl-right" => "\u{1b}[1;5C",
+        "ctrl-home" => "\u{1b}[1;5H",
+        "ctrl-end" => "\u{1b}[1;5F",
+        "alt-left" => "\u{1b}[1;3D",
+        "alt-right" => "\u{1b}[1;3C",
+        // the pair a Mac keyboard can send without the window manager taking it
+        "shift-left" => "\u{1b}[1;2D",
+        "shift-right" => "\u{1b}[1;2C",
         single => {
             if single.chars().count() == 1 {
                 single

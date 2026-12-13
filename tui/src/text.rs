@@ -123,8 +123,16 @@ pub fn matches(count: usize) -> String {
         count => format!("{count} matches"),
     }
 }
-pub const NEW_TODO: &str = "new todo";
-pub const EDIT_TODO: &str = "edit todo";
+pub const NEW_TODO: &str = "new · todo title";
+pub const EDIT_TODO: &str = "edit · todo title";
+pub const DESCRIPTION: &str = "description";
+
+/// A field that has reached the size OPS would accept: what is full, the number, and what that
+/// means for the next keystroke. The number is the standard's, so it is not rounded into KiB.
+pub fn field_full(on_description: bool, limit: usize) -> String {
+    let what = if on_description { DESCRIPTION } else { "title" };
+    format!("{what} is at the OPS limit of {limit} bytes, so nothing more fits")
+}
 pub const NEW_HEADING: &str = "new heading";
 pub const CONFLICT: &str = "changed on disk";
 pub const KEEP_MINE: &str = "M keep mine";
@@ -221,7 +229,12 @@ pub const TIDY_LOSE: &str = "The whole file is rewritten in place, though, and t
 pub const TIDY_ASK: &str = "Confirm to proceed.";
 
 pub const CANCEL_ADD: &str = " esc cancel · enter add ";
-pub const CANCEL_EDIT: &str = " esc cancel · enter save ";
+// A todo is typed into two fields: the title, and the description under it. The title's frame says
+// how to reach the description and how to save; the description's says the way back and what
+// `enter` means there, and offers no `esc` because it has none (RFC-066 rule 8).
+pub const TITLE_ADD: &str = " esc cancel · tab description · enter add ";
+pub const TITLE_EDIT: &str = " esc cancel · tab description · enter save ";
+pub const DESCRIPTION_KEYS: &str = " tab title · enter new line ";
 pub const CANCEL_CREATE: &str = " esc cancel · enter create ";
 pub const CANCEL_DELETE_TODO: &str = " esc cancel · Y delete ";
 pub const CANCEL_DELETE_FILE: &str = " esc cancel · Y delete ";
@@ -232,6 +245,13 @@ pub const LAST_KEY: &str = " press a key to see what arrives ";
 pub const ESC_CANCEL: &str = "esc cancel";
 pub const ENTER_ADD: &str = "enter add";
 pub const ENTER_SAVE: &str = "enter save";
+pub const TAB_DESCRIPTION: &str = "tab description";
+pub const TAB_TITLE: &str = "tab title";
+/// The title's own split: what was typed past the caret becomes the description. Offered only
+/// while there are words on both sides of the caret, because that is the only time it does
+/// anything (RFC-070).
+pub const B_SPLIT: &str = "b split";
+pub const ENTER_NEW_LINE: &str = "enter new line";
 pub const ENTER_CREATE: &str = "enter create";
 pub const ENTER_JUMP: &str = "enter jump";
 pub const ESC_CLOSE: &str = "esc close";

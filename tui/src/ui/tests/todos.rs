@@ -3,7 +3,7 @@ use std::fmt::Write as _;
 
 use ratatui::style::Modifier;
 
-use crate::state::prompt::{Mode, Prompt};
+use crate::state::prompt::Mode;
 use crate::testing::{
     app, must_contain, must_not_contain, press, row, screen, screen_at, single, single_named,
     terminal, type_text, HEIGHT, WIDTH,
@@ -100,7 +100,7 @@ behave! {
             let text = texts(&app);
             must_contain(&text, crate::text::EDIT_TODO);
             must_contain(&text, "(A) pay rent #home @sam");
-            must_contain(&text, "esc cancel · enter save");
+            must_contain(&text, "esc cancel · tab description · enter save");
 
             for character in " now".chars() {
                 press(&mut app, ratatui::crossterm::event::KeyCode::Char(character));
@@ -248,8 +248,8 @@ behave! {
             );
 
             let text = texts(&app);
-            must_contain(&text, "╭ new todo");
-            must_not_contain(&text, "● new todo");
+            must_contain(&text, "╭ new · todo title");
+            must_not_contain(&text, "● new · todo title");
         }
 
         "the selected task scrolls into view" {
@@ -338,7 +338,7 @@ behave! {
         "the prompt colours what the parser sees" {
             let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] a\n")]);
             app.pane = crate::state::action::Pane::FileView;
-            app.mode = Mode::Adding(Prompt::new("ship #x @y"));
+            app.mode = Mode::Adding(crate::state::prompt::Form::new("ship #x @y", "", 2));
             let terminal = terminal(&app, WIDTH, HEIGHT);
             let buffer = terminal.backend().buffer();
             let lines = screen(&app);

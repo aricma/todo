@@ -129,20 +129,15 @@ behave! {
             must_not_contain(&text, "● [1] files");
         }
 
-        "a fields keys are on the bottom border `esc` first and on the right" {
+        "each field says its own keys on its own bottom border" {
             let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] a\n")]);
             app.pane = crate::state::action::Pane::FileView;
             press(&mut app, ratatui::crossterm::event::KeyCode::Char('n'));
-            let lines = screen(&app);
-            let border = lines
-                .iter()
-                .find(|line| line.contains("esc cancel"))
-                .unwrap_or_else(|| panic!("{}", lines.join("\n")));
-            must_contain(&border, "esc cancel · enter add");
-            assert!(
-                border.len() - border.trim_end().len() < 4 && border.find("esc cancel").unwrap() > 20,
-                "right-aligned in the frame: {border}"
-            );
+            let text = screen(&app).join("\n");
+            // the title has the way out and the way down; the description has the way back and
+            // what `enter` means there, and offers no `esc` because it has none (RFC-066 rule 8)
+            must_contain(&text, "esc cancel · tab description · enter add");
+            must_contain(&text, "tab title · enter new line");
 
             press(&mut app, ratatui::crossterm::event::KeyCode::Esc);
             app.pane = crate::state::action::Pane::Files;

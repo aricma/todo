@@ -9,17 +9,64 @@ use super::app::{Add, App};
 use super::confirm::{Confirm, Facts};
 use super::conflict::{Conflict, Tool};
 use super::create::Create;
-use super::prompt::{Mode, Prompt};
+use super::prompt::{Form, Mode, Prompt};
 use super::row::Row;
 use super::tab::Tab;
 use crate::helpers::shift;
 use crate::state::catalogue::Event;
 use crate::text;
 
+// Which of the two kinds of todo field a form is: a new todo or an edit.
+fn typed(what: Typing, form: Form) -> Mode {
+    match what {
+        Typing::EditTodo => Mode::Editing(form),
+        Typing::NewTodo => Mode::Adding(form),
+    }
+}
+
+// What a description field writes: its lines, indented at the depth the field was given, with the
+// empty ones at the end dropped so an empty field writes nothing (RFC-066 rule 9).
+fn description_lines(form: &Form) -> Vec<String> {
+    let mut lines: Vec<String> = form
+        .description
+        .text()
+        .lines()
+        .map(|line| format!("{}{line}", " ".repeat(form.indent)))
+        .collect();
+    while lines.last().is_some_and(|line| line.trim().is_empty()) {
+        lines.pop();
+    }
+    lines
+}
+
+// A field is the only thing that reads a movement: the panels keep their arrows and the other
+// modals never hear a modified one (RFC-070).
+fn in_a_field(mode: &Mode) -> bool {
+    matches!(
+        mode,
+        Mode::Adding(_) | Mode::Editing(_) | Mode::AddingHeading(_)
+    )
+}
+
+fn is_a_movement(key: KeyEvent) -> bool {
+    // shift is here for the Mac keyboards that send nothing usable for ctrl+arrow: a terminal
+    // sends shift+left as its own sequence, and nothing else in this app wants it (RFC-070)
+    key.modifiers
+        .intersects(KeyModifiers::CONTROL | KeyModifiers::ALT | KeyModifiers::SHIFT)
+        && matches!(
+            key.code,
+            KeyCode::Left
+                | KeyCode::Right
+                | KeyCode::Home
+                | KeyCode::End
+                | KeyCode::Backspace
+                | KeyCode::Delete
+        )
+}
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Typing {
     NewTodo,
-    NewHeading,
     EditTodo,
 }
 
@@ -85,6 +132,13 @@ impl App {
     // every mode. Nothing else is passed down to the panels it covers, including the
     // modified arrows, which are panel keys everywhere else (RFC-009).
     fn modal_key(&mut self, key: KeyEvent) -> Option<Action> {
+        // a field takes the movements a text input has: a word at a time, and the ends of the
+        // field rather than of the line (RFC-070). It is asked first, because a word jump carries
+        // ctrl like the app keys do, and the app keys are not movements of a caret. No other
+        // modal hears a modified arrow.
+        if in_a_field(&self.mode) && is_a_movement(key) {
+            return self.field_key(key);
+        }
         if key
             .modifiers
             .intersects(KeyModifiers::CONTROL | KeyModifiers::SUPER)
@@ -111,11 +165,16 @@ impl App {
     }
 
     pub fn press(&mut self, code: KeyCode) -> Option<Action> {
+        self.field_key(KeyEvent::new(code, KeyModifiers::NONE))
+    }
+
+    fn field_key(&mut self, key: KeyEvent) -> Option<Action> {
+        let code = key.code;
         match self.mode.clone() {
             Mode::Searching => self.searching(code),
-            Mode::Adding(prompt) => self.typing(prompt, Typing::NewTodo, code),
-            Mode::AddingHeading(prompt) => self.typing(prompt, Typing::NewHeading, code),
-            Mode::Editing(prompt) => self.typing(prompt, Typing::EditTodo, code),
+            Mode::Adding(form) => self.forming(form, Typing::NewTodo, key),
+            Mode::AddingHeading(prompt) => self.typing(prompt, key),
+            Mode::Editing(form) => self.forming(form, Typing::EditTodo, key),
             Mode::Creating(create) => self.creating(create, code),
             Mode::Help => self.keys_on_the_help_page(code),
             Mode::Confirming(confirm) => self.confirming(confirm, code),
@@ -240,53 +299,112 @@ impl App {
         None
     }
 
-    fn typing(&mut self, mut prompt: Prompt, what: Typing, code: KeyCode) -> Option<Action> {
-        match code {
-            KeyCode::Esc => {
+    // The keys of a todo being typed: a title and, under it, the description. `Tab` moves between
+    // them; `esc` and `enter` are the title's alone, and in the description `esc` does nothing and
+    // `enter` starts a new line — the habit a person has from a commit message, where the way out
+    // is above the message and not in it (RFC-066 rule 8).
+    fn forming(&mut self, form: Form, what: Typing, key: KeyEvent) -> Option<Action> {
+        let action = self.form_key(form, what, key);
+        self.say_full();
+        action
+    }
+
+    fn form_key(&mut self, mut form: Form, what: Typing, key: KeyEvent) -> Option<Action> {
+        let word = key
+            .modifiers
+            .intersects(KeyModifiers::CONTROL | KeyModifiers::ALT | KeyModifiers::SHIFT);
+        match key.code {
+            KeyCode::Tab => {
+                form.toggle();
+                self.mode = typed(what, form);
+                return None;
+            }
+            KeyCode::Esc if !form.on_description => {
                 if what == Typing::NewTodo {
                     self.drop_placeholder();
                 }
                 self.mode = Mode::Normal;
                 return None;
             }
-            KeyCode::Enter => {
-                let text = prompt.text().to_owned();
+            KeyCode::Esc => return None,
+            KeyCode::Enter if !form.on_description => {
                 self.mode = Mode::Normal;
                 let action = match what {
-                    Typing::NewTodo => self.add(&text),
-                    Typing::NewHeading => self.add_heading(&text),
-                    Typing::EditTodo => self.edit(&text),
+                    Typing::NewTodo => self.add(&form),
+                    Typing::EditTodo => self.edit(&form),
                 };
                 if action.is_some() {
                     return action;
                 }
-                match what {
-                    Typing::NewTodo => {
-                        self.mode = Mode::Adding(Prompt::new(&text));
-                        self.notify(&Event::NeedsATitle);
-                    }
-                    Typing::NewHeading => {
-                        self.mode = Mode::AddingHeading(Prompt::new(&text));
-                        self.notify(&Event::NeedsAHeading);
-                    }
-                    Typing::EditTodo => {}
+                // nothing was written: the field keeps what was typed, and the note says why
+                if what == Typing::NewTodo {
+                    self.mode = Mode::Adding(form);
+                    self.notify(&Event::NeedsATitle);
                 }
                 return None;
             }
+            KeyCode::Enter => form.insert('\n'),
+            KeyCode::Left if word => form.field_mut().word_left(),
+            KeyCode::Right if word => form.field_mut().word_right(),
+            KeyCode::Left => form.field_mut().left(),
+            KeyCode::Right => form.field_mut().right(),
+            KeyCode::Up => form.field_mut().line_up(),
+            KeyCode::Down => form.field_mut().line_down(),
+            KeyCode::Home if word => form.field_mut().field_home(),
+            KeyCode::End if word => form.field_mut().field_end(),
+            KeyCode::Home => form.field_mut().home(),
+            KeyCode::End => form.field_mut().end(),
+            KeyCode::Backspace if word => form.field_mut().backspace_word(),
+            KeyCode::Delete if word => form.field_mut().delete_word(),
+            KeyCode::Backspace => form.field_mut().backspace(),
+            KeyCode::Delete => form.field_mut().delete(),
+            // a title too long is split where the caret stands, and what was past it becomes the
+            // description; with nothing on one side the key is a plain `b` and types one (RFC-070)
+            KeyCode::Char('b') if !form.on_description && form.can_split() => {
+                form.split_at_caret();
+            }
+            KeyCode::Char(character) => form.insert(character),
+            _ => {}
+        }
+        self.mode = typed(what, form);
+        None
+    }
+
+    // A heading is one field, so it keeps the simple keys: `esc` cancels, `enter` adds, and the
+    // arrows and editing keys work on the one line.
+    fn typing(&mut self, mut prompt: Prompt, key: KeyEvent) -> Option<Action> {
+        let word = key
+            .modifiers
+            .intersects(KeyModifiers::CONTROL | KeyModifiers::ALT | KeyModifiers::SHIFT);
+        match key.code {
+            KeyCode::Esc => {
+                self.mode = Mode::Normal;
+                return None;
+            }
+            KeyCode::Enter => {
+                let text = prompt.text().to_owned();
+                self.mode = Mode::Normal;
+                if let Some(action) = self.add_heading(&text) {
+                    return Some(action);
+                }
+                self.mode = Mode::AddingHeading(Prompt::new(&text));
+                self.notify(&Event::NeedsAHeading);
+                return None;
+            }
+            KeyCode::Left if word => prompt.word_left(),
+            KeyCode::Right if word => prompt.word_right(),
             KeyCode::Left => prompt.left(),
             KeyCode::Right => prompt.right(),
             KeyCode::Home => prompt.home(),
             KeyCode::End => prompt.end(),
+            KeyCode::Backspace if word => prompt.backspace_word(),
+            KeyCode::Delete if word => prompt.delete_word(),
             KeyCode::Backspace => prompt.backspace(),
             KeyCode::Delete => prompt.delete(),
             KeyCode::Char(character) => prompt.insert(character),
             _ => {}
         }
-        self.mode = match what {
-            Typing::NewTodo => Mode::Adding(prompt),
-            Typing::NewHeading => Mode::AddingHeading(prompt),
-            Typing::EditTodo => Mode::Editing(prompt),
-        };
+        self.mode = Mode::AddingHeading(prompt);
         None
     }
 
@@ -934,13 +1052,37 @@ impl App {
             .iter()
             .position(|task| task.line == line)
             .unwrap_or(0);
+        let indent = self
+            .doc
+            .line(line)
+            .map_or(0, |text| text.len() - text.trim_start().len())
+            + 2;
         self.add = Some(Add {
             line,
             before: cursor,
             at,
         });
-        self.mode = Mode::Adding(Prompt::new(""));
+        self.mode = Mode::Adding(Form::new("", "", indent));
+        self.say_full();
         None
+    }
+
+    // The description of the todo at `line` as the field shows it: the lines with their common
+    // indent taken off, and that indent back, so a round trip writes what was read (RFC-066
+    // rule 3). A todo without one starts the field at its own indent plus two (rule 9).
+    fn description_field(&self, line: usize, indent: usize) -> (String, usize) {
+        let lines = &self.doc.lines()[self.doc.description(line)];
+        let taken = lines
+            .iter()
+            .filter(|text| !text.trim().is_empty())
+            .map(|text| text.len() - text.trim_start_matches(' ').len())
+            .min()
+            .unwrap_or(indent + 2);
+        let field: Vec<&str> = lines
+            .iter()
+            .map(|text| &text[taken.min(text.len() - text.trim_start_matches(' ').len())..])
+            .collect();
+        (field.join("\n"), taken)
     }
 
     fn drop_placeholder(&mut self) {
@@ -965,20 +1107,25 @@ impl App {
             return None;
         }
         let task = self.current_task()?;
-        self.mode = Mode::Editing(Prompt::new(&task.body));
+        let (description, indent) = self.description_field(task.line, task.indent);
+        self.mode = Mode::Editing(Form::new(&task.body, &description, indent));
+        self.say_full();
         None
     }
 
-    fn add(&mut self, body: &str) -> Option<Action> {
+    fn add(&mut self, form: &Form) -> Option<Action> {
         let pending = self.add.clone()?;
-        self.doc.set_body(pending.line, body)?;
-        let line = self.doc.line(pending.line)?.to_owned();
+        self.doc.set_body(pending.line, form.title.text())?;
+        let title = self.doc.line(pending.line)?.to_owned();
+        // one insert of the line and the description under it: the todo is one thing (RFC-066)
+        let mut lines = vec![title];
+        lines.extend(description_lines(form));
         self.add = None;
         self.sync_item();
         self.refresh_stats();
         Some(Action::Patch(aricma_todo_lib::write::Patch::Insert {
             at: pending.at,
-            lines: vec![line],
+            lines,
         }))
     }
 
@@ -1007,15 +1154,24 @@ impl App {
         Some(self.record())
     }
 
-    fn edit(&mut self, body: &str) -> Option<Action> {
+    fn edit(&mut self, form: &Form) -> Option<Action> {
         let task = self.current_task()?;
         let anchor = self.anchor(&task);
-        self.doc.set_body(task.line, body)?;
+        let body = form.title.text().to_owned();
+        let description = description_lines(form);
+        // a title the file cannot hold is the one case that writes nothing at all: an unchanged
+        // title is not a failure, because the description may still have changed
+        let unchanged = task.body == body;
+        if self.doc.set_body(task.line, &body).is_none() && !unchanged {
+            return None;
+        }
+        self.doc.set_description(task.line, &description);
         self.sync_item();
         self.refresh_stats();
-        Some(Action::Patch(aricma_todo_lib::write::Patch::Body {
+        Some(Action::Patch(aricma_todo_lib::write::Patch::Todo {
             anchor,
-            body: body.to_owned(),
+            body,
+            description,
         }))
     }
 
@@ -1044,6 +1200,6 @@ impl App {
     // The todo as it reads in the file right now: what a write is anchored on, so it can land
     // where that todo is after someone else changed the file.
     fn anchor(&self, task: &aricma_todo_lib::model::Task) -> aricma_todo_lib::write::Anchor {
-        aricma_todo_lib::write::Anchor::new(task.line, self.doc.line(task.line).unwrap_or_default())
+        self.anchor_at(task.line)
     }
 }

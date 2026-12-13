@@ -11,6 +11,13 @@ pub fn lines(text: &str, width: usize) -> Vec<String> {
 }
 
 fn wrap(text: &str, width: usize, trim: bool) -> Vec<String> {
+    // a newline is a break the person made, so it is not for the wrapper to undo or to argue with
+    if text.contains('\n') {
+        return text
+            .split('\n')
+            .flat_map(|line| wrap(line, width, trim))
+            .collect();
+    }
     if width == 0 {
         return vec![String::new()];
     }

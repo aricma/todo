@@ -14,6 +14,11 @@ pub const SCROLL_MARGIN_DEN: usize = 10;
 pub const SHORT_PATH_COLUMNS: usize = 20;
 pub const POPOVER_HALF_DENOMINATOR: u16 = 2;
 pub const ADD_MAX_WIDTH: u16 = 60;
+// An edit is two thirds of the screen and never wider than a readable line: a todo that has been
+// lived in has a description to read while it is edited (RFC-069).
+pub const EDIT_WIDTH_NUM: u16 = 2;
+pub const EDIT_WIDTH_DEN: u16 = 3;
+pub const EDIT_MAX_WIDTH: u16 = 96;
 pub const POPOVER_MIN_WIDTH: u16 = 30;
 pub const POPOVER_THIRD_DENOMINATOR: u16 = 3;
 pub const SEARCH_WIDTH_NUM: u16 = 3;

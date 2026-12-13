@@ -1,0 +1,14 @@
+wait: pay quarterly rent
+key: right
+key: e
+key: ctrl-left
+key: b
+wait: pay quarterly
+# the title is the left half and the right half is now the description, which takes text as usual
+key: tab
+text:  and tax
+wait: rent and tax
+key: tab
+key: enter
+wait: pay quarterly
+screen: rent and tax

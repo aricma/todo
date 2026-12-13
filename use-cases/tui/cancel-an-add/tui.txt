@@ -1,7 +1,7 @@
 wait: first
 key: right
 key: n
-wait: new todo
+wait: new · todo title
 wait: 2 - [ ]
 text: never added
 wait: never added
