@@ -1,0 +1,28 @@
+---
+source: tui-lib/src/ui/tests/popover.rs
+expression: "masked(&app, &screen(&app).join(\"\\n\"))"
+---
+ ✅  lazytodo · …/<tree>/TODOs.md
+╭ [2] index ─────────────────╮╭ ● [0] TODOs.md ────────────────────────────────╮
+│# a  0/1  A1                ││1 # a                                           │
+│                            ││2                                               │
+│                            ││3 - [ ] (A) pay rent #home                      │
+│                            ││4       on the first                            │
+│                            ││5       of the month                            │
+│                            ││                                                │
+│                   ╭ delete todo ─────────────────────────╮                   │
+│                   │ (A) pay rent #home                   │                   │
+│                   │ and the 2 description lines under it │                   │
+│                   ╰─────────────── esc cancel · Y delete ╯                   │
+│                            ││                                                │
+│                            ││                                                │
+│                            ││                                                │
+│                            ││                                                │
+│                            ││                                                │
+│                            ││                                                │
+│                            ││                                                │
+│                            ││                                                │
+│                            ││                                                │
+╰────────────────────────────╯╰─────────────────────────────────────── 0/1  #1 ╯
+ ← index · f search · ? help · q quit · R read all again
+ esc cancel · Y delete                                                   <version>

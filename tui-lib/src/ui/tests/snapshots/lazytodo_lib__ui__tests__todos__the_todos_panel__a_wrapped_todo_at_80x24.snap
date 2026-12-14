@@ -1,0 +1,28 @@
+---
+source: tui-lib/src/ui/tests/todos.rs
+expression: "masked(&app, &screen(&app).join(\"\\n\"))"
+---
+ ✅  lazytodo · …/<tree>/TODOs.md
+╭ [2] index ─────────────────╮╭ ● [0] TODOs.md ────────────────────────────────╮
+│                            ││1 - [ ] (A) @dave fix the worst bug of the      │
+│                            ││        century before the release #bug #infra  │
+│                            ││2 - [✔] short one                               │
+│                            ││                                                │
+│                            ││                                                │
+│                            ││                                                │
+│                            ││                                                │
+│                            ││                                                │
+│                            ││                                                │
+│                            ││                                                │
+│                            ││                                                │
+│                            ││                                                │
+│                            ││                                                │
+│                            ││                                                │
+│                            ││                                                │
+│                            ││                                                │
+│                            ││                                                │
+│                            ││                                                │
+│                            ││                                                │
+╰────────────────────────────╯╰─────────────────────────────────── 1/2  #2  @1 ╯
+ ← index · f search · ? help · q quit · R read all again
+ ↑/↓ nav · x / space toggle · K / J move · A-D prio · n add · e edit     <version>

@@ -1,0 +1,28 @@
+---
+source: tui-lib/src/ui/tests/screen.rs
+expression: "masked(&app, &screen(&app).join(\"\\n\"))"
+---
+ ✅  lazytodo · …/<tree>
+╭ [1] files ──────── ‹ ✔ › ──╮╭ [0] a/TODOs.md ────────────────────────────────╮
+│a/TODOs.md  2/2  #1  @1     ││1 # inbox                                       │
+│b/TASKS.md  0/1  #1         ││2                                               │
+│                            ││3 - [✔] (A) pay rent #home @sam                 │
+│                            ││4 - [✔] ship it                                 │
+│                            ││5                                               │
+│                            ││6 ## later                                      │
+│                            ││                                                │
+│                            ││                                                │
+│                            ││                                                │
+╰────────────────────────────╯│                                                │
+╭ ● [2] index ───────────────╮│                                                │
+│# inbox  2/2  A1            ││                                                │
+│  ## later                  ││                                                │
+│                            ││                                                │
+│                            ││                                                │
+│                            ││                                                │
+│                            ││                                                │
+│                            ││                                                │
+│                            ││                                                │
+╰────────────────────────────╯╰─────────────────────────────────── 2/2  #1  @1 ╯
+ tab files · shift+tab files · → a/TODOs.md · f search · ? help · q quit
+ ↑/↓ nav · n new heading · y copy · r read file                          <version>

@@ -1,0 +1,31 @@
+[package]
+name = "lazytodo-lib"
+version = "0.2.0"
+edition.workspace = true
+license.workspace = true
+description = "The screen, its state machine and its keys, without a terminal: the browser builds this to wasm"
+
+[lib]
+name = "lazytodo_lib"
+path = "src/lib.rs"
+
+[features]
+# The terminal is the default consumer: the native host, the disk, and the thread that reads a
+# folder without blocking the screen. `--no-default-features` is what a browser builds, and it
+# is the only configuration that must compile for wasm32 (RFC-075).
+default = ["native"]
+native = []
+
+[dependencies]
+ratatui = { version = "0.30", default-features = false }
+unicode-width = "0.2"
+aricma-todo-lib = { path = "../lib" }
+
+[dev-dependencies]
+behave = "0.9"
+insta = "1"
+tempfile = "3"
+vt100 = "0.18"
+
+[lints]
+workspace = true

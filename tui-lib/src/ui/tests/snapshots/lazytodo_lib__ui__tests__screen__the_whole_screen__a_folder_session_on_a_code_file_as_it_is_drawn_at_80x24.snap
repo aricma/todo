@@ -1,0 +1,28 @@
+---
+source: tui-lib/src/ui/tests/screen.rs
+expression: "masked(&app, &screen(&app).join(\"\\n\"))"
+---
+ ✅  lazytodo · …/<tree>
+╭ [1] files ────── ‹ </> › ──╮╭ ● [0] retry.rs ────────────────────────────────╮
+│retry.rs  1                 ││1 fn main() {                                   │
+│                            ││2     // TODO: wire it up                       │
+│                            ││3 }                                             │
+│                            ││                                                │
+│                            ││                                                │
+│                            ││                                                │
+│                            ││                                                │
+│                            ││                                                │
+│                            ││                                                │
+│                            ││                                                │
+│                            ││                                                │
+│                            ││                                                │
+│                            ││                                                │
+│                            ││                                                │
+│                            ││                                                │
+│                            ││                                                │
+│                            ││                                                │
+│                            ││                                                │
+│                            ││                                                │
+╰────────────────────────────╯╰───────────────────────────────────────────── 1 ╯
+ ← files · f search · ? help · q quit · R read all again
+ ↑/↓ nav · A-D prio · e edit · d delete · y copy · r read file           <version>

@@ -110,6 +110,7 @@ Everything a person reads on screen has a name, and the names are in
 | 072 | [How quiet text is drawn](RFC-072-how-quiet-text-is-drawn.md) | one grey for a description, prose, a heading, a note and a finished todo; the chrome keeps the terminal's dim |
 | 073 | [How a todo moves](RFC-073-how-a-todo-moves.md) | `y` yanks, `m` cuts without asking, `p` and `P` paste below or above, and the clipboard is written but never read |
 | 074 | [What the walk opens](RFC-074-what-the-walk-opens.md) | text is decided by name before anything is opened; a screenshot, a font or an archive is not read and not listed, and nothing is said about it |
+| 075 | [The screen without a terminal](RFC-075-the-screen-without-a-terminal.md) | the screen is a library with its own key types and one `Host` seam; the terminal is its first frontend, a page its second |
 
 ### Next
 

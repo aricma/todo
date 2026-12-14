@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>lazytodo in a page</title>
+    <style>
+      :root {
+        --ink: #d8d8d8;
+        --paper: #101014;
+      }
+      html,
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+      }
+      #screen {
+        font: 16px/1.2 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+        white-space: pre;
+        padding: 8px;
+        tab-size: 4;
+      }
+      #screen .row {
+        height: 1.2em;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- The whole app: the library compiled to wasm, and this page. The module is inlined as
+         base64 so the page runs from `file://` — a page the tests open without a server. -->
+    <div id="screen" aria-label="the lazytodo screen"></div>
+    <script>
+      const WASM = "__WASM_BASE64__";
+
+      function bytes(base64) {
+        const binary = atob(base64);
+        const out = new Uint8Array(binary.length);
+        for (let index = 0; index < binary.length; index += 1) {
+          out[index] = binary.charCodeAt(index);
+        }
+        return out;
+      }
+
+      // A colour as the page's CSS, or `null` for "whatever the page's own ink is".
+      function css(value, fallback) {
+        if (value === 0xffffffff) return fallback;
+        return "#" + value.toString(16).padStart(6, "0");
+      }
+
+      function draw(wasm) {
+        const cols = wasm.cols();
+        const rows = wasm.rows();
+        const screen = document.getElementById("screen");
+        screen.textContent = "";
+        for (let y = 0; y < rows; y += 1) {
+          const row = document.createElement("div");
+          row.className = "row";
+          let run = null;
+          const flush = () => {
+            if (run) row.appendChild(run);
+            run = null;
+          };
+          let ink = null;
+          let paper = null;
+          let weight = null;
+          for (let x = 0; x < cols; x += 1) {
+            const attrs = wasm.attrs(x, y);
+            const fg = css(wasm.fg(x, y), null);
+            const bg = css(wasm.bg(x, y), null);
+            const bold = (attrs & 1) !== 0;
+            const dim = (attrs & 2) !== 0;
+            const reversed = (attrs & 4) !== 0;
+            const style = [
+              fg || ink,
+              bg || paper,
+              bold ? "bold" : "",
+              dim ? "opacity:0.6" : "",
+              reversed ? "filter:invert(1)" : "",
+            ].join("|");
+            if (run === null || style !== weight) {
+              flush();
+              run = document.createElement("span");
+              if (fg || ink) run.style.color = fg || ink;
+              if (bg || paper) run.style.background = bg || paper;
+              if (bold) run.style.fontWeight = "bold";
+              if (dim) run.style.opacity = "0.6";
+              if (reversed) run.style.filter = "invert(1)";
+              weight = style;
+              ink = run.style.color || null;
+              paper = run.style.background || null;
+            }
+            const glyph = wasm.glyph(x, y);
+            run.textContent += glyph ? String.fromCodePoint(glyph) : " ";
+          }
+          flush();
+          screen.appendChild(row);
+        }
+      }
+
+      // A key as the page sees it, as the library's key: a character, or one of the named ones.
+      const NAMED = {
+        Enter: 1,
+        Tab: 2,
+        Escape: 4,
+        ArrowUp: 5,
+        ArrowDown: 6,
+        ArrowLeft: 7,
+        ArrowRight: 8,
+        Home: 9,
+        End: 10,
+        Backspace: 11,
+        Delete: 12,
+        PageUp: 13,
+        PageDown: 14,
+      };
+
+      function modifiers(event) {
+        return (
+          (event.shiftKey ? 1 : 0) |
+          (event.ctrlKey ? 2 : 0) |
+          (event.altKey ? 4 : 0) |
+          (event.metaKey ? 8 : 0)
+        );
+      }
+
+      function press(wasm, event) {
+        const held = modifiers(event);
+        if (event.key.length === 1) {
+          // a capital letter is the shift key held, which is what the app asks about; the page's
+          // own `shiftKey` says whether it was, so the letter is sent as typed
+          wasm.key_char(event.key.codePointAt(0), held);
+        } else if (NAMED[event.key] !== undefined) {
+          wasm.key_named(NAMED[event.key], held);
+        } else {
+          return false;
+        }
+        draw(wasm);
+        return true;
+      }
+
+      const ready = WebAssembly.instantiate(bytes(WASM), {}).then(({ instance }) => {
+        const wasm = instance.exports;
+        wasm.init();
+        draw(wasm);
+        // what a test reads: the rows the page shows, and the text of a file the host holds
+        window.lazytodo = {
+          ready: () => true,
+          screen: () => Array.from(document.querySelectorAll("#screen .row")).map((row) => row.textContent),
+          file: (name) => {
+            for (let index = 0; index < wasm.file_count(); index += 1) {
+              const length = wasm.file_len(index, 0);
+              let path = "";
+              for (let at = 0; at < length; at += 1) path += String.fromCodePoint(wasm.file_char(index, 0, at));
+              if (!path.endsWith(name)) continue;
+              const body = wasm.file_len(index, 1);
+              let text = "";
+              for (let at = 0; at < body; at += 1) text += String.fromCodePoint(wasm.file_char(index, 1, at));
+              return text;
+            }
+            return null;
+          },
+          press: (key) => press(wasm, key),
+        };
+        document.addEventListener("keydown", (event) => {
+          if (press(wasm, event)) event.preventDefault();
+        });
+        return true;
+      });
+      window.lazytodoReady = ready;
+    </script>
+  </body>
+</html>

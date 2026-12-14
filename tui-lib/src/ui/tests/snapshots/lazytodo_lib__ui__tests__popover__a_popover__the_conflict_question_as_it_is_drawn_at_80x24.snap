@@ -1,0 +1,28 @@
+---
+source: tui-lib/src/ui/tests/popover.rs
+expression: "masked(&app, &screen(&app).join(\"\\n\"))"
+---
+ ✅  lazytodo · …/<tree>
+╭ [1] files ──────── ‹ ✔ › ──╮╭ ● [0] web/TODOs.md ────────────────────────────╮
+│web/TODOs.md  1/1           ││1 - [✔] a                                       │
+│                            ││                                                │
+│                            ││                                                │
+│                            ││                                                │
+│                            ││                                                │
+│                            ││                                                │
+│   ╭ ! changed on disk ──────────────────────────────────────────────────╮    │
+│   │ web/TODOs.md changed on disk since it was read.                     │    │
+│   │ Your change could not be applied.                                   │    │
+╰───│ Your version is in web/TODOs.md.new.                                │    │
+╭ [2╰─────────────────────────────────────────────────────────────────────╯    │
+│   ╭─────────────────────────────────────────────────────────────────────╮    │
+│   │ M keeps mine   web/TODOs.md.new (in memory)                         │    │
+│   │ T keeps theirs web/TODOs.md (on disk)                               │    │
+│   │ d copies "diff -u 'web/TODOs.md' 'web/TODOs.md.new'"                │    │
+│   │ g copies "git diff --no-index -- 'web/TODOs.md' 'web/TODOs.md.new'" │    │
+│   │ v copies "vim -d 'web/TODOs.md' 'web/TODOs.md.new'"                 │    │
+│   ╰─────────────────────────────── M keep mine · T take theirs · q quit ╯    │
+│                            ││                                                │
+╰────────────────────────────╯╰─────────────────────────────────────────── 1/1 ╯
+ ← files · f search · ? help · q quit · R read all again
+ M keep mine · T take theirs                                             <version>

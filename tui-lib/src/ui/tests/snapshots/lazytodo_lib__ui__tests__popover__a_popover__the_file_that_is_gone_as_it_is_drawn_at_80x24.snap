@@ -1,0 +1,28 @@
+---
+source: tui-lib/src/ui/tests/popover.rs
+expression: "crate::ui::tests::support::masked(&app, &screen(&app).join(\"\\n\"))"
+---
+ ✅  lazytodo · …/<tree>
+╭ [1] files ──────── ‹ ✔ › ──╮╭ ● [0] a/TODOs.md ──────────────────────────────╮
+│a/TODOs.md  0/1             ││1 - [ ] a                                       │
+│                            ││                                                │
+│                            ││                                                │
+│                            ││                                                │
+│                            ││                                                │
+│                            ││                                                │
+│                   ╭ gone ────────────────────────────────╮                   │
+│                   │ b/TODOs.md is not there any more,    │                   │
+│                   │ so nothing was done                  │                   │
+╰───────────────────╰─────────────────────── any key close ╯                   │
+╭ [2] index ─────────────────╮│                                                │
+│                            ││                                                │
+│                            ││                                                │
+│                            ││                                                │
+│                            ││                                                │
+│                            ││                                                │
+│                            ││                                                │
+│                            ││                                                │
+│                            ││                                                │
+╰────────────────────────────╯╰─────────────────────────────────────────── 0/1 ╯
+ ← files · f search · ? help · q quit · R read all again
+  any key close                                                          <version>

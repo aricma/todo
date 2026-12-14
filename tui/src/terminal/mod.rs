@@ -1,10 +1,11 @@
 pub mod args;
 
+mod clipboard;
 mod consts;
 mod enhanced;
 mod handle_error;
 mod hook;
-pub(crate) mod perform;
+mod key;
 mod pump;
 mod run;
 mod setup;

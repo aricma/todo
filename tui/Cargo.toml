@@ -15,7 +15,7 @@ workspace = true
 [dependencies]
 clap = { version = "4", features = ["derive"] }
 ratatui = "0.30"
-unicode-width = "0.2"
+lazytodo-lib = { path = "../tui-lib" }
 aricma-todo-lib = { path = "../lib" }
 
 [dev-dependencies]
