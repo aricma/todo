@@ -464,6 +464,33 @@ mod tests {
                     );
             }
 
+            "a code file leaves one section, so tab is not offered" {
+                    let (_tmp, mut app) = crate::testing::app(&[
+                        ("TODOs.md", "- [ ] one\n"),
+                        ("src/retry.rs", "// TODO: retry\n"),
+                    ]);
+                    crate::testing::overview(&mut app);
+                    let row = app
+                        .rows
+                        .iter()
+                        .position(|row| {
+                            matches!(
+                                row,
+                                crate::state::row::Row::File(at)
+                                    if app.files[*at].path.ends_with("retry.rs")
+                            )
+                        })
+                        .expect("the code file is a row");
+                    app.move_cursor(row);
+                    app.preview_row().unwrap();
+                    assert!(app.is_comment_file(), "the open file is code");
+
+                    let line = super::super::general_keys(&app).join(" · ");
+                    must_not_contain(&line, "tab");
+                    assert_eq!(app.focus_target(true), None, "tab has nowhere to go");
+                    assert_eq!(app.focus_target(false), None, "shift+tab either");
+            }
+
             "the arrow hint with a deep path reads as the file" {
                     let (_tmp, mut app) = crate::testing::app(&[
                         ("a/deeply/nested/place/where/TODOs.md", "- [ ] a\n"),
