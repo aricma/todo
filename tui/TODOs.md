@@ -20,7 +20,6 @@ they were written in; `## Done ✅` is the record of how each one was decided.
 - [ ] (D) add a bar in the middle between the left and right panels and add a keybinding to select this bar and the key arrows left and right to move it to basically support resizing of the relation of left and right where the default is 1:2 #config #feat #ux #panels
 - [ ] (D) add a config for lazytodo like a .lazytodorc which ist part of the installation and which hold prefilled config opeions for the files and comment todo patters we can read #config #feat
 - [ ] (D) add a quick filter for done and undone todos in search #feat #search
-- [ ] (D) add a stat for files tags and assignments in the file panel for the overview, files for the todos MD and code tabs and tags and assignments stats for the collections tabs; all stats go into the bottom right corner #ux #stats #feat
 - [ ] (D) add more vim bindings like k/j for moving — deferred, not dropped: `j`/`k` were added and removed again because half a vim keymap teaches the wrong reflex (`h` is hide, `l` has nothing to be, `dd` would skip the question). RFC-025 fences the later work: vim comes as one opt-in keymap (`--vim` or a setting), in it a key is the vim command itself, and the default keys stay self-explaining for people who do not live in vim #vim #feat #keys
 - [ ] (D) be able to turn off the checkmark for the markdwon check box via settings #config #ux
 - [ ] (D) can the new todo modal also be a vim render reading the vimrc? #vim #feat #modals
