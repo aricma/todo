@@ -1,0 +1,23 @@
+[package]
+name = "tui-web"
+version = "0.2.0"
+edition = "2021"
+license = "MIT"
+description = "The screen in a browser: the library built to wasm, drawn into a page"
+
+# A cdylib for the page, and a lib so `cargo check` and the tests can see it.
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+# a browser has no terminal, so the crossterm backend and everything native are off
+lazytodo-lib = { path = "../tui-lib", default-features = false }
+# the entry, the doc and the scan are the domain library types a host answers with
+aricma-todo-lib = { path = "../lib" }
+ratatui = { version = "0.30", default-features = false }
+
+# This crate is the border: a page calls plain functions by symbol name, and `no_mangle` is
+# what a wasm export is. It is the one crate the workspace's `forbid(unsafe_code)` does not
+# cover, and it still holds no `unsafe` block: the attribute is the whole of it.
+[lints.rust]
+unsafe_code = "allow"

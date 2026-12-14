@@ -1,5 +1,22 @@
-/target
-/dist
-/tmp
+# One list for the whole tree: everything here is ignored at every level, because the same
+# things are produced by every crate and every build.
+#
+# `target/` is a cargo build, wherever a crate sits: the workspace has one at the root, and a
+# crate outside the workspace (`browser-tests/`) has its own.
+target/
+
+# A build's output by any other name: the release packs archives here, and a web build puts a
+# page here.
+dist/
+
+# Scratch: a checkout for the perf run, plans, a one-off script. Never committed, never shared.
+tmp/
+
+# The page `tui-web/www/build.mjs` writes: the template and the crate are the source.
+tui-web/www/index.html
+
+# macOS writes this beside a file you looked at, wherever that file is.
 .DS_Store
+
+# The ctags file `tags`, from an editor, at any level.
 tags

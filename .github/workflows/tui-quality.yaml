@@ -7,6 +7,13 @@ on:
         description: The commit to check. Empty means the commit that called this.
         type: string
         required: false
+      os:
+        # A caller that runs the browser on Linux only needs the checks on Linux to hold first,
+        # so it asks for that machine and lets the browser wait for it (ci.yaml does this).
+        description: The machines to check on, as a JSON list.
+        type: string
+        required: false
+        default: '["ubuntu-24.04","macos-latest","windows-latest"]'
 
 permissions:
   contents: read
@@ -20,7 +27,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, macos-latest, windows-latest]
+        os: ${{ fromJSON(inputs.os) }}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
@@ -47,6 +54,14 @@ jobs:
         run: |
           cargo clippy --workspace --all-targets -- -D warnings
           echo "lint: no warnings, with pedantic denied"
+
+      # The screen is also a library a browser builds. This is the whole contract: no
+      # filesystem, no process, no thread, and the wasm target compiles it.
+      - name: The browser build of the screen
+        shell: bash
+        run: |
+          cargo check -p lazytodo-lib --no-default-features --target wasm32-unknown-unknown
+          echo "wasm: the screen compiles with nothing native in it"
 
       - name: Test
         shell: bash
@@ -75,8 +90,7 @@ jobs:
             git -C tmp/linux reset --hard --quiet FETCH_HEAD
           fi
           echo "tree: $(git -C tmp/linux rev-parse --short HEAD), $(git -C tmp/linux ls-files | wc -l) files"
-          cd tui
-          cargo test --release --bin lazytodo -- --ignored --nocapture --test-threads=1
+          cargo test --release -p lazytodo-lib -- --ignored --nocapture --test-threads=1
           echo "perf: the first frame is drawn before the tree is read"
 
       - name: Build

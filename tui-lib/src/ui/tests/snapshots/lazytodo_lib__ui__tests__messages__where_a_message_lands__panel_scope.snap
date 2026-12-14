@@ -1,0 +1,24 @@
+---
+source: tui-lib/src/ui/tests/messages.rs
+expression: "super::support::masked(&tidy, &screen_at(&tidy, 96, 20).join(\"\\n\"))"
+---
+ ✅  lazytodo · …/<tree>
+╭ [1] files ───────────────────────╮╭ ● [0] TODOs.md ──────────────────────────────────────────╮
+│TODOs.md  0/2                     ││1 # a                                                     │
+│                                  ││2                                                         │
+│                                  ││3 - [ ] (A) one                                           │
+│                                  ││4 - [ ] (B) two                                           │
+╰──────────────────────────────────╯│                                                          │
+╭ [2] index ───────────────────────╮│                                                          │
+│# a                               ││                                                          │
+│                                  ││                                                          │
+│                                  ││                                                          │
+╰──────────────────────────────────╯│                                                          │
+╭ [3] history ─────────────────────╮│                                                          │
+│                                  ││                                                          │
+│                                  ││                                                          │
+│                                  ││                                                          │
+│                                  ││[note] nothing to tidy                                    │
+╰──────────────────────────────────╯╰───────────────────────────────────────────────────── 0/2 ╯
+ ← files · f search · ? help · q quit
+ ↑/↓ nav · x check · K / J move · d delete · n add · e edit · A-D prio · F tidy · y copy <version>

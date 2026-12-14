@@ -1,0 +1,17 @@
+[package]
+name = "browser-tests"
+version = "0.0.0"
+edition = "2021"
+publish = false
+description = "What the screen must do in a browser: the page, driven as a person drives it"
+
+# Outside the workspace on purpose: a browser test needs a browser. Build the page first with
+# `node tui-web/www/build.mjs`, then `cargo test --manifest-path browser-tests/Cargo.toml`.
+
+[dependencies]
+
+[dev-dependencies]
+behave = "0.9"
+# no TLS: the driver talks over stdio, and the browser is on this machine
+playwright-rs = { version = "0.22", default-features = false, features = ["ring"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }

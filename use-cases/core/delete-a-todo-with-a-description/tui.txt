@@ -4,5 +4,6 @@ key: d
 # the question counts what goes with the line
 wait: 2 description lines
 key: Y
-wait: keep me
-screen: 0/1
+# the tally is the screen the delete has landed on: the line, and the question with it, are gone
+wait: 0/1
+screen: keep me

@@ -6,3 +6,5 @@
 [toolchain]
 channel = "1.96.0"
 components = ["rustfmt", "clippy"]
+# The browser build: `lazytodo-lib` must compile for it with no default features (RFC-075).
+targets = ["wasm32-unknown-unknown"]

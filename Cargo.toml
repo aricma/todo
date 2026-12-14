@@ -1,8 +1,10 @@
 [workspace]
-# One project, four parts: the markdown rules in `lib/`, the two clients over
-# them — `aricma-todo` (cli) and `lazytodo` (tui) — and the `testkit` their
-# suites share.
-members = ["lib", "cli", "tui", "testkit"]
+# One project: the markdown rules in `lib/`, the two clients over them — `aricma-todo`
+# (cli) and `lazytodo` (tui) — the screen they share as `tui-lib`, and the `testkit` the
+# suites use.
+members = ["lib", "cli", "tui", "tui-lib", "tui-web", "testkit"]
+# A browser test needs a browser: built and run on its own, not by `cargo test --workspace`.
+exclude = ["browser-tests"]
 resolver = "2"
 
 [workspace.package]

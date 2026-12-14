@@ -1,0 +1,28 @@
+---
+source: tui-lib/src/ui/tests/popover.rs
+expression: "crate::ui::tests::support::masked(&app, &screen(&app).join(\"\\n\"))"
+---
+ ✅  lazytodo · …/<tree>
+╭ [1] files ──────── ‹ ✔ › ──╮╭ ● [0] TODOs.md ────────────────────────────────╮
+│TODOs.md  0/1  #1           ││1 # inbox                                       │
+│                            ││2                                               │
+│                            ││3 - [ ] pay rent #home                          │
+│                            ││                                                │
+│                            ││                                                │
+│                            ││                                                │
+│            ╭ edit · todo title ────────────────────────────────╮             │
+│            │ pay rent #home                                    │             │
+│            ╰──────── esc cancel · tab description · enter save ╯             │
+╰────────────╭ description ──────────────────────────────────────╮             │
+╭ [2] index ─│                                                   │             │
+│# inbox  0/1╰─────────────────────── tab title · enter new line ╯             │
+│                            ││                                                │
+│                            ││                                                │
+│                            ││                                                │
+│                            ││                                                │
+│                            ││                                                │
+│                            ││                                                │
+│                            ││                                                │
+╰────────────────────────────╯╰─────────────────────────────────────── 0/1  #1 ╯
+ ← files · f search · ? help · q quit · R read all again
+ esc cancel · tab description · enter save                               <version>

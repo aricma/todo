@@ -1,10 +1,10 @@
 use aricma_todo_lib::error::Error;
 
 use super::consts::READING_WAIT;
-use super::perform::perform;
-use crate::state::App;
-use crate::ui;
-use crate::ui::{MIN_HEIGHT, MIN_WIDTH};
+use lazytodo_lib::{draw, perform, Action, App, MIN_HEIGHT, MIN_WIDTH};
+
+use super::clipboard::copy;
+use super::key;
 
 pub fn pump(terminal: &mut ratatui::DefaultTerminal, app: &mut App) -> Result<(), Error> {
     use ratatui::crossterm::cursor::SetCursorStyle;
@@ -20,7 +20,7 @@ pub fn pump(terminal: &mut ratatui::DefaultTerminal, app: &mut App) -> Result<()
             )));
         }
         app.take_reports();
-        terminal.draw(|frame| ui::draw(frame, app))?;
+        terminal.draw(|frame| draw(frame, app))?;
         // a bar, not the block a terminal defaults to: a block hides the letter the caret
         // sits on, and a search is read one letter at a time
         if app.in_a_field() != bar {
@@ -32,7 +32,7 @@ pub fn pump(terminal: &mut ratatui::DefaultTerminal, app: &mut App) -> Result<()
             };
             let _ = ratatui::crossterm::execute!(std::io::stdout(), shape);
         }
-        if let Some(error) = app.failed.take() {
+        if let Some(error) = app.take_failure() {
             return Err(error);
         }
         // nothing is on a timer: only a walk in flight asks to be woken (RFC-061 rule 1).
@@ -40,12 +40,16 @@ pub fn pump(terminal: &mut ratatui::DefaultTerminal, app: &mut App) -> Result<()
             continue;
         }
         let action = match event::read()? {
-            Event::Key(key) if key.kind == KeyEventKind::Press => app.on_key(key),
+            // the terminal's key is the screen's key: one conversion, at the border
+            Event::Key(key) if key.kind == KeyEventKind::Press => app.on_key(key::of(key)),
             Event::Paste(text) => app.on_paste(&text),
             _ => continue,
         };
         if let Some(action) = action {
-            perform(app, action);
+            // the one action the library will not do: a clipboard is the frontend's
+            if let Some(Action::Copy { text }) = perform(app, action) {
+                copy(&text);
+            }
         }
     }
     Ok(())

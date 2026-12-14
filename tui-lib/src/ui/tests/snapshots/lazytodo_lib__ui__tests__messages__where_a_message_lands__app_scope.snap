@@ -1,0 +1,24 @@
+---
+source: tui-lib/src/ui/tests/messages.rs
+expression: "super::support::masked(&copied, &screen_at(&copied, 96, 20).join(\"\\n\"))"
+---
+ ✅  lazytodo · …/<tree>                                      copied - [ ] pay rent #home
+╭ [1] files ───────────────────────╮╭ ● [0] TODOs.md ──────────────────────────────────────────╮
+│TODOs.md  0/1  #1                 ││1 # a                                                     │
+│#home  0/1                        ││2                                                         │
+│                                  ││3 - [ ] pay rent #home                                    │
+│                                  ││                                                          │
+╰──────────────────────────────────╯│                                                          │
+╭ [2] index ───────────────────────╮│                                                          │
+│# a                               ││                                                          │
+│                                  ││                                                          │
+│                                  ││                                                          │
+╰──────────────────────────────────╯│                                                          │
+╭ [3] history ─────────────────────╮│                                                          │
+│                                  ││                                                          │
+│                                  ││                                                          │
+│                                  ││                                                          │
+│                                  ││                                                          │
+╰──────────────────────────────────╯╰───────────────────────────────────────────────── 0/1  #1 ╯
+ ← files · f search · ? help · q quit
+ ↑/↓ nav · x check · K / J move · d delete · n add · e edit · A-D prio · F tidy · y copy <version>

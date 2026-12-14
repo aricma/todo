@@ -1,0 +1,64 @@
+name: Browser
+
+# The screen also runs in a page: the library compiled to wasm, drawn into a DOM by
+# `tui-web/www`. The scenarios in `browser-tests` are the ones a person would check there, and
+# they are what says the library is really portable rather than merely compiling (RFC-075).
+#
+# It is a workflow of its own because it needs a browser and the checks do not, so a browser
+# failure never hides a Rust one. `ci.yaml` calls it, and a person can run it by itself from the
+# Actions list; it has no trigger of its own beyond that.
+
+# Never `pull_request_target`: it runs a fork's code with this repository's secrets.
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  scenarios:
+    # a page build, a browser download on a cold cache, and the scenarios
+    timeout-minutes: 20
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install the pinned toolchain
+        shell: bash
+        run: |
+          channel=$(sed -n 's/^channel = "\(.*\)"/\1/p' rust-toolchain.toml)
+          rustup toolchain install "$channel"
+          echo "toolchain $channel is ready, with the wasm target it names"
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Keep the browser between runs
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium
+
+      - name: Build the page
+        shell: bash
+        run: node tui-web/www/build.mjs
+
+      # The wasm is what the page drives, so the same checks run here too: a browser failure is
+      # then about the DOM, not about the screen.
+      - name: The same scenarios, without a browser
+        shell: bash
+        run: node tui-web/tests/the-wasm-screen.mjs
+
+      # A browser build belongs to a Playwright version (1.65.2 drives chromium-1255), so the
+      # version is read from the crate rather than guessed: any other install fails with
+      # "Executable doesn't exist".
+      - name: Install the browser this crate drives
+        shell: bash
+        run: |
+          version=$(cargo run -q --manifest-path browser-tests/Cargo.toml --example the-playwright-version)
+          echo "playwright $version"
+          npx --yes "playwright@$version" install --with-deps chromium
+
+      - name: The scenarios in a real browser
+        shell: bash
+        run: cargo test --manifest-path browser-tests/Cargo.toml -- --test-threads=1

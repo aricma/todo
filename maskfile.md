@@ -52,7 +52,29 @@ LINUX="$MASKFILE_DIR/tmp/linux"
 if [ ! -d "$LINUX" ]; then
     git clone --depth=1 --single-branch --quiet https://github.com/torvalds/linux "$LINUX" || exit 1
 fi
-cd "$MASKFILE_DIR/tui" && cargo test --release --bin lazytodo -- --ignored --nocapture --test-threads=1
+cargo test --release -p lazytodo-lib -- --ignored --nocapture --test-threads=1
+```
+
+### wasm
+
+> The screen as a browser builds it: nothing native, and the wasm target.
+
+```sh
+cargo check -p lazytodo-lib --no-default-features --target wasm32-unknown-unknown
+```
+
+### browser
+
+> What the screen must do in a browser, against the page built from this tree.
+
+Builds the page, installs the browser the crate drives (the first time), and runs the suite.
+`browser-tests` is outside the workspace, so `mask test` never asks for a browser.
+
+```sh
+node tui-web/www/build.mjs || exit 1
+version=$(cargo run -q --manifest-path browser-tests/Cargo.toml --example the-playwright-version) || exit 1
+npx --yes "playwright@$version" install --with-deps chromium || exit 1
+cargo test --manifest-path browser-tests/Cargo.toml || exit 1
 ```
 
 ## build

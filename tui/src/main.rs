@@ -1,20 +1,13 @@
 #![forbid(unsafe_code)]
 
-mod disk;
 mod helpers;
-#[cfg(test)]
-mod startup_tests;
-mod state;
 mod terminal;
-#[cfg(test)]
-mod testing;
-mod text;
-mod ui;
 
 use std::process::ExitCode;
 
 use clap::Parser;
-use state::App;
+use lazytodo_lib::host::NativeHost;
+use lazytodo_lib::App;
 use terminal::args::Args;
 
 fn main() -> ExitCode {
@@ -28,7 +21,8 @@ fn main() -> ExitCode {
     if let Err(error) = terminal::setup() {
         return terminal::fail(&error);
     }
-    let mut app = match App::open(&path) {
+    // the screen names no filesystem: this is the world it is given (RFC-075)
+    let mut app = match App::open(Box::new(NativeHost), &path) {
         Ok(app) => app,
         Err(error) => return terminal::fail(&error),
     };

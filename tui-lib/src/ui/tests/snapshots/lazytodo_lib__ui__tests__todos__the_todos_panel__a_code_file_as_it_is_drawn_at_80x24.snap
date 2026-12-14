@@ -1,0 +1,28 @@
+---
+source: tui-lib/src/ui/tests/todos.rs
+expression: "masked(&app, &screen(&app).join(\"\\n\"))"
+---
+ ✅  lazytodo · …/<tree>/retry.rs
+╭ ● [0] retry.rs ──────────────────────────────────────────────────────────────╮
+│1 fn main() {                                                                 │
+│2     back_off();                                                             │
+│3     // TODO: wire it up                                                     │
+│4     retry();                                                                │
+│5 }                                                                           │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+╰─────────────────────────────────────────────────────────────────────────── 1 ╯
+ f search · ? help · q quit · R read all again
+ ↑/↓ nav · A-D prio · e edit · d delete · y copy · r read file           <version>

@@ -7,7 +7,7 @@ use std::path::PathBuf;
 
 use clap::{ArgAction, Parser};
 
-use crate::text;
+use lazytodo_lib::text;
 
 #[derive(Debug, Parser)]
 // the same number the status bar must_contain, v and all: two spellings of one version
