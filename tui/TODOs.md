@@ -6,7 +6,6 @@ Priority first, then the shortest way to get it. Within a priority the order is 
 they were written in; `## Done ✅` is the record of how each one was decided.
 
 - [ ] (A) creating a new file should not need to wait for the tree walk to be finished ... we can create the new file and if we see it exists we tell the user via a message #ux #bug #perf
-- [ ] (A) a missing h2 next to the 'Done' h2 forces todos into the done heading during format #bug #format
 - [ ] (A) I would like to have a loding indecator for when we read files and walk the tree ... this helps with large repos #ux #perf
 - [ ] (A) we experiance performance issues with larger files #perf #bug #ux #files #todos
       can we read large files in the background but only for stats and we only ever keep the amount of rows in memory that we also can display on the screen
@@ -76,6 +75,8 @@ they were written in; `## Done ✅` is the record of how each one was decided.
 
 
 ## Done ✅
+
+- [x] (A) a missing h2 next to the 'Done' h2 forces todos into the done heading during format #bug #format — done, and turned into a rule pipeline: the reported todo was written under `## Done ✅` and the tidy never moved an undone todo out of that chapter, so a priority sorted it to the top of the done chapter. The format is now two lists of one-thing rules in `aricma-todo-lib` (`format::VERIFIERS`, `format::FORMATTERS`, RFC-076): verifiers read the file and return a `Report` (sentence → lines, plus the panel's own messages, duplicates dropped on merge), formatters rewrite the whole file in one order and are idempotent; the `Message` model moved into the library with them. Rules in order: checkbox case, priority case, the inbox chapter (first), the done chapter (last), todos with no chapter into the inbox, undone todos out of the done chapter, finished todos into the done chapter, sort each chapter, the description's column, the blank lines; a new or wordless inbox/done chapter gets a sentence saying what belongs in it. A heading added in the outline lands in front of the done chapter (`Placement::BeforeHeading`). `--format` and `F` are the same list now, `--check` is the verifiers; the table cases live in `lib/src/format/cases.rs` (`{what, given, expected}`). Tests: 16 format cases (each also idempotent) and 12 verify cases, red first.
 
 - [x] (A) when looking at code files the tab or shift+tab key hints should be gone, hidden, and disabled #bug #ux — done: the bar named a key that did nothing. `App::focus_target` walked `sections()`, and a code file open in a folder session draws the files panel only — its todos are comments, so there is no index to swap with — so `tab` and `shift+tab` computed a next section that was the one the cursor was already in, and the bar read `tab files`. `focus_target` now answers `None` when the sidebar has fewer than two sections: the hint is not drawn (`general_keys` asks that same function for the panel it would reach, so there is no second list to keep true) and the key is disabled (`focus` lands nowhere). The view and a single-file session were already silent for the same reason. RFC-031 rule 3 says a walk needs somewhere to go, the manual's key row says so, CHANGELOG under Fixed. Test: `a code file leaves one section, so tab is not offered` (red first, with `tab files` in the bar).
 
