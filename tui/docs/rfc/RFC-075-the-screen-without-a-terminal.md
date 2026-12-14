@@ -36,8 +36,9 @@ library with a seam for the world, and the terminal became its first frontend.
    hands it back rather than swallowing it, so a frontend that forgets it is a compile error's
    worth of visibility, not a silent loss.
 7. **A native host and a browser host MUST both be exercised**: the terminal's own suites run
-   through `NativeHost`, so the seam is tested where it is cheap, and the wasm build is checked in
-   CI. A page that draws the wrong thing is then a drawing bug, not a portability bug.
+   through `NativeHost`, so the seam is tested where it is cheap, and CI builds the wasm and
+   drives the page in a browser. A page that draws the wrong thing is then a drawing bug, not a
+   portability bug.
 8. **The native binary MUST NOT change**: the same keys, the same screens, the same snapshots. A
    split that changes behaviour is a different decision.
 
