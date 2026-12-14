@@ -12,6 +12,12 @@ rename is part of cutting the release.
 
 ### Changed
 
+Every file now has two chapters: `## Inbox` first, where open todos that are not under a chapter
+of their own are gathered — including an open todo written under `## Done ✅` — and `## Done ✅`
+last, where finished todos live. A chapter that is missing is added with a sentence saying what
+belongs in it, and tidying the file gives every chapter its sorted block of todos again.
+Formatting a file now does the whole of that, on the command line too.
+
 `Tab` and `Shift-Tab` are no longer offered when the sidebar has a single section, which is the
 screen with a code file open: the key used to be named there, cycling to the panel the cursor was
 already in, and it now does nothing.
