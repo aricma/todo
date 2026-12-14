@@ -813,10 +813,23 @@ dependencies = [
  "clap",
  "datatest-stable",
  "insta",
+ "lazytodo-lib",
  "portable-pty",
  "ratatui",
  "tempfile",
  "testkit",
+ "vt100",
+]
+
+[[package]]
+name = "lazytodo-lib"
+version = "0.2.0"
+dependencies = [
+ "aricma-todo-lib",
+ "behave",
+ "insta",
+ "ratatui",
+ "tempfile",
  "unicode-width",
  "vt100",
 ]
@@ -1891,6 +1904,15 @@ name = "time-core"
 version = "0.1.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9e1c906769ad99c88eaa54e728060edef082f8e358ff32030cb7c7d315e81109"
+
+[[package]]
+name = "tui-web"
+version = "0.2.0"
+dependencies = [
+ "aricma-todo-lib",
+ "lazytodo-lib",
+ "ratatui",
+]
 
 [[package]]
 name = "typenum"
