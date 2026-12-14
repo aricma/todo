@@ -194,6 +194,9 @@ impl Host for Shared {
     fn folders_in(&self, path: &std::path::Path) -> Vec<String> {
         self.0.folders_in(path)
     }
+    fn holds_a_todo_file(&self, folder: &std::path::Path) -> bool {
+        self.0.holds_a_todo_file(folder)
+    }
     fn leave_a_copy(
         &self,
         original: &std::path::Path,

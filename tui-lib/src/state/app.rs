@@ -825,7 +825,7 @@ impl App {
             })
             .flatten();
         let was = self.task_idx;
-        self.items = collections::gather(&self.files, collection)?;
+        self.items = collections::gather(&self.files, collection, &|path| self.host.read(path))?;
         self.collection = Some(collection.clone());
         self.task_idx = match kept {
             Some((path, line, body)) => self
@@ -1168,7 +1168,7 @@ impl App {
     }
 
     pub fn place_search_message(&mut self) {
-        let said = self.search.refresh(&self.files).is_some();
+        let said = self.search.refresh(&self.files, &*self.host).is_some();
         if said {
             self.notify(&Event::SearchMiss);
         }

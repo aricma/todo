@@ -1,10 +1,11 @@
 //! The todos of one collection, read from the files that carry it.
 
+use std::path::Path;
+
 use crate::discover::Entry;
 use crate::doc::Doc;
 use crate::error::Error;
 use crate::model::{Collection, Item, Kind, Prio};
-use crate::store;
 
 /// Every todo carrying this collection, in four levels: the files the way the file list
 /// sorts them, inside a file the open todos before the done ones, and inside each of those
@@ -15,7 +16,13 @@ use crate::store;
 /// still owed comes first and a finished todo is out of the way. A file that cannot be read
 /// fails the whole gather: half a collection that looks whole is worse than a message saying
 /// why.
-pub fn gather(entries: &[Entry], collection: &Collection) -> Result<Vec<Item>, Error> {
+/// `read` is where a file's text comes from: the disk for a terminal, the host that keeps the
+/// files for a browser, which has none (RFC-075).
+pub fn gather(
+    entries: &[Entry],
+    collection: &Collection,
+    read: &dyn Fn(&Path) -> Result<String, Error>,
+) -> Result<Vec<Item>, Error> {
     let mut items = Vec::new();
     for entry in entries {
         // only the files that actually mention it: the scan already said which
@@ -26,8 +33,8 @@ pub fn gather(entries: &[Entry], collection: &Collection) -> Result<Vec<Item>, E
         {
             continue;
         }
-        let loaded = store::load(&entry.path)?;
-        let doc = Doc::parse_at(&entry.path, &loaded.text);
+        let text = read(&entry.path)?;
+        let doc = Doc::parse_at(&entry.path, &text);
         for task in doc.tasks() {
             let carries = match collection.kind {
                 Kind::Tag => task.tags.iter().any(|tag| tag.as_str() == collection.name),
@@ -97,6 +104,7 @@ mod tests {
                 count: 4,
                 done: 1,
             },
+            &crate::store::text,
         )
         .unwrap();
         let bodies: Vec<&str> = items.iter().map(|item| item.body.as_str()).collect();
@@ -130,6 +138,7 @@ mod tests {
                 count: 0,
                 done: 0,
             },
+            &crate::store::text,
         )
         .unwrap();
         assert!(items.is_empty());

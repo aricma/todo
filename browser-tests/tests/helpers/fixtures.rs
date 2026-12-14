@@ -19,7 +19,7 @@ pub const OPEN_TODO: &str = "cache the page";
 /// The same todo, as the open file says it before anything happens.
 pub const OPEN_TODO_LINE: &str = "- [ ] (B) cache the page #infra";
 /// The first todo of the file beside it, which must not move.
-pub const BESIDE_TODO_LINE: &str = "- [ ] (A) pay rent #home";
+pub const BESIDE_TODO_LINE: &str = "- [ ] (A) pay rent #home @sam";
 
 /// The box the view opens for a new todo. The files panel's own box asks for a new todo *file*
 /// and has a different title, so this is what tells the two apart.
@@ -28,6 +28,16 @@ pub const NEW_TODO_FIELD: &str = "new · todo title";
 /// What the open file reads once its first todo is checked: the same line, checked, and nothing
 /// else changed.
 pub const CHECKED_OPEN_FILE: &str = "- [x] (B) cache the page #infra\n";
+
+/// The tag collection the fixture carries, as its panel title draws it. The todo under it is the
+/// one beside the open file: `BESIDE_TODO_LINE`.
+pub const HOME_COLLECTION: &str = "[0] #home todos";
+/// The person collection the fixture carries, the same todo's `@sam`.
+pub const SAM_COLLECTION: &str = "[0] @sam todos";
+
+/// What a browser's `std::fs` answers with when something reads a file by path instead of asking
+/// the host. The collections showed it as a warning until they read through the host (RFC-075).
+pub const NO_FILESYSTEM: &str = "operation not supported on this platform";
 
 /// The todo a scenario types, and what it becomes once the field is added.
 pub const TYPED: &str = "buy stamps #home";

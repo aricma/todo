@@ -6,6 +6,14 @@ use std::path::Path;
 use super::Loaded;
 use crate::error::Error;
 
+/// Read a file as UTF-8 and keep only its text.
+///
+/// What a helper that parses a file wants: the whole of `load` without the path, since it
+/// already has one.
+pub fn text(path: &Path) -> Result<String, Error> {
+    Ok(load(path)?.text)
+}
+
 /// Read a file as UTF-8. Never lossy: bytes that are not UTF-8 are an error.
 pub fn load(path: &Path) -> Result<Loaded, Error> {
     let bytes = fs::read(path)?;

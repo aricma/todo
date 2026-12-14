@@ -229,7 +229,7 @@ mod tests {
         let source = "- [ ] (A) @dave fix you #bug\n- [x] plain\n";
         fs::write(&path, source).unwrap();
         let files = crate::discover::scan(&path).unwrap().entries;
-        let exported = crate::ops::write(&files, Format::Json).unwrap();
+        let exported = crate::ops::write(&files, Format::Json, &crate::store::text).unwrap();
         let mut imported = Doc::parse("");
         append(&mut imported, &exported.text, Format::Json).unwrap();
         assert_eq!(imported.render(), source);
