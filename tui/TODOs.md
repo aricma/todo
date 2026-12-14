@@ -10,7 +10,6 @@ they were written in; `## Done ✅` is the record of how each one was decided.
 - [ ] (A) I would like to have a loding indecator for when we read files and walk the tree ... this helps with large repos #ux #perf
 - [ ] (A) we experiance performance issues with larger files #perf #bug #ux #files #todos
       can we read large files in the background but only for stats and we only ever keep the amount of rows in memory that we also can display on the screen
-- [ ] (A) when looking at code files the tab or shift+tab key hints should be gone, hidden, and disabled #bug #ux
 - [ ] (B) we need to up the limit of files we wlk to 1M #perf #files
 - [ ] (C) add a functionality for lazytodo to check if there is an update with the help of the install.sh and the aricma/registry.json, we should be able to see if there is an update and show the curl command to do the update #feat #release
 - [ ] (C) add auto fix hints for the headdings panel, if an h1 or h2 for 'Done ✅' is missing we are adding a hint that can be approved by navigating to it and press Y  for now we do not allow to dismiss any hint since we do not have state other then the pure files BUT we do allow to press h to hide or unhide the hints #feat #ux #todos
@@ -77,6 +76,8 @@ they were written in; `## Done ✅` is the record of how each one was decided.
 
 
 ## Done ✅
+
+- [x] (A) when looking at code files the tab or shift+tab key hints should be gone, hidden, and disabled #bug #ux — done: the bar named a key that did nothing. `App::focus_target` walked `sections()`, and a code file open in a folder session draws the files panel only — its todos are comments, so there is no index to swap with — so `tab` and `shift+tab` computed a next section that was the one the cursor was already in, and the bar read `tab files`. `focus_target` now answers `None` when the sidebar has fewer than two sections: the hint is not drawn (`general_keys` asks that same function for the panel it would reach, so there is no second list to keep true) and the key is disabled (`focus` lands nowhere). The view and a single-file session were already silent for the same reason. RFC-031 rule 3 says a walk needs somewhere to go, the manual's key row says so, CHANGELOG under Fixed. Test: `a code file leaves one section, so tab is not offered` (red first, with `tab files` in the bar).
 
 was two symptoms of one cause. A folder of screenshots filled the files panel with rows saying
 they were too long to read, and one PNG answered as unreadable, because the walk treated every
