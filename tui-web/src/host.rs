@@ -21,7 +21,7 @@ impl MapHost {
         let mut files = BTreeMap::new();
         files.insert(
             PathBuf::from("/repo/TODOs.md"),
-            "# todos\n\n- [ ] (A) pay rent #home\n- [x] ship it\n".to_owned(),
+            "# todos\n\n- [ ] (A) pay rent #home @sam\n- [x] ship it\n".to_owned(),
         );
         // no heading in the second one: the session opens on the first todo of the file it
         // opens, which is what makes a page's first key a key that does something
@@ -116,6 +116,12 @@ impl Host for MapHost {
         names.sort();
         names.dedup();
         names
+    }
+
+    fn holds_a_todo_file(&self, folder: &Path) -> bool {
+        self.files.borrow().keys().any(|path| {
+            path.parent() == Some(folder) && lazytodo_lib::state::create::is_a_todo_file(path)
+        })
     }
 
     fn leave_a_copy(&self, original: &Path, text: &str) -> Result<PathBuf, Error> {

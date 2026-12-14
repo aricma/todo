@@ -59,6 +59,10 @@ impl Host for NativeHost {
         disk::folders_in(path)
     }
 
+    fn holds_a_todo_file(&self, folder: &Path) -> bool {
+        disk::holds_a_todo_file(folder)
+    }
+
     fn leave_a_copy(&self, original: &Path, text: &str) -> Result<PathBuf, Error> {
         disk::leave_a_copy(original, text)
     }

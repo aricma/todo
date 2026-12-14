@@ -2,7 +2,7 @@ pub mod load;
 pub mod save;
 mod write;
 
-pub use load::load;
+pub use load::{load, text};
 pub use save::{overwrite, save};
 pub use write::{write, Written};
 

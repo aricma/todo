@@ -42,6 +42,9 @@ pub trait Host {
     fn delete(&self, path: &Path) -> Result<(), Error>;
     /// The folders directly under this one, in the order a person would list them.
     fn folders_in(&self, path: &Path) -> Vec<String>;
+    /// Whether a folder already holds a todo file: the question the new-file field asks before
+    /// it offers the folder's own name.
+    fn holds_a_todo_file(&self, folder: &Path) -> bool;
     /// Leave `text` beside the file as `<name>.new`, and say where it went.
     fn leave_a_copy(&self, original: &Path, text: &str) -> Result<PathBuf, Error>;
 

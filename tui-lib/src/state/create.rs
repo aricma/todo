@@ -112,7 +112,7 @@ impl Create {
         offers.extend(
             host.folders_in(&base)
                 .into_iter()
-                .filter(|name| !holds_a_todo_file(&base.join(name)))
+                .filter(|name| !host.holds_a_todo_file(&base.join(name)))
                 .map(|name| format!("{folder}{name}/"))
                 .filter(|name| name.starts_with(&wanted))
                 .take(FOLDERS),
@@ -156,11 +156,6 @@ pub fn is_a_todo_file(path: &Path) -> bool {
         && path
             .file_name()
             .is_some_and(|name| !name.to_string_lossy().trim_end_matches(".md").is_empty())
-}
-
-fn holds_a_todo_file(folder: &Path) -> bool {
-    std::fs::read_dir(folder)
-        .is_ok_and(|entries| entries.flatten().any(|entry| is_a_todo_file(&entry.path())))
 }
 
 #[cfg(test)]

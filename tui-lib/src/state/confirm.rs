@@ -28,10 +28,11 @@ pub struct Facts {
 }
 
 impl Facts {
-    /// Read off the file itself, and off the scan's entry when the file is past the line limit
-    /// and was never read: the line count and the ranks are not things the scan keeps. A file
-    /// that cannot be read says what the scan knew, because the question still has to be asked.
-    pub fn of(entry: &aricma_todo_lib::discover::Entry) -> Self {
+    /// Read off the file itself, through `host` — the disk in a terminal, the map in a browser
+    /// — and off the scan's entry when the file is past the line limit and was never read: the
+    /// line count and the ranks are not things the scan keeps. A file that cannot be read says
+    /// what the scan knew, because the question still has to be asked.
+    pub fn of(entry: &aricma_todo_lib::discover::Entry, host: &dyn crate::host::Host) -> Self {
         let mut facts = Self {
             path: entry.path.clone(),
             lines: 0,
@@ -45,10 +46,10 @@ impl Facts {
         if entry.too_long {
             return facts;
         }
-        let Ok(loaded) = aricma_todo_lib::store::load(&entry.path) else {
+        let Ok(text) = host.read(&entry.path) else {
             return facts;
         };
-        let doc = aricma_todo_lib::doc::Doc::parse_at(&loaded.path, &loaded.text);
+        let doc = aricma_todo_lib::doc::Doc::parse_at(&entry.path, &text);
         let stats = doc.stats();
         facts.lines = doc.lines().len();
         facts.todos = stats.all;

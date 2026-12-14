@@ -294,7 +294,7 @@ impl App {
 
     pub(crate) fn clear_search(&mut self) {
         if self.mode == Mode::Searching {
-            self.search.clear(&self.files);
+            self.search.clear(&self.files, &*self.host);
         }
     }
 
@@ -1086,7 +1086,7 @@ impl App {
             self.notify(&Event::StillReading);
             return None;
         }
-        let facts = Facts::of(self.selected_file()?);
+        let facts = Facts::of(self.selected_file()?, &*self.host);
         self.mode = Mode::Confirming(Confirm::File(facts));
         None
     }

@@ -9,15 +9,20 @@ use crate::discover::Entry;
 use crate::doc::Doc;
 use crate::error::Error;
 use crate::model::Task;
-use crate::store;
 
 /// Every task in every given file, as one OPS document.
-pub fn write(files: &[Entry], format: Format) -> Result<Exported, Error> {
+/// `read` is where a file's text comes from: the disk for a terminal, the host that keeps the
+/// files for a browser, which has none (RFC-075).
+pub fn write(
+    files: &[Entry],
+    format: Format,
+    read: &dyn Fn(&Path) -> Result<String, Error>,
+) -> Result<Exported, Error> {
     let mut exported = Exported::default();
     let mut tasks = Vec::new();
     for file in files.iter().filter(|file| !file.too_long) {
-        let loaded = store::load(&file.path)?;
-        let doc = Doc::parse_at(&file.path, &loaded.text);
+        let text = read(&file.path)?;
+        let doc = Doc::parse_at(&file.path, &text);
         for task in doc.tasks() {
             let where_ = format!("{}:{}", file.path.display(), task.line + 1);
             match ops(&task, Some(format!("md-{}", tasks.len() + 1))) {
@@ -321,7 +326,7 @@ mod tests {
             tmp.path(),
             &[("TODOs.md", "- [x] (A) @dave fix you #bug\n")],
         );
-        let exported = write(&files, Format::Json).unwrap();
+        let exported = write(&files, Format::Json, &crate::store::text).unwrap();
         let tasks = json(&exported);
         let task = &tasks[0];
         assert_eq!(task["title"], "@dave fix you #bug");
@@ -336,7 +341,7 @@ mod tests {
     fn a_body_without_a_priority_has_no_priority_metadata() {
         let tmp = tempfile::tempdir().unwrap();
         let files = entries(tmp.path(), &[("TODOs.md", "- [ ] plain\n")]);
-        let exported = write(&files, Format::Json).unwrap();
+        let exported = write(&files, Format::Json, &crate::store::text).unwrap();
         let tasks = json(&exported);
         let task = &tasks[0];
         assert_eq!(task["status"], "open");
@@ -347,7 +352,7 @@ mod tests {
     fn several_assignees_use_the_plural_key() {
         let tmp = tempfile::tempdir().unwrap();
         let files = entries(tmp.path(), &[("TODOs.md", "- [ ] ship @sam @aricma #x\n")]);
-        let exported = write(&files, Format::Json).unwrap();
+        let exported = write(&files, Format::Json, &crate::store::text).unwrap();
         let tasks = json(&exported);
         let metadata = &tasks[0]["metadata"];
         assert_eq!(metadata["assignees"], serde_json::json!(["sam", "aricma"]));
@@ -362,7 +367,7 @@ mod tests {
             tmp.path(),
             &[("TODOs.md", "# t\n- [ ] (A) #x @y\n- [ ] kept\n")],
         );
-        let exported = write(&files, Format::Json).unwrap();
+        let exported = write(&files, Format::Json, &crate::store::text).unwrap();
         assert_eq!(exported.skipped.len(), 1);
         assert!(
             exported.skipped[0].contains("TODOs.md:2: no title"),
@@ -380,7 +385,7 @@ mod tests {
             tmp.path(),
             &[("TODOs.md", &format!("- [ ] {long}\n- [ ] kept\n"))],
         );
-        let exported = write(&files, Format::Json).unwrap();
+        let exported = write(&files, Format::Json, &crate::store::text).unwrap();
         assert_eq!(exported.skipped.len(), 1);
         assert!(
             exported.skipped[0].contains("the OPS limit is 1024"),
@@ -395,7 +400,8 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         let files = entries(tmp.path(), &[("TODOs.md", "- [ ] a\n- [ ] b\n")]);
         for format in [Format::Csv, Format::Jsonl, Format::Yaml] {
-            let exported = write(&files, format).expect("flat formats need ids");
+            let exported =
+                write(&files, format, &crate::store::text).expect("flat formats need ids");
             assert!(!exported.text.is_empty());
         }
     }
@@ -407,7 +413,7 @@ mod tests {
             tmp.path(),
             &[("TODOs.md", "- [ ] a\n"), ("TASKS.md", "- [ ] b\n")],
         );
-        let exported = write(&files, Format::Json).unwrap();
+        let exported = write(&files, Format::Json, &crate::store::text).unwrap();
         assert_eq!(json(&exported).len(), 2);
     }
 }

@@ -70,7 +70,7 @@ wasm.key_char("x".codePointAt(0), 0);
 drawn = text();
 check("the checked todo wears a tick", drawn.includes("✔") && drawn.includes("cache the page"));
 check("the file says what the screen says", bodyOf("web/TODOs.md") === "- [x] (B) cache the page #infra\n", JSON.stringify(bodyOf("web/TODOs.md")));
-check("and the other file was not touched", bodyOf("TODOs.md").endsWith("- [ ] (A) pay rent #home\n- [x] ship it\n"), JSON.stringify(bodyOf("TODOs.md")));
+check("and the other file was not touched", bodyOf("TODOs.md").endsWith("- [ ] (A) pay rent #home @sam\n- [x] ship it\n"), JSON.stringify(bodyOf("TODOs.md")));
 
 // ---------------------------------------------------------------- 3. a todo is typed and saved
 wasm.key_char("n".codePointAt(0), 0);
@@ -81,6 +81,41 @@ named("enter");
 drawn = text();
 check("the new todo is drawn", drawn.includes("buy stamps"));
 check("and the file holds it", bodyOf("web/TODOs.md").includes("buy stamps"), JSON.stringify(bodyOf("web/TODOs.md")));
+
+// ---------------------------------------------------------------- 4. what the host answers
+// a collection, a search and the delete-file question all read the files they name, and in a
+// browser the host is the only reader: `std::fs` there answers "operation not supported on this
+// platform", which is what these three used to do
+wasm.key_named(NAMED.left, 0); // back to the files panel, where `]` steps its tabs
+wasm.key_char("]".codePointAt(0), 0);
+wasm.key_char("]".codePointAt(0), 0);
+wasm.key_char("]".codePointAt(0), 0);
+drawn = text();
+check(
+  "a tag collection opens and lists the todos that carry it",
+  drawn.includes("[0] #home todos") && drawn.includes("buy stamps #home"),
+);
+wasm.key_char("]".codePointAt(0), 0); // one tab on: assignments
+drawn = text();
+check(
+  "a person collection opens and lists the todos that name them",
+  drawn.includes("[0] @sam todos") && drawn.includes("pay rent #home @sam"),
+);
+wasm.key_char("f".codePointAt(0), 0);
+typed("cache");
+drawn = text();
+check(
+  "a search finds a word that is in a file",
+  drawn.includes("search \u00b7 1 match") && drawn.includes("cache the page"),
+);
+named("esc");
+for (let step = 0; step < 4; step += 1) wasm.key_char("[".codePointAt(0), 0);
+wasm.key_char("d".codePointAt(0), 0);
+drawn = text();
+check(
+  "the delete-file question counts what the file holds",
+  drawn.includes("2 lines, 2 todos, 1 done, 2 tags, B1"),
+);
 
 console.log(failures === 0 ? "\nthe wasm screen: all good" : `\n${failures} check(s) failed`);
 process.exit(failures === 0 ? 0 : 1);
