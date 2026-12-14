@@ -10,6 +10,12 @@ rename is part of cutting the release.
 
 ## Unreleased
 
+### Changed
+
+`Tab` and `Shift-Tab` are no longer offered when the sidebar has a single section, which is the
+screen with a code file open: the key used to be named there, cycling to the panel the cursor was
+already in, and it now does nothing.
+
 ## 0.2.0
 
 ### Added
