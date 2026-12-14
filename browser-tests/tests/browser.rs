@@ -51,6 +51,26 @@ behave! {
                 .to_contain_substr(fixtures::BESIDE_TODO_LINE)?;
         }
 
+        "a tag collection and a person collection open without a word about the filesystem" {
+            let page = setup::open();
+
+            // the files panel's tabs: three steps on from todos are topics, code and tags
+            for _ in 0..3 {
+                misc::press(&page, "]");
+            }
+            let topics = selectors::screen(&page);
+            expect!(topics.clone()).to_contain_substr(fixtures::HOME_COLLECTION)?;
+            expect!(topics.clone()).to_contain_substr(fixtures::BESIDE_TODO_LINE)?;
+            expect!(topics).not().to_contain_substr(fixtures::NO_FILESYSTEM)?;
+
+            // and one more is assignments
+            misc::press(&page, "]");
+            let people = selectors::screen(&page);
+            expect!(people.clone()).to_contain_substr(fixtures::SAM_COLLECTION)?;
+            expect!(people.clone()).to_contain_substr(fixtures::BESIDE_TODO_LINE)?;
+            expect!(people).not().to_contain_substr(fixtures::NO_FILESYSTEM)?;
+        }
+
         "a typed todo reaches the file" {
             let page = setup::open();
 
