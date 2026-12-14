@@ -355,14 +355,18 @@ telling red from green.
 
 ### Tidying a file
 
-`F` tidies the whole file. Every chapter gets its todos in one block, sorted by priority and
-then by title — A, B, C, D, then the ones with none — and every finished todo moves to the
-`## Done ✅` chapter, which is added at the end when the file has none. The blank lines are
-rebuilt too: two before a heading, one between any other two blocks, none between two todos,
-and nothing above the first line. A heading that sits *under* the one above it — a title, then
-its first section — takes one blank line instead of two, so the two read as one block. A
-sub-todo travels with the todo it belongs to, a fenced code block is left exactly as it is, and
-every description line is put in the column its todo's words start in.
+`F` tidies the whole file, and the CLI's `format` does the same thing without asking. The file
+gets two chapters it always has: `## Inbox` first, for open todos that are not filed under a
+chapter of their own — including any open todo written under `## Done ✅` — and `## Done ✅`
+last, for every finished todo, wherever it was written. A chapter the file has not got is added
+with a sentence that says what belongs in it; a chapter that has no text of its own gets that
+sentence too. Every chapter gets its todos in one block, sorted by priority and then by title —
+A, B, C, D, then the ones with none. The blank lines are rebuilt as well: two before a heading,
+one between any other two blocks, none between two todos, and nothing above the first line. A
+heading that sits *under* the one above it — a title, then its first section — takes one blank
+line instead of two, so the two read as one block. A sub-todo travels with the todo it belongs
+to, a fenced code block is left exactly as it is, and every description line is put in the
+column its todo's words start in.
 
 Only a file named for todos can be tidied — `TODOs.md`, `Tasks.md` — so a README's prose and a
 code file's code are never reordered, and the key is not offered for them. A file that is

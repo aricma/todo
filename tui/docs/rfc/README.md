@@ -111,6 +111,7 @@ Everything a person reads on screen has a name, and the names are in
 | 073 | [How a todo moves](RFC-073-how-a-todo-moves.md) | `y` yanks, `m` cuts without asking, `p` and `P` paste below or above, and the clipboard is written but never read |
 | 074 | [What the walk opens](RFC-074-what-the-walk-opens.md) | text is decided by name before anything is opened; a screenshot, a font or an archive is not read and not listed, and nothing is said about it |
 | 075 | [The screen without a terminal](RFC-075-the-screen-without-a-terminal.md) | the screen is a library with its own key types and one `Host` seam; the terminal is its first frontend, a page its second |
+| 076 | [What the format is](RFC-076-what-the-format-is.md) | the format is two lists of one-thing rules in the library, run in one order: verifiers that report, formatters that rewrite the file; every file has an inbox chapter first and a done chapter last |
 
 ### Next
 
