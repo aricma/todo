@@ -1,11 +1,11 @@
-// The browser's three workflows, run without a browser.
+// What the page must do, run without a page.
 //
 // This loads the same `.wasm` the page loads and drives it through the same exported functions
 // the page calls. What it cannot prove is the DOM; what it does prove is that the screen, the
 // keys, the host and a write all work in the wasm build — which is the part a browser only has
 // to draw (RFC-075).
 //
-//   node tui-web/tests/three-workflows.mjs [path to tui_web.wasm]
+//   node tui-web/tests/the-wasm-screen.mjs [path to tui_web.wasm]
 
 import { readFile } from "node:fs/promises";
 
@@ -82,5 +82,5 @@ drawn = text();
 check("the new todo is drawn", drawn.includes("buy stamps"));
 check("and the file holds it", bodyOf("web/TODOs.md").includes("buy stamps"), JSON.stringify(bodyOf("web/TODOs.md")));
 
-console.log(failures === 0 ? "\nthree workflows: all good" : `\n${failures} check(s) failed`);
+console.log(failures === 0 ? "\nthe wasm screen: all good" : `\n${failures} check(s) failed`);
 process.exit(failures === 0 ? 0 : 1);
