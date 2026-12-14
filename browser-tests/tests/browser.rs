@@ -54,8 +54,11 @@ behave! {
         "a typed todo reaches the file" {
             let page = setup::open();
 
+            // into the view: there `n` adds a todo to the open file, while on the files panel the
+            // same key asks for a new todo file
+            misc::press(&page, "ArrowRight");
             misc::press(&page, "n");
-            expect!(selectors::screen(&page)).to_contain_substr("esc cancel")?;
+            expect!(selectors::screen(&page)).to_contain_substr(fixtures::NEW_TODO_FIELD)?;
 
             misc::type_text(&page, fixtures::TYPED);
             misc::press(&page, "Enter");

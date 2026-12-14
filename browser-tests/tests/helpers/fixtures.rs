@@ -21,6 +21,10 @@ pub const OPEN_TODO_LINE: &str = "- [ ] (B) cache the page #infra";
 /// The first todo of the file beside it, which must not move.
 pub const BESIDE_TODO_LINE: &str = "- [ ] (A) pay rent #home";
 
+/// The box the view opens for a new todo. The files panel's own box asks for a new todo *file*
+/// and has a different title, so this is what tells the two apart.
+pub const NEW_TODO_FIELD: &str = "new · todo title";
+
 /// What the open file reads once its first todo is checked: the same line, checked, and nothing
 /// else changed.
 pub const CHECKED_OPEN_FILE: &str = "- [x] (B) cache the page #infra\n";
