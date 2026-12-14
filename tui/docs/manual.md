@@ -260,7 +260,7 @@ you are in first. `?`, `esc` and `q` close it.
 
 | key | what it does |
 | --- | --- |
-| `Tab` / `Shift-Tab` | next / previous sidebar section; loops, and never crosses to the right. The status bar names the panel it would reach (`tab index`) |
+| `Tab` / `Shift-Tab` | next / previous sidebar section; loops, and never crosses to the right. The status bar names the panel it would reach (`tab index`). When the sidebar has one section — a code file open has no index — there is nowhere for it to go, so it is not offered |
 | `0`–`2` | the panel whose title carries that number; a panel that is not on screen has no number |
 | `→` | step into the view: the file, or the collection the cursor is on |
 | `←` | cross back to the sidebar section you left |

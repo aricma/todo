@@ -22,7 +22,9 @@ is the order the keys are spent in.
 2. The right-hand panel **MUST** be the cheapest to enter and to leave: `→` into it,
    `←` back to the section it was left from — one press each, no walking.
 3. The sidebar's panels **MUST** be walked, not jumped: `tab` and `shift+tab` in rank
-   order (files, index), wrapping at both ends.
+   order (files, index), wrapping at both ends. A walk needs somewhere to go: with one
+   section in the sidebar — a code file open has no index — the key is not offered and
+   does nothing, because a key that lands where the cursor already is says nothing.
 4. Every panel **MUST** also be one number away: `0` for the right-hand panel, then `1`
    files, `2` index. A walk cannot cross into the right-hand column, and a
    person who cannot remember the order must not be stuck for a key. A panel that is not
