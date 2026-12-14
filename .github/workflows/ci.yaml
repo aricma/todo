@@ -3,6 +3,14 @@ name: CI
 # Never `pull_request_target`: it runs a fork's code with this repository's secrets.
 on:
   workflow_dispatch:
+    inputs:
+      only:
+        description: One job to run by itself, instead of everything.
+        type: choice
+        options:
+          - ""
+          - browser
+        default: ""
   pull_request:
     branches:
       - main
@@ -12,4 +20,11 @@ permissions:
 
 jobs:
   quality:
+    if: inputs.only != 'browser'
     uses: ./.github/workflows/tui-quality.yaml
+
+  # A page is a browser's, so the suite that drives one is a workflow of its own, called here
+  # rather than duplicated. It runs beside the checks, never after them.
+  browser:
+    if: inputs.only == '' || inputs.only == 'browser'
+    uses: ./.github/workflows/browser.yaml

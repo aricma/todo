@@ -7,15 +7,12 @@ pub const TICK: &str = "\u{2714}";
 
 /// A key, as a browser delivers one: the page's own listener decides what it means.
 pub fn press(session: &Session, key: &str) {
+    let expression = format!(
+        "document.dispatchEvent(new KeyboardEvent('keydown', {{ key: {key:?}, bubbles: true, cancelable: true }}))"
+    );
     session
         .runtime
-        .block_on(session.page.evaluate::<bool>(
-            "(key) => {
-                document.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
-                return true;
-            }",
-            key.to_owned(),
-        ))
+        .block_on(session.page.evaluate_value(&expression))
         .expect("the key went in");
 }
 

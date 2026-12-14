@@ -44,7 +44,7 @@ pub fn open() -> Session {
     let (playwright, browser, page) = runtime.block_on(async {
         let playwright = Playwright::launch().await.unwrap_or_else(|error| {
             panic!(
-                "the playwright driver is not installed ({error}): run `npm install --global playwright` and `npx playwright install chromium` first"
+                "no browser to drive ({error}): run `mask test browser`, which installs the one this crate expects"
             )
         });
         let browser = playwright

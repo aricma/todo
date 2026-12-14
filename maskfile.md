@@ -67,12 +67,13 @@ cargo check -p lazytodo-lib --no-default-features --target wasm32-unknown-unknow
 
 > What the screen must do in a browser, against the page built from this tree.
 
-Builds the page, installs a browser the first time, and runs the suite.
+Builds the page, installs the browser the crate drives (the first time), and runs the suite.
 `browser-tests` is outside the workspace, so `mask test` never asks for a browser.
 
 ```sh
 node tui-web/www/build.mjs || exit 1
-npx playwright install --with-deps chromium || exit 1
+version=$(cargo run -q --manifest-path browser-tests/Cargo.toml --example the-playwright-version) || exit 1
+npx --yes "playwright@$version" install --with-deps chromium || exit 1
 cargo test --manifest-path browser-tests/Cargo.toml || exit 1
 ```
 
