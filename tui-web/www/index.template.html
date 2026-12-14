@@ -166,6 +166,11 @@
         });
         return true;
       });
+      // A page that fails before the first frame says so where a test can read it: a blank screen
+      // otherwise looks the same as a slow one.
+      ready.catch((error) => {
+        window.lazytodoFailure = String((error && error.stack) || error);
+      });
       window.lazytodoReady = ready;
     </script>
   </body>

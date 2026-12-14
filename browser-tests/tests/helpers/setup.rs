@@ -6,6 +6,7 @@
 
 use std::path::PathBuf;
 
+use playwright_rs::protocol::WaitForFunctionOptions;
 use playwright_rs::{Browser, Page, Playwright};
 use tokio::runtime::Runtime;
 
@@ -18,7 +19,7 @@ pub struct Session {
 }
 
 /// The page, as a `file://` URL: opened exactly as a person opens it.
-fn page_url() -> String {
+pub fn page_url() -> String {
     let page = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .parent()
         .expect("browser-tests sits in the repository")
@@ -31,10 +32,11 @@ fn page_url() -> String {
     format!("file://{}", page.display())
 }
 
-/// Open the page and wait for its first frame.
+/// Open the page and wait until its script says the screen is drawn.
 ///
-/// The screen is drawn synchronously while the wasm loads, so the wait is for the browser, not
-/// for the screen: as soon as the page answers with a row, it is ready.
+/// The page sets `window.lazytodo` once the wasm is instantiated and the first frame is on the
+/// page, so waiting for it is waiting for the screen: a driver-enforced wait, and an error that
+/// carries the driver's own words when the page never gets there.
 pub fn open() -> Session {
     let runtime = tokio::runtime::Builder::new_multi_thread()
         .enable_all()
@@ -62,14 +64,29 @@ pub fn open() -> Session {
         browser,
         page,
     };
-    for _ in 0..100 {
-        if !crate::helpers::selectors::screen(&session)
-            .trim()
-            .is_empty()
-        {
-            return session;
-        }
-        std::thread::sleep(std::time::Duration::from_millis(50));
+    let drew = session.runtime.block_on(session.page.wait_for_function(
+        "() => window.lazytodo !== undefined",
+        WaitForFunctionOptions::default().timeout(15_000.0),
+    ));
+    if let Err(error) = drew {
+        let title = session
+            .runtime
+            .block_on(session.page.title())
+            .unwrap_or_default();
+        // What a blank page looks like: the api the script sets, the rows it drew, and the
+        // failure it recorded, if it got that far.
+        let why = session
+            .runtime
+            .block_on(session.page.evaluate_value(
+                "'lazytodo is ' + typeof window.lazytodo + ', rows ' + document.querySelectorAll('#screen .row').length + ', ' + (window.lazytodoFailure ?? 'the script recorded no failure')",
+            ))
+            .unwrap_or_else(|error| format!("the page could not be asked why: {error}"));
+        panic!(
+            "the page never drew a screen ({error}): it is at {:?}, titled {title:?}, asked for \
+             {:?}, and says: {why}",
+            session.page.url(),
+            page_url()
+        );
     }
-    panic!("the page never drew a screen");
+    session
 }

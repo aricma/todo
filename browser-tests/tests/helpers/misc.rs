@@ -13,7 +13,7 @@ pub fn press(session: &Session, key: &str) {
     session
         .runtime
         .block_on(session.page.evaluate_value(&expression))
-        .expect("the key went in");
+        .unwrap_or_else(|error| panic!("the key {key:?} could not be sent: {error}"));
 }
 
 /// Type a string, one key event per character, the way a person types it.

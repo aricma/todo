@@ -15,7 +15,7 @@ pub fn screen(session: &Session) -> String {
                 .page
                 .evaluate_value("window.lazytodo ? window.lazytodo.screen().join('\n') : ''"),
         )
-        .unwrap_or_default()
+        .unwrap_or_else(|error| panic!("the screen could not be read: {error}"))
 }
 
 /// The text of one file the page's host holds.
@@ -24,5 +24,5 @@ pub fn file(session: &Session, name: &str) -> String {
     session
         .runtime
         .block_on(session.page.evaluate_value(&expression))
-        .unwrap_or_default()
+        .unwrap_or_else(|error| panic!("{name:?} could not be read: {error}"))
 }
