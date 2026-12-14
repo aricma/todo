@@ -1,3 +1,14 @@
 # t
 
-- [x] (A) already fine
+## Inbox
+
+words
+
+- [ ] a
+
+
+## Done ✅
+
+words
+
+- [x] b

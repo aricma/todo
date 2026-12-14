@@ -57,13 +57,37 @@ impl Doc {
     /// this way, which is how the outline stops being empty.
     pub fn add_heading(&mut self, text: &str) -> Option<Inverse> {
         let line = heading_line(text)?;
-        let at = self.lines.len();
-        // the blank lines the file's own shape wants before a heading — two, or one when it sits
-        // under the heading above — so the file this writes is not a file the next tidy would
-        // change (`format::` rebuilds the blanks the same way, RFC-045)
-        let mut inserted = vec![String::new(); self.blanks_before_a_heading(&line)];
-        inserted.push(line);
-        self.lines.extend(inserted.iter().cloned());
+        // the done chapter is the last chapter, so a heading goes in front of it — and keeps the
+        // blank lines it had: the file this writes is not a file the next tidy would change
+        let done = self
+            .headings()
+            .into_iter()
+            .find(|heading| heading.text.trim() == crate::format::DONE);
+        let (at, inserted) = if let Some(heading) = done {
+            let depth = line
+                .trim_start()
+                .chars()
+                .take_while(|one| *one == '#')
+                .count();
+            let blanks = if usize::from(heading.level) > depth {
+                1
+            } else {
+                2
+            };
+            let mut inserted = vec![line];
+            inserted.extend(vec![String::new(); blanks]);
+            (heading.line, inserted)
+        } else {
+            // the blank lines the file's own shape wants before a heading — two, or one when
+            // it sits under the heading above
+            let at = self.lines.len();
+            let mut inserted = vec![String::new(); self.blanks_before_a_heading(&line)];
+            inserted.push(line);
+            (at, inserted)
+        };
+        let mut lines = self.lines.clone();
+        lines.splice(at..at, inserted.iter().cloned());
+        self.lines = lines;
         Some(Inverse::SetRun {
             line: at,
             expect: Vec::new(),
@@ -851,7 +875,15 @@ mod tests {
         let doc = Doc::parse("- [ ]\n- [ ] a\n");
         assert_eq!(doc.tasks().len(), 2);
         assert_eq!(doc.tasks()[0].body, "");
-        assert_eq!(doc.findings().len(), 1, "the empty one has no title");
+        let report = crate::format::verify(&doc);
+        assert!(
+            report.lines.values().map(Vec::len).sum::<usize>() >= 1
+                && report
+                    .lines
+                    .keys()
+                    .any(|message| message.starts_with("no title")),
+            "the empty one has no title: {report}"
+        );
         // but a checkbox run into its title is still not a task
         assert!(Doc::parse("- [ ]text\n").tasks().is_empty());
     }

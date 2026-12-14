@@ -102,30 +102,33 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect) {
 pub(super) fn doc_notes(app: &App) -> HashMap<usize, Vec<rows::Note>> {
     let tasks = app.tasks();
     let mut notes: HashMap<usize, Vec<rows::Note>> = HashMap::new();
-    for finding in app.doc.format_notes() {
-        // a description line is not a row of its own, so what is wrong with one is said after the
-        // description, where the block it belongs to ends; a note about the block's edge is said
-        // under the todo, where its title is (RFC-071 rule 5)
-        let block = tasks.iter().find(|task| {
-            finding.line >= task.line && finding.line <= task.line + task.description.len()
-        });
-        let (line, indent) = match block {
-            Some(task) if finding.line > task.line => (
-                task.line + task.description.len(),
-                task.description_indent(),
-            ),
-            Some(task) => (task.line, task.description_indent()),
-            None => (finding.line, 0),
-        };
-        let note = rows::Note {
-            indent,
-            message: finding.message,
-        };
-        let held = notes.entry(line).or_default();
-        // one fact, one row: three lines indented the same wrong way are one thing to fix, and a
-        // stack of the same sentence says nothing more than one (RFC-053 rule 6)
-        if !held.contains(&note) {
-            held.push(note);
+    let report = aricma_todo_lib::format::notes(&app.doc);
+    for (message, lines) in &report.lines {
+        for finding in lines {
+            // a description line is not a row of its own, so what is wrong with one is said after
+            // the description, where the block it belongs to ends; a note about the block's edge is
+            // said under the todo, where its title is (RFC-071 rule 5)
+            let block = tasks.iter().find(|task| {
+                *finding >= task.line && *finding <= task.line + task.description.len()
+            });
+            let (line, indent) = match block {
+                Some(task) if *finding > task.line => (
+                    task.line + task.description.len(),
+                    task.description_indent(),
+                ),
+                Some(task) => (task.line, task.description_indent()),
+                None => (*finding, 0),
+            };
+            let note = rows::Note {
+                indent,
+                message: message.clone(),
+            };
+            let held = notes.entry(line).or_default();
+            // one fact, one row: three lines indented the same wrong way are one thing to fix, and
+            // a stack of the same sentence says nothing more than one (RFC-053 rule 6)
+            if !held.contains(&note) {
+                held.push(note);
+            }
         }
     }
     notes

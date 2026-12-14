@@ -1,2 +1,14 @@
+# t
+
+## Inbox
+
+words
+
 - [ ] a
-- [X] (B) b  #tag @who
+
+
+## Done ✅
+
+words
+
+- [x] b

@@ -97,6 +97,7 @@ dependencies = [
 name = "aricma-todo-lib"
 version = "0.1.0"
 dependencies = [
+ "behave",
  "ops-lib",
  "serde_json",
  "tempfile",

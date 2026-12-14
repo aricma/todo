@@ -280,12 +280,15 @@ pub fn collection_heading(kind: &str, name: &str) -> String {
 
 pub fn new_file(folder: &str) -> String {
     if folder.is_empty() {
-        String::new()
-    } else {
-        // no blank line after the heading: a new file is a tidy file, and the tidy puts the
-        // blank line in front of the first block that arrives, not behind the heading
-        format!("# {folder} todos\n")
+        return String::new();
     }
+    // a new file is a tidy file: the title, the two chapters every file has, and the sentences
+    // that say what belongs in them (RFC-076)
+    let inbox = aricma_todo_lib::format::INBOX;
+    let done = aricma_todo_lib::format::DONE;
+    let inbox_text = aricma_todo_lib::format::INBOX_TEXT;
+    let done_text = aricma_todo_lib::format::DONE_TEXT;
+    format!("# {folder} todos\n\n## {inbox}\n\n{inbox_text}\n\n\n## {done}\n\n{done_text}\n")
 }
 
 pub const NEEDS_A_HEADING: &str = "a heading needs a title";

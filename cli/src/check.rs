@@ -26,13 +26,19 @@ pub fn run(path: &Path) -> Result<ExitCode, Error> {
         }
         let loaded = store::load(&file.path)?;
         let doc = Doc::parse_at(&file.path, &loaded.text);
-        for finding in doc.findings() {
-            println!(
-                "{}:{}: {}",
-                file.path.display(),
-                finding.line + 1,
-                finding.message
-            );
+        let report = aricma_todo_lib::format::verify(&doc);
+        let mut rows: Vec<(usize, &str)> = report
+            .lines
+            .iter()
+            .flat_map(|(message, lines)| lines.iter().map(|line| (*line, message.as_str())))
+            .collect();
+        rows.sort_unstable();
+        for (line, message) in rows {
+            println!("{}:{}: {}", file.path.display(), line + 1, message);
+            found = true;
+        }
+        for message in &report.panel {
+            println!("{}: {}", file.path.display(), message.text);
             found = true;
         }
     }
