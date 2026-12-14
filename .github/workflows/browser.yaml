@@ -1,0 +1,64 @@
+name: Browser
+
+# The screen also runs in a page: the library compiled to wasm, drawn into a DOM by
+# `tui-web/www`. The scenarios in `browser-tests` are the ones a person would check there, and
+# they are what says the library is really portable rather than merely compiling (RFC-075).
+#
+# It is its own workflow because it needs a browser: the quality gate stays a Rust-only job, and
+# this one runs beside it.
+
+# Never `pull_request_target`: it runs a fork's code with this repository's secrets.
+on:
+  workflow_dispatch:
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  workflows:
+    runs-on: ubuntu-24.04
+    # a page build, a browser download on a cold cache, and the scenarios
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install the pinned toolchain
+        shell: bash
+        run: |
+          channel=$(sed -n 's/^channel = "\(.*\)"/\1/p' rust-toolchain.toml)
+          rustup toolchain install "$channel"
+          echo "toolchain $channel is ready, with the wasm target it names"
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Keep the browser between runs
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium
+
+      - name: Build the page
+        shell: bash
+        run: node tui-web/www/build.mjs
+
+      - name: The same scenarios, without a browser
+        shell: bash
+        # the wasm is what the page drives, so the same checks run here too — a browser failure
+        # is then about the DOM, not about the screen
+        run: node tui-web/tests/the-wasm-screen.mjs
+
+      - name: Install the driver and a browser
+        shell: bash
+        # `playwright-rs` runs the Playwright driver it finds on npm, and that driver installs
+        # the browser it drives. A global install is one of the places it looks, and
+        # `--with-deps` adds the libraries Chromium needs on a bare runner.
+        run: |
+          npm install --global playwright
+          npx playwright install --with-deps chromium
+
+      - name: The scenarios in a real browser
+        shell: bash
+        run: cargo test --manifest-path browser-tests/Cargo.toml -- --test-threads=1
