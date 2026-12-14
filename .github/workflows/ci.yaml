@@ -19,12 +19,31 @@ permissions:
   contents: read
 
 jobs:
-  quality:
+  # The checks are asked for in two calls so the browser can wait for one of them: a job that
+  # calls a reusable workflow takes every machine it was given, and nothing can depend on a
+  # single leg of a matrix.
+  quality_linux:
     if: inputs.only != 'browser'
     uses: ./.github/workflows/tui-quality.yaml
+    with:
+      os: '["ubuntu-24.04"]'
+
+  quality_other:
+    if: inputs.only != 'browser'
+    uses: ./.github/workflows/tui-quality.yaml
+    with:
+      os: '["macos-latest","windows-latest"]'
 
   # A page is a browser's, so the suite that drives one is a workflow of its own, called here
-  # rather than duplicated. It runs beside the checks, never after them.
+  # rather than duplicated. It needs the checks that ran on the machine it will run on, and no
+  # others: macOS and Windows have nothing to say about Chromium.
+  #
+  # `always()` is what lets a manual run ask for this job alone: a skipped dependency otherwise
+  # skips everything that needs it. The result is then checked by hand, so a red Linux check
+  # still stops the browser.
   browser:
-    if: inputs.only == '' || inputs.only == 'browser'
+    needs: quality_linux
+    if: |
+      always() && (inputs.only == 'browser'
+        || (inputs.only == '' && needs.quality_linux.result == 'success'))
     uses: ./.github/workflows/browser.yaml

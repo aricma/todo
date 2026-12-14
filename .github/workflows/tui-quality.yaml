@@ -7,6 +7,13 @@ on:
         description: The commit to check. Empty means the commit that called this.
         type: string
         required: false
+      os:
+        # A caller that runs the browser on Linux only needs the checks on Linux to hold first,
+        # so it asks for that machine and lets the browser wait for it (ci.yaml does this).
+        description: The machines to check on, as a JSON list.
+        type: string
+        required: false
+        default: '["ubuntu-24.04","macos-latest","windows-latest"]'
 
 permissions:
   contents: read
@@ -20,7 +27,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, macos-latest, windows-latest]
+        os: ${{ fromJSON(inputs.os) }}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
