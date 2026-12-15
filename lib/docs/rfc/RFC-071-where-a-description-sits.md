@@ -30,7 +30,7 @@ description is typed in the edit field.
    so when it does not. Two todos touching is fine — that is one block — so the finding is only for
    prose.
 5. **Every finding MUST be one row, drawn as a warning with the kind's lead, in the place the OPS
-   findings already have** ([RFC-055](RFC-055-drawing-a-message.md) rule 8), **and at the edge of
+   findings already have** ([RFC-055](../../../tui/docs/rfc/RFC-055-drawing-a-message.md) rule 8), **and at the edge of
    the block it is about**: what is wrong with a description is said after the description, and what
    is wrong with the paragraph above a todo is said under its title, because a row tells a person
    where to look. The rows of one block line up in one column — the todo's words' column — so a
@@ -47,7 +47,7 @@ description is typed in the edit field.
 
 Two spaces reads as a sub-item — it is what markdown does under a bullet, and this format is not
 markdown's nesting: a checkbox under a todo is description
-([RFC-067](RFC-067-an-indented-todo.md)). Aligning with the words is the shape a wrapped line of
+([RFC-067](../../../tui/docs/rfc/RFC-067-an-indented-todo.md)). Aligning with the words is the shape a wrapped line of
 the same paragraph would have, which is exactly what a description is: the todo's own sentence,
 continued.
 

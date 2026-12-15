@@ -1,7 +1,7 @@
 # RFC-012: Todos cluster at the end of a chapter
 
 - **Date:** 2026-10-02
-- **Related:** [RFC-001](RFC-001-panels-and-their-names.md), [RFC-009](RFC-009-keys.md)
+- **Related:** [RFC-001](../../../tui/docs/rfc/RFC-001-panels-and-their-names.md), [RFC-009](../../../tui/docs/rfc/RFC-009-keys.md)
 
 ## Context
 

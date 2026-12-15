@@ -19,7 +19,7 @@ one thing with the todo, read and written as one.
 3. **It MUST be read verbatim.** Spacing and blank lines are the person's, and a write re-emits them
    unchanged: the app does not re-wrap or trim a description. Its **column** is the one thing the
    format owns, and only the tidy moves a line there
-   ([RFC-071](RFC-071-where-a-description-sits.md)).
+   ([RFC-071](../../../lib/docs/rfc/RFC-071-where-a-description-sits.md)).
 4. **The cursor MUST NOT stop on it.** The unit of the app is the todo, so no key acts on a
    description line as a line: no check, no rank, no edit and no delete of one line.
 5. **The tags and names in it MUST count.** `#home` or `@who` written in a description are the
@@ -37,7 +37,7 @@ one thing with the todo, read and written as one.
 9. **A new description MUST be written in the column the todo's own words start in**, which is the
    width of its lead — `- [ ] ` puts a description at six. One that already exists keeps the indent
    it had until a tidy
-   ([RFC-071](RFC-071-where-a-description-sits.md)).
+   ([RFC-071](../../../lib/docs/rfc/RFC-071-where-a-description-sits.md)).
 
 ## The case for
 

@@ -32,12 +32,15 @@ that chapter, and a priority sorted it to the top, where everyone could see it.
 4. **The formatters MUST run in one order, each on what the one before it wrote.** A formatter
    that has nothing to change MUST say `None`, and the whole list MUST be idempotent: a document
    that reads the way the rules say is never rewritten.
-5. **The order MUST be**: the case of the checkbox; the case of the priority letter; the inbox
-   chapter; the done chapter; todos with no chapter of their own into the inbox; undone todos out
-   of the done chapter; finished todos into the done chapter; each chapter's todos sorted by
-   priority and then title; the description's column; the blank lines. The chapter rules before
-   the moving rules because a todo has to be moved to a chapter that exists, and the two line
-   rules last because every rule above moves lines.
+5. **The order MUST be**: the case of the checkbox; the case of the priority letter; the
+   trailing whitespace of every line; the inbox chapter; the done chapter; todos with no chapter
+   of their own into the inbox; undone todos out of the done chapter; finished todos into the done
+   chapter; each chapter's todos sorted by priority and then title; the description's column; the
+   blank lines. The chapter rules before the moving rules because a todo has to be moved to a
+   chapter that exists, and the two line rules last because every rule above moves lines. A line
+   MUST NOT end in whitespace, and a file MUST end at its last line with no empty line after it;
+   what is inside a fence keeps its own spaces, because a fenced block is left exactly as it
+   reads.
 6. **The inbox chapter MUST exist, MUST be the first chapter, and MUST have a paragraph.** It is
    `## Inbox`. Its paragraph, when it has none, is the sentence that says what belongs in it.
 7. **The done chapter MUST exist, MUST be the last chapter, and MUST have a paragraph.** It is
@@ -65,7 +68,7 @@ every pair would be an empty formatter. Two lists say which rules can fix and wh
 did this": a failure names the whole rewrite. One rule per thing makes a wrong result a wrong
 rule, or a wrong order, and the order is one list anyone can read.
 
-**Letting `--format` stay the two mechanical fixes** (RFC-045's consequence) would keep two
+**Letting `--format` stay the two mechanical fixes** ([RFC-045](RFC-045-tidying-a-todo-document.md)'s consequence) would keep two
 formats in the tool: one a person trusts with their file and one that silently differs. One
 list, one answer; the CLI's `format` now does what `F` does, just without the question.
 
