@@ -329,6 +329,16 @@ Finished todos are moved here from every chapter.
         given: "# title\n\n## Inbox\n\nwords\n\n- [ ] a\n\n\n## other\n\n- [ ] b\n\n\n## Done ✅\n\nt\n\n- [x] c\n",
         expected: "# title\n\n## Inbox\n\nwords\n\n- [ ] a\n\n\n## other\n\n- [ ] b\n\n\n## Done ✅\n\nt\n\n- [x] c\n",
     },
+    Written {
+        what: "trailing whitespace is cut from every line and the file ends at its last line",
+        given: "# t\n\n## Inbox\n\nwords   \n\n- [ ] a  \n      the description  \n\n\n## Done ✅\n\nwords\n\n\n",
+        expected: "# t\n\n## Inbox\n\nwords\n\n- [ ] a\n      the description\n\n\n## Done ✅\n\nwords\n",
+    },
+    Written {
+        what: "a fenced block keeps its own trailing whitespace",
+        given: "# t\n\n## Inbox\n\nwords\n\n- [ ] a\n\n```sh\necho hi   \n```\n\n\n## Done ✅\n\nwords\n",
+        expected: "# t\n\n## Inbox\n\nwords\n\n- [ ] a\n\n```sh\necho hi   \n```\n\n\n## Done ✅\n\nwords\n",
+    },
 ];
 
 /// The verifier cases: what a file has wrong, as the report prints it.
@@ -361,7 +371,7 @@ pub const VERIFY_CASES: &[Verified] = &[
     Verified {
         what: "the three todo rules are reported at their lines",
         given: "- [ ] \n- [x] (Z) no\n- [ ]oops\n- [ ] ok\n",
-        expected: "0: a todo with no chapter of its own\n0: no title: \"- [ ]\"\n1: a finished todo outside the done chapter\n1: a todo with no chapter of its own\n1: no blank line between it and the text under it\n1: priority must be A-D, not (Z)\n2: malformed task line: \"- [ ]oops\"\n3: a todo with no chapter of its own\nfile: no `## Inbox` chapter\nfile: no `## Done ✅` chapter\n",
+        expected: "0: a todo with no chapter of its own\n0: no title: \"- [ ]\"\n0: the line ends in whitespace\n1: a finished todo outside the done chapter\n1: a todo with no chapter of its own\n1: no blank line between it and the text under it\n1: priority must be A-D, not (Z)\n2: malformed task line: \"- [ ]oops\"\n3: a todo with no chapter of its own\nfile: no `## Inbox` chapter\nfile: no `## Done ✅` chapter\n",
     },
     Verified {
         what: "a capital checkbox and a lowercase priority letter are named",
@@ -392,6 +402,16 @@ pub const VERIFY_CASES: &[Verified] = &[
         what: "a file that already reads the way the rules say has nothing to report",
         given: "# t\n\n## Inbox\n\nwords\n\n- [ ] a\n\n\n## Done ✅\n\nwords\n\n- [x] b\n",
         expected: "",
+    },
+    Verified {
+        what: "a line that ends in whitespace is reported at its line",
+        given: "# t\n\n## Inbox\n\nwords \n\n- [ ] a\n\n\n## Done ✅\n\nwords\n",
+        expected: "4: the line ends in whitespace\n",
+    },
+    Verified {
+        what: "an empty line at the end of the file is reported",
+        given: "# t\n\n## Inbox\n\nwords\n\n- [ ] a\n\n\n## Done ✅\n\nwords\n\n\n",
+        expected: "12: the file ends with an empty line\n13: the file ends with an empty line\n",
     },
 ];
 

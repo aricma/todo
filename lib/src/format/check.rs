@@ -245,6 +245,40 @@ impl Verifier for DescriptionColumn {
     }
 }
 
+/// A line that ends in a space or a tab.
+pub struct TrailingWhitespace;
+
+impl Verifier for TrailingWhitespace {
+    fn verify(&self, doc: &Doc) -> Report {
+        let fenced = parse::fenced(doc.lines());
+        let mut report = Report::default();
+        for (at, line) in doc.lines().iter().enumerate() {
+            if fenced.get(at).copied().unwrap_or(false) {
+                continue;
+            }
+            if line.trim_end() != line.as_str() {
+                report.line("the line ends in whitespace", at);
+            }
+        }
+        report
+    }
+}
+
+/// An empty line at the end of the file: the file ends at its last line.
+pub struct TrailingBlank;
+
+impl Verifier for TrailingBlank {
+    fn verify(&self, doc: &Doc) -> Report {
+        let mut report = Report::default();
+        let last = doc.lines().iter().rposition(|line| !line.trim().is_empty());
+        let from = last.map_or(0, |at| at + 1);
+        for at in from..doc.lines().len() {
+            report.line("the file ends with an empty line", at);
+        }
+        report
+    }
+}
+
 /// A paragraph run into the todo beside it, with no blank line between them.
 pub struct ParagraphGap;
 

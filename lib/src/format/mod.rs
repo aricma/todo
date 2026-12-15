@@ -48,8 +48,10 @@ pub static VERIFIERS: &[&(dyn Verifier + Sync)] = &[
     &check::PriorityRank,
     &check::CheckboxCase,
     &check::PriorityCase,
+    &check::TrailingWhitespace,
     &check::DescriptionColumn,
     &check::ParagraphGap,
+    &check::TrailingBlank,
     &check::InboxChapter,
     &check::DoneChapter,
     &check::Unfiled,
@@ -58,12 +60,13 @@ pub static VERIFIERS: &[&(dyn Verifier + Sync)] = &[
     &check::SortedClusters,
 ];
 
-/// The formatters, in the order a file is rewritten: the case fixes touch one character and
-/// nothing moves, the chapters are found and created, the todos are moved between them, and the
-/// last two rules put the lines in their column and the blank lines between them.
+/// The formatters, in the order a file is rewritten: the case and whitespace fixes touch
+/// characters and nothing moves, the chapters are found and created, the todos are moved between
+/// them, and the last two rules put the lines in their column and the blank lines between them.
 pub static FORMATTERS: &[&(dyn Formatter + Sync)] = &[
     &fix::CheckboxCase,
     &fix::PriorityLetterCase,
+    &fix::TrailingWhitespace,
     &fix::InboxChapter,
     &fix::DoneChapter,
     &fix::UnfiledIntoInbox,

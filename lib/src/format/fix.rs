@@ -251,6 +251,29 @@ impl Formatter for SortedClusters {
     }
 }
 
+/// A line does not end in whitespace: the spaces and tabs at its end are cut. A fenced block is
+/// left exactly as it reads, so what is inside a fence keeps its own spaces.
+pub struct TrailingWhitespace;
+
+impl Formatter for TrailingWhitespace {
+    fn format(&self, doc: &Doc) -> Option<Vec<String>> {
+        let fenced = crate::doc::parse::fenced(doc.lines());
+        let mut lines = doc.lines().to_vec();
+        let mut changed = false;
+        for (at, line) in lines.iter_mut().enumerate() {
+            if fenced.get(at).copied().unwrap_or(false) {
+                continue;
+            }
+            let trimmed = line.trim_end();
+            if trimmed != line {
+                *line = trimmed.to_owned();
+                changed = true;
+            }
+        }
+        changed.then_some(lines)
+    }
+}
+
 /// A description sits in its todo's own column.
 pub struct DescriptionColumn;
 

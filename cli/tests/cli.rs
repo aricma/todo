@@ -78,7 +78,7 @@ fn format_fixes_the_file_and_check_then_passes() {
     assert_eq!(run(BIN, &["format", &path]).status.code(), Some(0));
     assert_eq!(
         fs::read_to_string(&path).unwrap(),
-        "## Inbox\n\nOpen todos that are not filed under a chapter of their own are moved here.\n\n\n## Done ✅\n\nFinished todos are moved here from every chapter.\n\n- [x] (B) a  #x  \n",
+        "## Inbox\n\nOpen todos that are not filed under a chapter of their own are moved here.\n\n\n## Done ✅\n\nFinished todos are moved here from every chapter.\n\n- [x] (B) a  #x\n",
         "the case is fixed, the chapters are there, and the done todo is in the done chapter"
     );
     assert_eq!(run(BIN, &["check", &path]).status.code(), Some(0));
