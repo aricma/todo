@@ -636,7 +636,9 @@ impl App {
             return None;
         }
         let sections = self.sections();
-        if sections.is_empty() {
+        // one section is nowhere to go: `tab` would land where the cursor already is, so the key
+        // is not offered and does nothing — a code file has no index to swap with
+        if sections.len() < 2 {
             return None;
         }
         let position = sections.iter().position(|pane| *pane == self.pane)?;

@@ -1,5 +1,4 @@
-//! `--format`: the two mechanical fixes, through the same atomic save the TUI
-//! uses.
+//! `--format`: every formatter the library has, through the same atomic save the TUI uses.
 
 use std::path::Path;
 use std::process::ExitCode;
@@ -23,9 +22,10 @@ pub fn run(path: &Path) -> Result<ExitCode, Error> {
             continue;
         }
         let loaded = store::load(&file.path)?;
-        let mut doc = Doc::parse_at(&file.path, &loaded.text);
-        if doc.format() {
-            store::save(&loaded, &doc.render())?;
+        let doc = Doc::parse_at(&file.path, &loaded.text);
+        if let Some(lines) = aricma_todo_lib::format::format(&doc) {
+            let text = Doc::parse_at(&file.path, &lines.join("\n")).render();
+            store::save(&loaded, &text)?;
         }
     }
     Ok(ExitCode::from(exit::OK))

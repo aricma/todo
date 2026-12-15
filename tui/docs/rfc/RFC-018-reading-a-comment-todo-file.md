@@ -1,7 +1,7 @@
 # RFC-018: Reading a comment todo file — a line above, three below, and a fold
 
 - **Date:** 2026-10-16
-- **Related:** [RFC-002](RFC-002-numbered-lines.md), [RFC-012](RFC-012-chapter-clusters.md), [RFC-016](RFC-016-a-comment-todo.md)
+- **Related:** [RFC-002](RFC-002-numbered-lines.md), [RFC-012](../../../lib/docs/rfc/RFC-012-chapter-clusters.md), [RFC-016](RFC-016-a-comment-todo.md)
 
 ## Context
 

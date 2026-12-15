@@ -1,7 +1,7 @@
 # RFC-013: A todo is a checkbox, not a bullet
 
 - **Date:** 2026-10-02
-- **Related:** [RFC-012](RFC-012-chapter-clusters.md), [RFC-003](RFC-003-editing-in-place.md), [RFC-009](RFC-009-keys.md), [RFC-060](RFC-060-what-a-box-is-drawn-as.md)
+- **Related:** [RFC-012](../../../lib/docs/rfc/RFC-012-chapter-clusters.md), [RFC-003](RFC-003-editing-in-place.md), [RFC-009](RFC-009-keys.md), [RFC-060](RFC-060-what-a-box-is-drawn-as.md)
 
 ## Context
 

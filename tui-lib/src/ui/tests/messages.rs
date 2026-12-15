@@ -32,7 +32,7 @@ behave! {
         }
 
         "a message about a panel is that panels footer" {
-            let (_tmp, mut app) = app(&[("TODOs.md", "# a\n\n- [ ] (A) one\n- [ ] (B) two\n")]);
+            let (_tmp, mut app) = app(&[("TODOs.md", "# a\n\n## Inbox\n\nwords\n\n- [ ] (A) one\n- [ ] (B) two\n\n\n## Done ✅\n\nwords\n")]);
             app.pane = Pane::FileView;
             press(&mut app, KeyCode::Char('F'));
             press(&mut app, KeyCode::Char('Y'));
@@ -81,7 +81,7 @@ behave! {
         }
 
         "a note answers the key that asked and is gone on the next" {
-            let (_tmp, mut app) = app(&[("TODOs.md", "# a\n\n- [ ] (A) one\n- [ ] (B) two\n")]);
+            let (_tmp, mut app) = app(&[("TODOs.md", "# a\n\n## Inbox\n\nwords\n\n- [ ] (A) one\n- [ ] (B) two\n\n\n## Done ✅\n\nwords\n")]);
             app.pane = Pane::FileView;
             press(&mut app, KeyCode::Char('F'));
             press(&mut app, KeyCode::Char('Y'));
@@ -92,18 +92,22 @@ behave! {
         }
 
         "two messages stack in the panel, the newest on the row above the border" {
-            let (_tmp, mut app) = app(&[("TODOs.md", "# a\n\n- [ ] (A) one\n- [ ] (B) two\n")]);
+            let (_tmp, mut app) = app(&[(
+                "TODOs.md",
+                "# a\n\n## Inbox\n\nwords\n\n- [ ] (A) one\n\n\n## Done ✅\n\nwords\n\n- [x] b\n",
+            )]);
             app.pane = Pane::FileView;
-            // a warning stays (nothing above it to swap with) and a note answers one key: two
-            // messages with two lifetimes, on screen together
-            press(&mut app, KeyCode::Char('K'));
+            // a warning stays (nothing below the last todo to swap with) and a note answers one
+            // key: two messages with two lifetimes, on screen together
+            press(&mut app, KeyCode::Char('G'));
+            press(&mut app, KeyCode::Char('J'));
             press(&mut app, KeyCode::Char('F'));
             press(&mut app, KeyCode::Char('Y'));
 
             let lines = screen(&app);
             let older = lines
                 .iter()
-                .position(|line| line.contains("[warn] nothing above it to swap with"))
+                .position(|line| line.contains("[warn] nothing below it to swap with"))
                 .unwrap_or_else(|| panic!("the older note is on screen: {}", lines.join("\n")));
             let newer = lines
                 .iter()
@@ -164,7 +168,10 @@ behave! {
         "the panel with the keyboard is the one that speaks" {
             use crate::state::message::Panel;
 
-            let (_tmp, mut app) = app(&[("TODOs.md", "# a\n\n- [ ] one\n")]);
+            let (_tmp, mut app) = app(&[(
+                "TODOs.md",
+                "# a\n\n## Inbox\n\nwords\n\n- [ ] one\n\n\n## Done ✅\n\nwords\n",
+            )]);
             app.pane = Pane::FileView;
             press(&mut app, KeyCode::Char('F'));
             press(&mut app, KeyCode::Char('Y'));

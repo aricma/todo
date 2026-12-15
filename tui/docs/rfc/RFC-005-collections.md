@@ -37,7 +37,7 @@ todos as a **todos panel** (RFC-001).
    title, which is the body with its rank and its names set aside. A collection is read as
    "what do I still owe about this": the file says where, the cluster says whether it is owed,
    the rank says how urgent, and the title is what a person looks a todo up by. The two keys
-   are the tidy's ([RFC-045](RFC-045-tidying-a-todo-document.md) rule 3), so a tidied file and
+   are the tidy's ([RFC-045](../../../lib/docs/rfc/RFC-045-tidying-a-todo-document.md) rule 3), so a tidied file and
    a collection built from it read in the same order. The file's own order is untouched — only this panel
    sorts, and it sorts what it gathered.
 6. Items **MUST** be grouped under the file they come from, in one contiguous run per file,

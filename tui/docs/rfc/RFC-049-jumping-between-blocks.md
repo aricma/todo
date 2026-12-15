@@ -1,7 +1,7 @@
 # About jumping between blocks
 
 - **Date:** 2026-12-05
-- **Related:** [RFC-009](RFC-009-keys.md), [RFC-012](RFC-012-chapter-clusters.md), [RFC-018](RFC-018-reading-a-comment-todo-file.md), [RFC-045](RFC-045-tidying-a-todo-document.md)
+- **Related:** [RFC-009](RFC-009-keys.md), [RFC-012](../../../lib/docs/rfc/RFC-012-chapter-clusters.md), [RFC-018](RFC-018-reading-a-comment-todo-file.md), [RFC-045](../../../lib/docs/rfc/RFC-045-tidying-a-todo-document.md)
 
 ## Context
 
@@ -22,7 +22,7 @@ view already draws:
 
 | where | the break |
 | --- | --- |
-| a document | a blank row — the shape [RFC-045](RFC-045-tidying-a-todo-document.md) leaves a chapter's todos in |
+| a document | a blank row — the shape [RFC-045](../../../lib/docs/rfc/RFC-045-tidying-a-todo-document.md) leaves a chapter's todos in |
 | a comment todo file | a `…`, the fold between two windows of code |
 | a collection | the end of a file's run, and the point where its undone todos become done |
 
@@ -88,7 +88,7 @@ cursor is a todo; stopping on a gap would make every key that follows say "nothi
 
 - Should `}` on the last block of one chapter step into the next chapter, or stop? Today it steps,
   because a heading is drawn between them with a blank row — and a chapter's first todo is a block
-  of its own once [RFC-045](RFC-045-tidying-a-todo-document.md) has been run.
+  of its own once [RFC-045](../../../lib/docs/rfc/RFC-045-tidying-a-todo-document.md) has been run.
 - Should the search popover's results be blocks too, grouped by file? Nothing asks for it yet.
 - A collection's blocks are the file and the state of its todos. Should a collection whose todos
   are all done break at its files only? It does today, because a run of done todos is still a run.

@@ -426,9 +426,27 @@ impl App {
         };
         self.sync_item();
         self.refresh_stats();
+        // the done chapter is the last chapter, so a heading goes in front of it; anything else
+        // goes at the end, which is placeable wherever the rest of the file moved to
+        let at = match self
+            .headings()
+            .into_iter()
+            .find(|heading| heading.text.trim() == aricma_todo_lib::format::DONE)
+        {
+            Some(heading) => vec![aricma_todo_lib::write::Placement::BeforeHeading(
+                aricma_todo_lib::write::Anchor::new(
+                    heading.line,
+                    self.doc
+                        .lines()
+                        .get(heading.line)
+                        .cloned()
+                        .unwrap_or_default(),
+                ),
+            )],
+            None => vec![aricma_todo_lib::write::Placement::End],
+        };
         Some(Action::Patch(aricma_todo_lib::write::Patch::Insert {
-            // the end of the file is placeable wherever the rest of it moved to
-            at: vec![aricma_todo_lib::write::Placement::End],
+            at,
             lines,
         }))
     }

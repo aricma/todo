@@ -1,6 +1,6 @@
 # RFCs — the terminal client
 
-One file per behaviour of `lazytodo`. An RFC here answers three questions in
+One file per behaviour of the terminal client. An RFC here answers three questions in
 the order a reader asks them: **what does the program do**, **why that and not
 something else**, and **what does that cost**. It is written to be true — not to
 sell. The landing page and the marketing copy are read *off* these files later; they
@@ -14,7 +14,10 @@ Everything a person reads on screen has a name, and the names are in
 - The directory is the state. A file in `rfc/` is **open**: it may change, and it is
   a proposal as much as a record. There is no `Status:` line, because a line can
   disagree with the directory and the directory is what a reader checks.
-- Numbering is per directory and never reused: `RFC-001`, `RFC-002`, …
+- Numbering is **one sequence for the whole repository** and never reused: `RFC-001`, `RFC-002`, …
+  The document's format rules moved to `aricma-todo-lib` with the format itself and keep the
+  numbers they were given here; they are in [`lib/docs/rfc/`](../../../lib/docs/rfc/README.md),
+  beside this directory, and this index carries their rows under *In the library*.
 - When this client ships a version, its RFCs are locked as decisions in `../dr/`
   (`DR-001`, …), taking the next DR number in the order they are locked — an RFC's
   number does not travel with it. A DR is never edited; a later DR supersedes it and
@@ -50,7 +53,6 @@ Everything a person reads on screen has a name, and the names are in
 | 008 | *retired* | was history and undo; replaced by [057](RFC-057-what-takes-a-write-back.md): the file's version control takes a write back, the app keeps nothing |
 | 009 | [Keys, focus and crossing](RFC-009-keys.md) | every binding, what it does, and why that key — with the unmodified spellings |
 | 010 | [The two fields](RFC-010-the-two-fields.md) | a new todo under its row, a new file with offers and refusals |
-| 012 | [Chapter clusters](RFC-012-chapter-clusters.md) | a chapter is its heading, its own text, then its todos — and no key splits that block |
 | 013 | [A todo is a checkbox](RFC-013-a-todo-is-a-checkbox.md) | a bullet is a shape; a checkbox is a state, and only a state is a todo |
 | 014 | [Copying a todo](RFC-014-copying-a-todo.md) | select one todo, press one key: a copy is the todo, not the line |
 | 015 | [Three sources, and what each allows](RFC-015-sources-and-kinds.md) | a document, a comment todo file, a collection — and a key set that follows the file's kind |
@@ -80,7 +82,6 @@ Everything a person reads on screen has a name, and the names are in
 | 042 | [About the copy keybinding](RFC-042-copy-keybinding.md) | one unmodified letter: `y`, because the hands that use a TUI already know it |
 | 043 | [About the copied document](RFC-043-copied-document.md) | OPS JSON, one task, open metadata: a copy travels as data an agent can use |
 | 044 | [About pasting a todo](RFC-044-pasting-a-todo.md) | bracketed paste, one event, lines into the file and text into a field |
-| 045 | [About tidying a todo document](RFC-045-tidying-a-todo-document.md) | one key, one opinion: priority then title per chapter, the done todos in `## Done ✅`, and the blank lines by rule |
 | 046 | [About asking before a tidy](RFC-046-asking-before-a-tidy.md) | the question appears only when a file would actually change, and `Y` is the yes |
 | 047 | [About the space between panels](RFC-047-space-between-panels.md) | the frames do the separating: no column of air between panels, like lazygit and spf |
 | 048 | [About the hints at the bottom](RFC-048-hints-at-the-bottom.md) | the bar's keys and its version are hints: dim, and never coloured |
@@ -106,11 +107,24 @@ Everything a person reads on screen has a name, and the names are in
 | 068 | [Size of a todo field](RFC-068-size-of-a-todo-field.md) | a title stops at 1024 bytes and a description at 65536, says so while full, and refuses the keystroke that would pass it |
 | 069 | [Width of a form](RFC-069-width-of-a-form.md) | the new-todo field is half the screen and the edit field two thirds, because a description grows |
 | 070 | [Movement inside a field](RFC-070-movement-inside-a-field.md) | words, lines and the field's ends; `b` splits a title into its description |
-| 071 | [Where a description sits](RFC-071-where-a-description-sits.md) | its column is the todo's words' column; anything else is a row and `F` puts it right |
 | 072 | [How quiet text is drawn](RFC-072-how-quiet-text-is-drawn.md) | one grey for a description, prose, a heading, a note and a finished todo; the chrome keeps the terminal's dim |
 | 073 | [How a todo moves](RFC-073-how-a-todo-moves.md) | `y` yanks, `m` cuts without asking, `p` and `P` paste below or above, and the clipboard is written but never read |
 | 074 | [What the walk opens](RFC-074-what-the-walk-opens.md) | text is decided by name before anything is opened; a screenshot, a font or an archive is not read and not listed, and nothing is said about it |
 | 075 | [The screen without a terminal](RFC-075-the-screen-without-a-terminal.md) | the screen is a library with its own key types and one `Host` seam; the terminal is its first frontend, a page its second |
+| 077 | [What a stat counts](RFC-077-what-a-stat-counts.md) | a stat is about something the session holds — the open file, a collection, a row — and never a total over the tree, which would have to be kept true against changes the session never hears of |
+
+### In the library
+
+The document's format rules moved to `aricma-todo-lib` with the format itself, and are written
+down in [`lib/docs/rfc/`](../../../lib/docs/rfc/README.md) beside this directory. They keep the
+numbers they were given here.
+
+| # | RFC | the behaviour in one line |
+| --- | --- | --- |
+| 012 | [Chapter clusters](../../../lib/docs/rfc/RFC-012-chapter-clusters.md) | a chapter is its heading, its own text, then its todos — and no key splits that block |
+| 045 | [About tidying a todo document](../../../lib/docs/rfc/RFC-045-tidying-a-todo-document.md) | one key, one opinion: priority then title per chapter, the done todos in `## Done ✅`, and the blank lines by rule |
+| 071 | [Where a description sits](../../../lib/docs/rfc/RFC-071-where-a-description-sits.md) | its column is the todo's words' column; anything else is a row and `F` puts it right |
+| 076 | [What the format is](../../../lib/docs/rfc/RFC-076-what-the-format-is.md) | the format is two lists of one-thing rules in the library, run in one order: verifiers that report, formatters that rewrite the file; every file has an inbox chapter first and a done chapter last |
 
 ### Next
 

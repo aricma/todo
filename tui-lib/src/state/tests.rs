@@ -708,9 +708,10 @@ behave! {
             press(&mut app, KeyCode::Enter);
             let made = tmp.path().join("b/a/TODOs.md");
             assert!(made.is_file(), "the file exists");
-            assert_eq!(
-                std::fs::read_to_string(&made).unwrap(),
-                "# a todos\n",
+            let made_text = std::fs::read_to_string(&made).unwrap();
+            assert_eq!(made_text, crate::text::new_file("a"), "born tidy");
+            assert!(
+                made_text.starts_with("# a todos\n"),
                 "the heading names the folder"
             );
 
@@ -1686,7 +1687,10 @@ behave! {
         }
 
         "a heading added at the end leaves nothing to tidy" {
-            let (tmp, mut app) = app(&[("TODOs.md", "# a\n\n- [ ] one\n")]);
+            let (tmp, mut app) = app(&[(
+                "TODOs.md",
+                "# a\n\n## Inbox\n\nwords\n\n- [ ] one\n\n\n## Done ✅\n\nwords\n",
+            )]);
             app.pane = Pane::Outline;
             press(&mut app, KeyCode::Char('n'));
             type_text(&mut app, "## later");
@@ -1694,8 +1698,8 @@ behave! {
             crate::testing::act(&mut app, action);
             assert_eq!(
                 std::fs::read_to_string(tmp.path().join("TODOs.md")).unwrap(),
-                "# a\n\n- [ ] one\n\n\n## later\n",
-                "the heading brought the blank lines the shape wants"
+                "# a\n\n## Inbox\n\nwords\n\n- [ ] one\n\n\n## later\n\n\n## Done ✅\n\nwords\n",
+                "the heading lands in front of the done chapter, which is last"
             );
 
             // and what the tidy would rebuild is what the write left: nothing
@@ -2224,7 +2228,7 @@ behave! {
 
             assert_eq!(
                 std::fs::read_to_string(&path).unwrap(),
-                "- [ ] a\n      little\n      right\n      much\n",
+                "## Inbox\n\nOpen todos that are not filed under a chapter of their own are moved here.\n\n- [ ] a\n      little\n      right\n      much\n\n\n## Done ✅\n\nFinished todos are moved here from every chapter.\n",
                 "too little and too much both end in the column the todo's words start in"
             );
         }
@@ -2240,7 +2244,7 @@ behave! {
 
             assert_eq!(
                 std::fs::read_to_string(&path).unwrap(),
-                "- [ ] a\n\nprose straight under it\n"
+                "prose straight under it\n\n\n## Inbox\n\nOpen todos that are not filed under a chapter of their own are moved here.\n\n- [ ] a\n\n\n## Done ✅\n\nFinished todos are moved here from every chapter.\n"
             );
         }
 
@@ -3447,7 +3451,10 @@ behave! {
             let Action::Save { text } = action else {
                 panic!("{action:?}")
             };
-            assert_eq!(text, "# a\n\n- [ ] (A) a\n- [ ] (B) b\n");
+            assert_eq!(
+                text,
+                "# a\n\n## Inbox\n\nOpen todos that are not filed under a chapter of their own are moved here.\n\n- [ ] (A) a\n- [ ] (B) b\n\n\n## Done ✅\n\nFinished todos are moved here from every chapter.\n"
+            );
             assert_eq!(app.mode, Mode::Normal);
         }
 
@@ -3460,7 +3467,7 @@ behave! {
             code.pane = Pane::FileView;
             assert_eq!(press(&mut code, KeyCode::Char('F')), None, "a code file");
 
-            let (_tidy, mut tidy) = app(&[("TODOs.md", "# a\n\n- [ ] (A) a\n")]);
+            let (_tidy, mut tidy) = app(&[("TODOs.md", "# a\n\n## Inbox\n\nwords\n\n- [ ] (A) a\n\n\n## Done ✅\n\nwords\n")]);
             tidy.pane = Pane::FileView;
             assert_eq!(press(&mut tidy, KeyCode::Char('F')), None, "the question");
             assert_eq!(press(&mut tidy, KeyCode::Char('Y')), None, "nothing to do");
@@ -3723,4 +3730,29 @@ fn below(app: &crate::state::App) -> String {
         app.shown_file(),
         app.doc.render(),
     )
+}
+
+#[cfg(test)]
+mod probe {
+    use crate::keys::KeyCode;
+    use crate::state::action::Pane;
+    use crate::testing::app;
+
+    #[test]
+    fn why_tidy_said_tidied() {
+        let (_tmp, mut app) = app(&[(
+            "TODOs.md",
+            "# a\n\n## Inbox\n\nwords\n\n- [ ] (A) one\n- [ ] (B) two\n\n\n## Done ✅\n\nwords\n",
+        )]);
+        app.pane = Pane::FileView;
+        let before = app.doc.render();
+        println!("before: {before:?}");
+        let k = app.press(KeyCode::Char('K'));
+        println!("K => {k:?}, message: {:?}", app.message_text());
+        let f = app.press(KeyCode::Char('F'));
+        println!("F => {f:?}, mode: {:?}", app.mode);
+        let y = app.press(KeyCode::Char('Y'));
+        println!("Y => {y:?}, message: {:?}", app.message_text());
+        println!("doc tidy now? {}", app.doc.tidy());
+    }
 }

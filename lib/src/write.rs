@@ -53,6 +53,8 @@ pub enum Placement {
     /// The end of the block the heading starts: after its last line, or right under the heading
     /// when the block holds nothing.
     BlockEnd(Anchor),
+    /// Right before the heading this anchor names — the one line a heading has.
+    BeforeHeading(Anchor),
 }
 
 /// What we were changing.
@@ -206,7 +208,18 @@ fn placed(fresh: &Doc, at: &Placement) -> Option<usize> {
         }
         Placement::Before(anchor) => locate(fresh, anchor).map(|task| task.line),
         Placement::BlockEnd(anchor) => block_end(fresh, anchor),
+        Placement::BeforeHeading(anchor) => heading_line(fresh, anchor),
     }
+}
+
+// The line a heading that reads as the anchor's text is on. A heading is one line and has no words
+// to be recognised by beyond that line, so the whole line is the anchor.
+fn heading_line(fresh: &Doc, anchor: &Anchor) -> Option<usize> {
+    fresh
+        .headings()
+        .into_iter()
+        .find(|heading| fresh.lines().get(heading.line) == Some(&anchor.text))
+        .map(|heading| heading.line)
 }
 
 // The end of the block a heading starts: after its last line that says something, or right under
@@ -234,9 +247,10 @@ fn block_end(fresh: &Doc, anchor: &Anchor) -> Option<usize> {
 fn hint(at: &[Placement]) -> usize {
     at.iter()
         .find_map(|place| match place {
-            Placement::After(anchor) | Placement::Before(anchor) | Placement::BlockEnd(anchor) => {
-                Some(anchor.line)
-            }
+            Placement::After(anchor)
+            | Placement::Before(anchor)
+            | Placement::BlockEnd(anchor)
+            | Placement::BeforeHeading(anchor) => Some(anchor.line),
             Placement::Top | Placement::End => None,
         })
         .unwrap_or_default()

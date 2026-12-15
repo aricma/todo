@@ -274,7 +274,18 @@ fn entry(path: &Path, strict: bool) -> Result<(Entry, bool), Error> {
     // headings; a code file only when it holds a todo comment — the rest of the
     // tree is code, and a file list is a list of places to go, not of files
     let worth_showing = match source {
-        Source::Document => stats.all > 0 || !doc.findings().is_empty() || bare,
+        Source::Document => {
+            stats.all > 0
+                || crate::format::broken(&doc)
+                || bare
+                || doc.lines().iter().all(|line| {
+                    let line = line.trim();
+                    line.is_empty()
+                        || line.starts_with('#')
+                        || line == crate::format::INBOX_TEXT
+                        || line == crate::format::DONE_TEXT
+                })
+        }
         Source::Comment => stats.all > 0,
     };
     Ok((

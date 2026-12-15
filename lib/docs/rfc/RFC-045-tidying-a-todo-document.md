@@ -1,7 +1,7 @@
 # About tidying a todo document
 
 - **Date:** 2026-12-05
-- **Related:** [RFC-009](RFC-009-keys.md), [RFC-012](RFC-012-chapter-clusters.md), [RFC-013](RFC-013-a-todo-is-a-checkbox.md), [RFC-036](RFC-036-priority-model.md), [RFC-037](RFC-037-priority-token.md)
+- **Related:** [RFC-009](../../../tui/docs/rfc/RFC-009-keys.md), [RFC-012](RFC-012-chapter-clusters.md), [RFC-013](../../../tui/docs/rfc/RFC-013-a-todo-is-a-checkbox.md), [RFC-036](../../../tui/docs/rfc/RFC-036-priority-model.md), [RFC-037](../../../tui/docs/rfc/RFC-037-priority-token.md)
 
 ## Context
 
@@ -31,7 +31,7 @@ file is a list.
    that carry none; inside one priority the title read case-insensitively, with the priority
    token and the tags not counted. One ordering, then a second key inside it — no sort by
    anything else, and no option. That key is `Prio::rank` and the title, and it is the same one
-   a collection's clusters sort by ([RFC-005](RFC-005-collections.md) rule 5): a file someone
+   a collection's clusters sort by ([RFC-005](../../../tui/docs/rfc/RFC-005-collections.md) rule 5): a file someone
    tidied and a collection built from it read in the same order.
 4. **Every finished todo MUST be moved to the chapter whose heading is `## Done ✅`**, however
    far from it it was written, and the chapter **MUST** be created at the end of the document
@@ -51,8 +51,8 @@ file is a list.
    has nothing to do says so instead of rewriting the file.
 9. **The tidy MUST be one write.** It is the one action that moves lines wholesale, so if
    anything held a line's position it would be wrong the moment the key landed — nothing does
-   ([RFC-057](RFC-057-what-takes-a-write-back.md)). **The question that comes before it is
-   [RFC-046](RFC-046-asking-before-a-tidy.md)'s**, and the message says what happened:
+   ([RFC-057](../../../tui/docs/rfc/RFC-057-what-takes-a-write-back.md)). **The question that comes before it is
+   [RFC-046](../../../tui/docs/rfc/RFC-046-asking-before-a-tidy.md)'s**, and the message says what happened:
    `tidied`.
 10. **A file that does not change MUST NOT be reformatted**: the check is the whole document as
     text, so a press on an already tidy file never touches the disk.
@@ -81,7 +81,7 @@ order is the program's; the key would be a loaded gun pointed at both.
 
 - **One press rewrites the file's shape**, and `git diff` is the record of it: the safety net
   for a tidy is the file's own version control, which is the answer this app gives to every wrong
-  write ([RFC-057](RFC-057-what-takes-a-write-back.md)).
+  write ([RFC-057](../../../tui/docs/rfc/RFC-057-what-takes-a-write-back.md)).
 - **The opinion is visible and arguable**: two blank lines before a heading, the done todos in
   one chapter, `A` first. A person who disagrees has a file they can edit, and this RFC to argue
   with.
