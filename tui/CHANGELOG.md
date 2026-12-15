@@ -18,6 +18,10 @@ last, where finished todos live. A chapter that is missing is added with a sente
 belongs in it, and tidying the file gives every chapter its sorted block of todos again.
 Formatting a file now does the whole of that, on the command line too.
 
+A line no longer ends in whitespace and a file ends at its last line, so a stray space at the end of
+a todo or an empty line at the end of the file is gone after a tidy. A fenced block keeps its own
+spaces, because its content is code.
+
 `Tab` and `Shift-Tab` are no longer offered when the sidebar has a single section, which is the
 screen with a code file open: the key used to be named there, cycling to the panel the cursor was
 already in, and it now does nothing.
