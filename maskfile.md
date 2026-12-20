@@ -132,6 +132,18 @@ $MASK build lazytodo || exit 1
 exec "$MASKFILE_DIR/tmp/bin/lazytodo" ${file:+"$file"}
 ```
 
+## screenshot
+
+> Render the screen on this repository and write the README's screenshot.
+
+Opens `lazytodo` on the repository in a 200 × 50 test terminal, paints the cells into a PNG
+with the `JetBrains Mono` faces under `screenshot/assets/fonts`, and replaces
+`docs/assets/screenshot.png`. Run it when the screen looks different enough to show again.
+
+```sh
+cargo run --release -p lazytodo-screenshot || exit 1
+```
+
 ## ci
 
 > The local mirror of the CI gate: format, lint, test, build and use.
