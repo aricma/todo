@@ -21,7 +21,9 @@ has to be told, row by row, which kind of thing it is standing on.
 ## Behaviour
 
 1. **The files panel MUST have six tabs, in this order**: `overview`, `todos`, `MD`, `code`, `#`,
-   `@`. They are the panel's views of the same places, and `[` and `]` step them, wrapping.
+   `@`. They are the panel's views of the same places, and `[` and `]` step them, wrapping. **The
+   panel MUST draw only the tabs it offers** ([RFC-078](RFC-078-what-the-files-panel-offers.md)):
+   `overview` and `todos` always, and `MD`, `code`, `#` and `@` only when they have a row.
 2. **Every file MUST be in exactly one of the three file tabs, and in `overview` besides**: a
    file named for todos is `todos`, other markdown is `md`, a comment todo file is `code`. A
    place that a name hides is a place a person cannot find, and a file that is in two file tabs
@@ -36,10 +38,10 @@ has to be told, row by row, which kind of thing it is standing on.
 5. **The strip MUST be drawn on the panel's top border**, at its right-hand end, beside the
    title the number rule already fixes ([RFC-001](RFC-001-panels-and-their-names.md) rule 8). The
    view being shown **MUST** be the only bold word on that border; the others are dim, so the
-   strip reads as one lit word among five quiet ones.
+   strip reads as one lit word among the quiet ones.
 6. **The bar MUST name where each bracket lands** — `[ overview`, `] md` — the way the
    arrows name the panel they reach ([RFC-031](RFC-031-panel-navigation.md)), because a key
-   called "tabs" says nothing a person can act on and the six views have six names. The help
+   called "tabs" says nothing a person can act on and each view has a name. The help
    page keeps the static words, since it is not about one tab. The strip **MUST** be the
    longest set of names that fits the border, and each form **MUST** teach the next: the mark
    beside its word (`* overview`, `</> code`) on a border wide enough for both, the word
@@ -56,7 +58,7 @@ has to be told, row by row, which kind of thing it is standing on.
 7. **A tab MUST be a filter over one list, and a step between tabs MUST NOT read the tree.**
    The walk that fills the list is the session's, not the tab's: it runs once at startup and
    again only when a person asks for it ([RFC-061](RFC-061-when-the-screen-reads-the-disk.md)
-   rules 4 and 8). Stepping through six tabs walks the tree zero times.
+   rules 4 and 8). Stepping through the tabs walks the tree zero times.
 8. **The footer MUST be the panel's, not the tab's**: reading, the walk's limit warnings and the
    panel's message show on every tab. They are about the panel that is reading the tree, not about
    the view of it that happens to be drawn.
@@ -133,7 +135,7 @@ A view is not a place: the cursor would land on it, and every key after that wou
 - **A collection's numbers are the numbers the walk has read.** Widening the walk can raise a
   tag's count, once, in a session; the footer said `[info] reading` while it happened.
 - **The long form of the strip needs a wide terminal** — a 38% column holds it from about 140
-  columns up. Below that the symbols carry the same six tabs, and the glossary says what they are.
+  columns up. Below that the symbols carry the same tabs, and the glossary says what they are.
 - **The walk is asked for once**, so the tabs feel like what they are: a filter over a list that
   is already in memory.
 

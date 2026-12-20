@@ -29,13 +29,15 @@ file**: no files panel, so the index has the column to itself and the file is on
 right. A code file has no headings and no way to make one, so it has no index either —
 the sidebar is the files panel alone, whole and tall.
 
-**A view with nothing in it says so**, once the folder has been read: `no code files in web`,
-`no tags in web`. A blank panel is a question — is it empty, or still coming? — and the
-answer costs one line.
+**A view with nothing in it says so**, once the folder has been read: `no todo files in web`. A
+blank panel is a question — is it empty, or still coming? — and the answer costs one line. The
+markdown, code, tag and assignment tabs are drawn only when there is something for them to list, so
+they never need the sentence.
 
 **The tabs** end with a stretch of the border before the panel's corner, so the last word
 of the strip is not glued to the frame:
-`* overview ╷ ✔ todos ╷ MD ╷ </> code ╷ # tags ╷ @ assignments ──`.
+`* overview ╷ ✔ todos ╷ MD ╷ </> code ╷ # tags ╷ @ assignments ──` when all six have something to
+list, and the ones that do alone when they do not.
 
 **The index** lists the document's headings, and each one carries its own numbers: what is
 done against how many todos sit under it, then a letter and a count for each rank in that
@@ -119,7 +121,12 @@ folder full of them costs the walk nothing. What git ignores is not read either.
 The files panel has six tabs, and `[` / `]` step them — the bar names where each one
 lands (`[ overview`, `] md`). `overview` has every file and every collection, `todos` the
 files named for todos, `MD` the rest of the markdown, `code` the files with a `TODO:`
-comment, and `#` / `@` one row per tag and per assignment. A session opens on `todos`, and each tab keeps
+comment, and `#` / `@` one row per tag and per assignment. `overview` and `todos` are
+always there; `MD`, `code`, `#` and `@` are drawn only once the folder holds another markdown
+file, a code file with a todo comment, a tag or a name for them to list, so a folder of todo files
+shows two tabs rather than six, and `[` / `]` step over the ones that are not there. A tab whose
+last row goes leaves the border, and the panel lands on `todos`. A session opens on `todos`, and
+each tab keeps
 its own place: leave `overview` on the fourth file, step away, come back, and the cursor is on that
 file again, with it open beside the list. A file that was deleted meanwhile is not a dead end — the
 cursor lands on the next file after it — and a tag that has gone, or a tab you have never opened,
@@ -276,7 +283,7 @@ you are in first. `?`, `esc` and `q` close it.
 | `Ctrl+↑` / `Ctrl+↓` | the same |
 | `A`–`D` | set the priority; the letter a todo already has clears it |
 | `enter` | a collection's row: open the file the todo lives in, with the cursor on it |
-| `[ / ]` | the files panel's previous / next tab: overview, todos, MD, code, tags, assignments |
+| `[ / ]` | the files panel's previous / next tab: overview and todos always, and MD, code, tags, assignments when they have something to list |
 | `r` | read it again: the file you are looking at, or the kind of file the tab shows — `read code files` on the code tab, and nothing on a tab that shows every kind or none |
 | `R` | read all again: walk the folder and read everything, from any panel; this is the read that finds files made or deleted outside the session |
 | `y` | copy: a file's path, a heading's text, a collection's word, or the todo as an OPS document |
@@ -777,7 +784,7 @@ happened.
 | `[warn] a todo needs a title` | orange | in the field, under what was typed |
 | `[warn] … more than 10000 lines, not opened` | orange | the bottom of the files panel |
 | `[warn] nothing below it to swap with` | orange | the focused panel's footer |
-| `[info] no todo matches`, `[info] no code files in web` | blue | under the query, and the footer of a tab that lists nothing |
+| `[info] no todo matches`, `[info] no todo files in web` | blue | under the query, and the footer of a tab that lists nothing |
 | `[note] nothing to tidy` | grey | the bottom of the panel showing the file |
 | `[ ok ] copied - [ ] pay rent #home`, `[ ok ] pasted 2 todos` | green | the right-hand end of the header |
 | `[errr] a write that did not land` | red | beside the thing that failed, until the save goes through |

@@ -112,6 +112,7 @@ Everything a person reads on screen has a name, and the names are in
 | 074 | [What the walk opens](RFC-074-what-the-walk-opens.md) | text is decided by name before anything is opened; a screenshot, a font or an archive is not read and not listed, and nothing is said about it |
 | 075 | [The screen without a terminal](RFC-075-the-screen-without-a-terminal.md) | the screen is a library with its own key types and one `Host` seam; the terminal is its first frontend, a page its second |
 | 077 | [What a stat counts](RFC-077-what-a-stat-counts.md) | a stat is about something the session holds — the open file, a collection, a row — and never a total over the tree, which would have to be kept true against changes the session never hears of |
+| 078 | [What the files panel offers](RFC-078-what-the-files-panel-offers.md) | `overview` and `todos` are always there; `MD`, `code`, `#` and `@` are drawn only when the walk found something for them to list |
 
 ### In the library
 
