@@ -26,6 +26,12 @@ spaces, because its content is code.
 screen with a code file open: the key used to be named there, cycling to the panel the cursor was
 already in, and it now does nothing.
 
+The markdown, code, tags and assignments tabs appear on the files panel only when the folder has
+something for them to list, so a folder of todo files shows `* ╷ ✔` alone and the border keeps room
+for the names that exist. `[` and `]` step over a tab that is not drawn, a tab whose last row goes
+leaves the border and leaves the panel on `todos`, and the tab being shown is the only bold word on
+a focused panel's border.
+
 ## 0.2.0
 
 ### Added
