@@ -1,6 +1,6 @@
 [package]
 name = "tui-web"
-version = "0.2.0"
+version = "0.2.1"
 edition = "2021"
 license = "MIT"
 description = "The screen in a browser: the library built to wasm, drawn into a page"

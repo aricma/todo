@@ -858,7 +858,7 @@ checksum = "20870f649af7073d53e38067b2a84312175d56ea15217e1b15bc83506ec50afb"
 
 [[package]]
 name = "lazytodo"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "aricma-todo-lib",
  "behave",
@@ -875,7 +875,7 @@ dependencies = [
 
 [[package]]
 name = "lazytodo-lib"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "aricma-todo-lib",
  "behave",
@@ -2024,7 +2024,7 @@ checksum = "d2df906b07856748fa3f6e0ad0cbaa047052d4a7dd609e231c4f72cee8c36f31"
 
 [[package]]
 name = "tui-web"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "aricma-todo-lib",
  "lazytodo-lib",
