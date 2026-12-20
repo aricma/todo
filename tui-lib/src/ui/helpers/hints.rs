@@ -343,8 +343,8 @@ pub fn section_keys(app: &App) -> Vec<String> {
 
 fn what_it_does_here(app: &App, binding: &Binding) -> &'static str {
     match binding.keys {
-        "[" => app.tab.back().title(),
-        "]" => app.tab.next().title(),
+        "[" => app.tab_side(-1).title(),
+        "]" => app.tab_side(1).title(),
         "r" if app.pane == Pane::Files => match app.tab {
             crate::state::Tab::Todos => "read todo files",
             crate::state::Tab::Markdown => "read md files",
@@ -399,7 +399,7 @@ mod tests {
                     app.pane = Pane::Files;
                     let on_a_file = super::super::section_keys(&app).join(" · ");
                     must_contain(&on_a_file, "[ overview");
-                    must_contain(&on_a_file, "] MD");
+                    must_contain(&on_a_file, "] tags");
 
                     crate::testing::overview(&mut app);
                     app.move_cursor(app.files.len());
@@ -412,7 +412,10 @@ mod tests {
             }
 
             "a tab that cannot show the new file does not offer it" {
-                    let (_tmp, mut app) = crate::testing::app(&[("TODOs.md", "- [ ] one\n")]);
+                    let (_tmp, mut app) = crate::testing::app(&[
+                        ("TODOs.md", "- [ ] one\n"),
+                        ("notes.md", "# notes\n"),
+                    ]);
                     app.pane = Pane::Files;
                     let on_todos = super::super::section_keys(&app).join(" · ");
                     must_contain(&on_todos, "new file");
@@ -420,9 +423,9 @@ mod tests {
                     app.press(crate::keys::KeyCode::Char(']'));
                     let on_md = super::super::section_keys(&app).join(" · ");
                     must_not_contain(&on_md, "new file");
-                    assert!(on_md.contains("] code"), "the tabs are still there: {on_md}");
+                    assert!(on_md.contains("] overview"), "the tab on offer is still named: {on_md}");
 
-                    crate::testing::overview(&mut app);
+                    app.press(crate::keys::KeyCode::Char(']'));
                     let on_overview = super::super::section_keys(&app).join(" · ");
                     must_contain(&on_overview, "new file");
             }

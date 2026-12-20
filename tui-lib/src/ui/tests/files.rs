@@ -35,7 +35,7 @@ behave! {
 
             // the code tab lists the same file with the same count: the rule is the file's,
             // not the tab's
-            for _ in 0..3 {
+            for _ in 0..2 {
                 press(&mut app, crate::keys::KeyCode::Char(']'));
             }
             assert_eq!(files_panel(&app), vec!["retry.rs  2"]);
@@ -94,15 +94,15 @@ behave! {
         }
 
         "a tab with nothing in it says which files are missing and where" {
-            let (_tmp, mut app) = app(&[("TODOs.md", "- [ ] (A) a\n")]);
+            // a code file and no todo file: todos is one of the two a session always has
+            let (_tmp, mut app) = app(&[("retry.rs", "// TODO: fix the retry\n")]);
             app.pane = crate::state::action::Pane::Files;
-            press(&mut app, crate::keys::KeyCode::Char(']'));
-            press(&mut app, crate::keys::KeyCode::Char(']'));
+            must_contain(&texts(&app), "no todo files in");
 
-            must_contain(&texts(&app), "no code files in");
-
+            // the code tab has the file, so it says neither what was read nor why it is empty
             press(&mut app, crate::keys::KeyCode::Char(']'));
-            must_contain(&texts(&app), "no tags in");
+            assert_eq!(app.tab, crate::state::Tab::Code);
+            must_contain(&texts(&app), "retry.rs");
         }
 
         "a file row counts its tags and people in their own colours" {
@@ -284,7 +284,6 @@ behave! {
             must_contain(&text, "[info] no todo files in");
 
             // the code tab lists the file, so it says neither of them
-            press(&mut app, crate::keys::KeyCode::Char(']'));
             press(&mut app, crate::keys::KeyCode::Char(']'));
             assert_eq!(app.tab, crate::state::Tab::Code);
             let text = screen(&app).join("\n");
@@ -906,54 +905,208 @@ behave! {
             }
         }
 
-        "the tabs are on the border in the long form or the short one" {
-            let (_tmp, app) = app(&[("TODOs.md", "- [ ] a\n")]);
-            let border_at = |width: u16| -> String {
-                let lines = screen_at(&app, width, 20);
-                lines
+        "every set of tabs is drawn in the longest form its border fits" {
+            // each set of tabs at the screen widths where the border holds each form: the mark
+            // beside its word, the words alone, the marks alone, and the view being shown between
+            // two guides. A set with fewer tabs keeps the longer form further down, and the two
+            // that fit beside the title at 80 columns never need the guides.
+            type Files<'a> = &'a [(&'a str, &'a str)];
+            type Strips<'a> = &'a [(u16, &'a str)];
+            let cases: [(&str, Files, Strips); 9] = [
+                (
+                    "all six tabs",
+                    &[
+                        ("TODOs.md", "- [ ] a #home @sam\n"),
+                        ("notes.md", "# n\n"),
+                        ("retry.rs", "// TODO: x\n"),
+                    ],
+                    &[
+                        (260, "* overview ╷ ✔ todos ╷ MD ╷ </> code ╷ # tags ╷ @ assignments"),
+                        (200, "overview ╷ todos ╷ MD ╷ code ╷ tags ╷ assignments"),
+                        (160, "* ╷ ✔ ╷ MD ╷ </> ╷ # ╷ @"),
+                        (100, "‹ ✔ ›"),
+                    ],
+                ),
+                (
+                    "no code tab: no file holds a todo comment",
+                    &[("TODOs.md", "- [ ] a #home @sam\n"), ("notes.md", "# n\n")],
+                    &[
+                        (260, "* overview ╷ ✔ todos ╷ MD ╷ # tags ╷ @ assignments"),
+                        (160, "overview ╷ todos ╷ MD ╷ tags ╷ assignments"),
+                        (120, "* ╷ ✔ ╷ MD ╷ # ╷ @"),
+                        (80, "‹ ✔ ›"),
+                    ],
+                ),
+                (
+                    "no tags tab: no todo carries a #tag",
+                    &[("TODOs.md", "- [ ] a @sam\n"), ("retry.rs", "// TODO: x\n")],
+                    &[
+                        (260, "* overview ╷ ✔ todos ╷ </> code ╷ @ assignments"),
+                        (160, "overview ╷ todos ╷ code ╷ assignments"),
+                        (140, "* ╷ ✔ ╷ </> ╷ @"),
+                        (80, "‹ ✔ ›"),
+                    ],
+                ),
+                (
+                    "no assignments tab: no todo names a person",
+                    &[("TODOs.md", "- [ ] a #home\n"), ("retry.rs", "// TODO: x\n")],
+                    &[
+                        (260, "* overview ╷ ✔ todos ╷ </> code ╷ # tags"),
+                        (140, "overview ╷ todos ╷ code ╷ tags"),
+                        (120, "* ╷ ✔ ╷ </> ╷ #"),
+                        (80, "‹ ✔ ›"),
+                    ],
+                ),
+                (
+                    "no markdown tab: no other markdown file was found",
+                    &[
+                        ("TODOs.md", "- [ ] a #home @sam\n"),
+                        ("retry.rs", "// TODO: x\n"),
+                    ],
+                    &[
+                        (260, "* overview ╷ ✔ todos ╷ </> code ╷ # tags ╷ @ assignments"),
+                        (180, "overview ╷ todos ╷ code ╷ tags ╷ assignments"),
+                        (140, "* ╷ ✔ ╷ </> ╷ # ╷ @"),
+                        (80, "‹ ✔ ›"),
+                    ],
+                ),
+                (
+                    "code alone beside the two always there",
+                    &[("TODOs.md", "- [ ] a\n"), ("retry.rs", "// TODO: x\n")],
+                    &[
+                        (260, "* overview ╷ ✔ todos ╷ </> code"),
+                        (120, "overview ╷ todos ╷ code"),
+                        (100, "* ╷ ✔ ╷ </>"),
+                        (80, "* ╷ ✔ ╷ </>"),
+                    ],
+                ),
+                (
+                    "tags alone beside the two always there",
+                    &[("TODOs.md", "- [ ] a #home\n")],
+                    &[
+                        (260, "* overview ╷ ✔ todos ╷ # tags"),
+                        (116, "overview ╷ todos ╷ tags"),
+                        (100, "* ╷ ✔ ╷ #"),
+                        (80, "* ╷ ✔ ╷ #"),
+                    ],
+                ),
+                (
+                    "assignments alone beside the two always there",
+                    &[("TODOs.md", "- [ ] a @sam\n")],
+                    &[
+                        (260, "* overview ╷ ✔ todos ╷ @ assignments"),
+                        (130, "overview ╷ todos ╷ assignments"),
+                        (120, "* ╷ ✔ ╷ @"),
+                        (80, "* ╷ ✔ ╷ @"),
+                    ],
+                ),
+                (
+                    "nothing found: the two always there",
+                    &[("TODOs.md", "- [ ] a\n")],
+                    &[
+                        (260, "* overview ╷ ✔ todos"),
+                        (96, "overview ╷ todos"),
+                        (84, "* ╷ ✔"),
+                    ],
+                ),
+            ];
+            for (what, files, widths) in cases {
+                let (_tmp, mut app) = app(files);
+                app.pane = crate::state::action::Pane::Files;
+                for (width, expected) in widths {
+                    let lines = screen_at(&app, *width, 20);
+                    let border = lines
+                        .iter()
+                        .find(|line| line.contains("[1] files"))
+                        .unwrap_or_else(|| panic!("{what}: the files panel is drawn at {width}"));
+                    assert_eq!(strip_of(border), *expected, "{what} at {width}: {border}");
+                }
+            }
+        }
+
+        "the view being shown is the strip's only bold tab" {
+            let (_tmp, mut app) = app(&[
+                ("TODOs.md", "- [ ] a #home @sam\n"),
+                ("notes.md", "# n\n"),
+                ("retry.rs", "// TODO: x\n"),
+            ]);
+            let width = 240;
+            // the strip is read in both states: the panel with the keyboard, whose border is
+            // bold, and the panel without it, whose border is dim
+            let assert_only = |app: &crate::state::App, shown: &str| {
+                let lines = screen_at(app, width, 20);
+                let row = lines
                     .iter()
-                    .find(|line| line.contains("[1] files"))
-                    .unwrap_or_else(|| panic!("the panel is at {width}: {}", lines.join("\n")))
-                    .clone()
+                    .position(|line| line.contains("[1] files"))
+                    .expect("the files panel's border");
+                let border = &lines[row];
+                let buffer = terminal(app, width, 20).backend().buffer().clone();
+                for word in ["overview", "todos", "MD", "code", "tags", "assignments"] {
+                    let at = border
+                        .find(word)
+                        .unwrap_or_else(|| panic!("{word} is in the strip: {border}"));
+                    let column =
+                        u16::try_from(ratatui::text::Line::from(&border[..at]).width()).unwrap();
+                    let modifier = buffer[(column, u16::try_from(row).unwrap())].modifier;
+                    if word == shown {
+                        assert!(
+                            modifier.contains(Modifier::BOLD) && !modifier.contains(Modifier::DIM),
+                            "{word} is the view and is bold alone: {modifier:?}: {border}"
+                        );
+                    } else {
+                        assert!(
+                            modifier.contains(Modifier::DIM) && !modifier.contains(Modifier::BOLD),
+                            "{word} is not the view and is dim alone: {modifier:?}: {border}"
+                        );
+                    }
+                }
             };
 
-            let widest = border_at(240);
-            for wanted in [
-                "* overview",
-                "✔ todos",
-                "</> code",
-                "# tags",
-                "@ assignments",
-            ] {
-                assert!(widest.contains(wanted), "{wanted} is missing: {widest:?}");
+            app.pane = crate::state::action::Pane::Files;
+            let order = ["todos", "MD", "code", "tags", "assignments", "overview"];
+            for shown in order {
+                assert_only(&app, shown);
+                press(&mut app, crate::keys::KeyCode::Char(']'));
             }
 
-            let words = border_at(200);
-            must_contain(&words, "overview");
-            must_contain(&words, "assignments");
-            assert!(
-                words.contains("MD"),
-                "the tab keeps its mark's spelling: {words:?}"
-            );
-            assert!(
-                !words.contains("│ md"),
-                "and never the small one: {words:?}"
-            );
-            assert!(!words.contains('*'), "no room for the marks: {words:?}");
+            app.pane = crate::state::action::Pane::FileView;
+            assert_only(&app, "todos");
+        }
 
-            let marks = border_at(120);
-            must_contain(&marks, "✔");
-            must_contain(&marks, "MD");
-            must_contain(&marks, "</>");
-            assert!(
-                !marks.contains("overview"),
-                "no room for the word: {marks:?}"
-            );
-
-            let solo = border_at(96);
-            must_contain(&solo, "‹ ✔ ›");
+        "on a narrow border the strip is the view being shown between two guides" {
+            let (_tmp, mut app) = app(&[
+                ("TODOs.md", "- [ ] a #home @sam\n"),
+                ("notes.md", "# n\n"),
+                ("retry.rs", "// TODO: x\n"),
+            ]);
+            app.pane = crate::state::action::Pane::Files;
+            let strip = |app: &crate::state::App| -> String {
+                let lines = screen_at(app, 100, 20);
+                let border = lines
+                    .iter()
+                    .find(|line| line.contains("[1] files"))
+                    .expect("the files panel's border");
+                strip_of(border)
+            };
+            assert_eq!(strip(&app), "‹ ✔ ›");
+            press(&mut app, crate::keys::KeyCode::Char(']'));
+            assert_eq!(strip(&app), "‹ MD ›");
+            press(&mut app, crate::keys::KeyCode::Char(']'));
+            assert_eq!(strip(&app), "‹ </> ›");
         }
     }
+}
+
+/// What the files panel's tab strip says: the part of its top border between the title and the
+/// corner, with the border's rules trimmed off its ends.
+fn strip_of(border: &str) -> String {
+    let panel = &border[..border.find('╮').unwrap_or(border.len())];
+    panel
+        .split("[1] files")
+        .nth(1)
+        .unwrap_or_default()
+        .trim_matches(|c| c == '─' || c == ' ')
+        .to_owned()
 }
 
 fn panel_rows_at(app: &crate::state::App, width: u16) -> (Vec<String>, usize) {

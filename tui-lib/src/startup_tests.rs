@@ -20,7 +20,7 @@ const WHOLE_TREE_FENCE: Duration = Duration::from_mins(1);
 fn tab_steps(app: &mut App) -> Vec<Duration> {
     let _ = crate::testing::terminal(app, WIDTH, HEIGHT);
     let mut ran = Vec::new();
-    for _ in 0..(2 * crate::state::Tab::ALL.len()) {
+    for _ in 0..(2 * app.tabs.len()) {
         let stepped = Instant::now();
         app.press(crate::keys::KeyCode::Char(']'));
         let _ = crate::testing::terminal(app, WIDTH, HEIGHT);

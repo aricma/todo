@@ -3,7 +3,7 @@ source: tui-lib/src/ui/tests/index.rs
 expression: "masked(&app, &screen(&app).join(\"\\n\"))"
 ---
  ✅  lazytodo · …/<tree>
-╭ [1] files ──────── ‹ ✔ › ──╮╭ [0] TODOs.md ──────────────────────────────────╮
+╭ [1] files ──────── * ╷ ✔ ──╮╭ [0] TODOs.md ──────────────────────────────────╮
 │TODOs.md  1/5               ││ 1 # inbox                                      │
 │                            ││ 2                                              │
 │                            ││ 3 - [ ] (A) one                                │

@@ -1,6 +1,5 @@
 wait: [0] a.rs
-# the code files are on the code tab: two brackets from todos
-key: ]
+# the code files are on the code tab: one bracket from todos, and no markdown tab in between
 key: ]
 # the rows land as the tab reads them, so wait for the last one, not for the bar
 wait: d.txt  3

@@ -1,5 +1,5 @@
 wait: retry.rs
-key: ]
+# the code tab: one bracket from todos, and no markdown tab in between
 key: ]
 wait: retry.rs
 key: right

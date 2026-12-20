@@ -87,8 +87,8 @@ check("and the file holds it", bodyOf("web/TODOs.md").includes("buy stamps"), JS
 // browser the host is the only reader: `std::fs` there answers "operation not supported on this
 // platform", which is what these three used to do
 wasm.key_named(NAMED.left, 0); // back to the files panel, where `]` steps its tabs
-wasm.key_char("]".codePointAt(0), 0);
-wasm.key_char("]".codePointAt(0), 0);
+// one tab on: tags. The fixture holds two todo files and nothing else — no code file and no
+// other markdown — so its tabs are overview, todos, tags and assignments
 wasm.key_char("]".codePointAt(0), 0);
 drawn = text();
 check(
@@ -109,7 +109,9 @@ check(
   drawn.includes("search \u00b7 1 match") && drawn.includes("cache the page"),
 );
 named("esc");
-for (let step = 0; step < 4; step += 1) wasm.key_char("[".codePointAt(0), 0);
+// back to the todos tab, where `d` is asked about the file under the cursor: two steps from
+// assignments over the tags tab
+for (let step = 0; step < 2; step += 1) wasm.key_char("[".codePointAt(0), 0);
 wasm.key_char("d".codePointAt(0), 0);
 drawn = text();
 check(

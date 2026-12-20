@@ -3,9 +3,9 @@ source: tui-lib/src/ui/tests/screen.rs
 expression: "masked(&app, &screen(&app).join(\"\\n\"))"
 ---
  ✅  lazytodo · …/<tree>
-╭ [1] files ────── ‹ </> › ──╮╭ ● [0] retry.rs ────────────────────────────────╮
+╭ [1] files ── * ╷ ✔ ╷ </> ──╮╭ ● [0] retry.rs ────────────────────────────────╮
 │retry.rs  1                 ││1 fn main() {                                   │
-│                            ││2     // TODO: wire it up                       │
+│TODOs.md  0/1               ││2     // TODO: wire it up                       │
 │                            ││3 }                                             │
 │                            ││                                                │
 │                            ││                                                │
