@@ -10,6 +10,8 @@ rename is part of cutting the release.
 
 ## Unreleased
 
+## 0.2.1
+
 ### Changed
 
 Every file now has two chapters: `## Inbox` first, where open todos that are not under a chapter
