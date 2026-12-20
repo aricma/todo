@@ -6,5 +6,6 @@ wait: description indented 2
 key: F
 wait: esc cancel · Y tidy
 key: Y
-wait: much
+# the question going is the tidy landing: the words waited for before are on screen already
+wait-gone: esc cancel · Y tidy
 screen: prose straight under it

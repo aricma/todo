@@ -2,7 +2,7 @@
 source: tui-lib/src/ui/tests/screen.rs
 expression: "crate::ui::tests::support::painted(&app, WIDTH, HEIGHT)"
 ---
-ddddddddddddddddddddddddddddddtttttttttttttttttttttttttttttttttttttttttttttttttt
+ddddddddddddddddddd.ddddddddddtttttttttttttttttttttttttttttttttttttttttttttttttt
 dBBBBBBBBBBBBBBBTTTTPPPPBBBBBdtddqqqqqqq.......................................t
 ddd........dddddtttt.........dtdd..............................................t
 d............................dtddBBBBBBRRRBBBBBBBBBBTTTTTBPPPPBBBBBBBBBBBBBBBBBt

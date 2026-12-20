@@ -21,7 +21,7 @@ not the thing the paste reads.
    move exists to remove. **The cut MUST be said only once the file has taken it**: a write that asks,
    or fails, is the answer, and a header that says `cut` before the write has landed would claim
    something the file still holds. `d` keeps asking, because a deleted line has no copy anywhere
-   ([RFC-045](RFC-045-tidying-a-todo-document.md) is not this: nothing is reordered).
+   ([RFC-045](../../../lib/docs/rfc/RFC-045-tidying-a-todo-document.md) is not this: nothing is reordered).
 3. **A todo OPS would refuse MUST NOT be cut**, because then nothing was kept: the yank fails first
    and the line stays, for the reason `y` already gives.
 4. **`p` MUST paste below the todo under the cursor, and `P` above it.** Below means after the todo
@@ -32,7 +32,7 @@ not the thing the paste reads.
    between the yank and the paste still takes the copy in the right place.
 6. **A todo MUST paste whole**: its line, and the description as `notes` in the document that was
    copied, written back in the column the new todo's words start in
-   ([RFC-071](RFC-071-where-a-description-sits.md) rule 1).
+   ([RFC-071](../../../lib/docs/rfc/RFC-071-where-a-description-sits.md) rule 1).
 7. **A cut MUST be judged by the todo's words, never by its line number**, so a file that changed
    around it changes nothing:
    - the words are there and the line did not move: the line goes, and the cut is a cut;

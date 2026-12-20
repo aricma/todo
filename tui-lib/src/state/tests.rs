@@ -635,8 +635,8 @@ behave! {
             assert_eq!(press(&mut app, KeyCode::Char('n')), None);
             assert_eq!(app.mode, Mode::Normal, "no field on the tags tab");
 
-            // and the two that can show it
-            press(&mut app, KeyCode::Char(']'));
+            // and the two that can show it: no person is named, so no assignments tab is
+            // in between the tags and the overview (RFC-078)
             press(&mut app, KeyCode::Char(']'));
             assert_eq!(app.tab, Tab::Overview);
             press(&mut app, KeyCode::Char('n'));
@@ -644,6 +644,145 @@ behave! {
                 matches!(app.mode, Mode::Creating(_)),
                 "the overview shows every file: {:?}",
                 app.mode
+            );
+        }
+
+        "a tab is shown only when it has something to show" {
+            type Files<'a> = &'a [(&'a str, &'a str)];
+            let cases: [(&str, Files, &[Tab]); 11] = [
+                (
+                    "all six: markdown, code, a tag and a person",
+                    &[
+                        ("TODOs.md", "- [ ] a #home @sam\n"),
+                        ("notes.md", "# n\n"),
+                        ("retry.rs", "// TODO: x\n"),
+                    ],
+                    &[
+                        Tab::Overview,
+                        Tab::Todos,
+                        Tab::Markdown,
+                        Tab::Code,
+                        Tab::Tags,
+                        Tab::Assignments,
+                    ],
+                ),
+                (
+                    "no code tab: no file holds a todo comment",
+                    &[("TODOs.md", "- [ ] a #home @sam\n"), ("notes.md", "# n\n")],
+                    &[
+                        Tab::Overview,
+                        Tab::Todos,
+                        Tab::Markdown,
+                        Tab::Tags,
+                        Tab::Assignments,
+                    ],
+                ),
+                (
+                    "no tags tab: no todo carries a #tag",
+                    &[("TODOs.md", "- [ ] a @sam\n"), ("retry.rs", "// TODO: x\n")],
+                    &[Tab::Overview, Tab::Todos, Tab::Code, Tab::Assignments],
+                ),
+                (
+                    "no assignments tab: no todo names a person",
+                    &[("TODOs.md", "- [ ] a #home\n"), ("retry.rs", "// TODO: x\n")],
+                    &[Tab::Overview, Tab::Todos, Tab::Code, Tab::Tags],
+                ),
+                (
+                    "no markdown tab: no other markdown file was found",
+                    &[
+                        ("TODOs.md", "- [ ] a #home @sam\n"),
+                        ("retry.rs", "// TODO: x\n"),
+                    ],
+                    &[
+                        Tab::Overview,
+                        Tab::Todos,
+                        Tab::Code,
+                        Tab::Tags,
+                        Tab::Assignments,
+                    ],
+                ),
+                (
+                    "code alone beside the two always there",
+                    &[("TODOs.md", "- [ ] a\n"), ("retry.rs", "// TODO: x\n")],
+                    &[Tab::Overview, Tab::Todos, Tab::Code],
+                ),
+                (
+                    "tags alone beside the two always there",
+                    &[("TODOs.md", "- [ ] a #home\n")],
+                    &[Tab::Overview, Tab::Todos, Tab::Tags],
+                ),
+                (
+                    "assignments alone beside the two always there",
+                    &[("TODOs.md", "- [ ] a @sam\n")],
+                    &[Tab::Overview, Tab::Todos, Tab::Assignments],
+                ),
+                (
+                    "nothing found: the two always there",
+                    &[("TODOs.md", "- [ ] a\n")],
+                    &[Tab::Overview, Tab::Todos],
+                ),
+                (
+                    "a code file alone: todos stays, to make a todo file from",
+                    &[("retry.rs", "// TODO: x\n")],
+                    &[Tab::Overview, Tab::Todos, Tab::Code],
+                ),
+                (
+                    "other markdown alone: the markdown tab is found, todos stays",
+                    &[("notes.md", "# n\n")],
+                    &[Tab::Overview, Tab::Todos, Tab::Markdown],
+                ),
+            ];
+            for (what, files, expected) in cases {
+                let (_tmp, app) = app(files);
+                assert_eq!(app.tabs, expected, "{what}");
+            }
+        }
+
+        "a bracket steps over a tab that is not shown" {
+            let (_tmp, mut app) = app(&[
+                ("TODOs.md", "- [ ] one #home\n"),
+                ("c/retry.rs", "// TODO: fix the retry\nfn a() {}\n"),
+            ]);
+            app.pane = Pane::Files;
+            let mut seen = vec![app.tab];
+            for _ in 0..4 {
+                press(&mut app, KeyCode::Char(']'));
+                seen.push(app.tab);
+            }
+            assert_eq!(
+                seen,
+                vec![
+                    Tab::Todos,
+                    Tab::Code,
+                    Tab::Tags,
+                    Tab::Overview,
+                    Tab::Todos,
+                ],
+                "the markdown and assignments tabs have no row, so the bracket passes them"
+            );
+        }
+
+        "the panel leaves a tab whose last row is gone" {
+            let (tmp, mut app) = app(&[
+                ("TODOs.md", "- [ ] one #home\n"),
+                ("c/retry.rs", "// TODO: fix the retry #home\nfn a() {}\n"),
+            ]);
+            app.pane = Pane::Files;
+            for _ in 0..2 {
+                press(&mut app, KeyCode::Char(']'));
+            }
+            assert_eq!(app.tab, Tab::Tags);
+
+            // the last tag goes, and the code file holds no todo any more
+            std::fs::write(tmp.path().join("TODOs.md"), "- [ ] one\n").unwrap();
+            std::fs::write(tmp.path().join("c/retry.rs"), "// nothing here\nfn a() {}\n").unwrap();
+            press(&mut app, KeyCode::Char('R'));
+            app.wait();
+
+            assert_eq!(
+                app.tab,
+                Tab::Todos,
+                "the panel lands on the view a session always has"
             );
         }
 
@@ -708,9 +847,10 @@ behave! {
             press(&mut app, KeyCode::Enter);
             let made = tmp.path().join("b/a/TODOs.md");
             assert!(made.is_file(), "the file exists");
-            assert_eq!(
-                std::fs::read_to_string(&made).unwrap(),
-                "# a todos\n",
+            let made_text = std::fs::read_to_string(&made).unwrap();
+            assert_eq!(made_text, crate::text::new_file("a"), "born tidy");
+            assert!(
+                made_text.starts_with("# a todos\n"),
                 "the heading names the folder"
             );
 
@@ -856,9 +996,10 @@ behave! {
                 ("a/TODOs.md", "- [ ] one #home\n"),
                 ("c/retry.rs", "// TODO: fix the retry #home\nfn a() {}\n"),
             ]);
-            // the collections live on the tags tab: three brackets from todos
+            // the collections live on the tags tab: two brackets from todos, the code file's
+            // tab in between and no markdown tab found
             assert_eq!(app.tab, Tab::Todos);
-            for _ in 0..3 {
+            for _ in 0..2 {
                 press(&mut app, KeyCode::Char(']'));
             }
             assert_eq!(app.tab, Tab::Tags);
@@ -1686,7 +1827,10 @@ behave! {
         }
 
         "a heading added at the end leaves nothing to tidy" {
-            let (tmp, mut app) = app(&[("TODOs.md", "# a\n\n- [ ] one\n")]);
+            let (tmp, mut app) = app(&[(
+                "TODOs.md",
+                "# a\n\n## Inbox\n\nwords\n\n- [ ] one\n\n\n## Done ✅\n\nwords\n",
+            )]);
             app.pane = Pane::Outline;
             press(&mut app, KeyCode::Char('n'));
             type_text(&mut app, "## later");
@@ -1694,8 +1838,8 @@ behave! {
             crate::testing::act(&mut app, action);
             assert_eq!(
                 std::fs::read_to_string(tmp.path().join("TODOs.md")).unwrap(),
-                "# a\n\n- [ ] one\n\n\n## later\n",
-                "the heading brought the blank lines the shape wants"
+                "# a\n\n## Inbox\n\nwords\n\n- [ ] one\n\n\n## later\n\n\n## Done ✅\n\nwords\n",
+                "the heading lands in front of the done chapter, which is last"
             );
 
             // and what the tidy would rebuild is what the write left: nothing
@@ -2224,7 +2368,7 @@ behave! {
 
             assert_eq!(
                 std::fs::read_to_string(&path).unwrap(),
-                "- [ ] a\n      little\n      right\n      much\n",
+                "## Inbox\n\nOpen todos that are not filed under a chapter of their own are moved here.\n\n- [ ] a\n      little\n      right\n      much\n\n\n## Done ✅\n\nFinished todos are moved here from every chapter.\n",
                 "too little and too much both end in the column the todo's words start in"
             );
         }
@@ -2240,7 +2384,7 @@ behave! {
 
             assert_eq!(
                 std::fs::read_to_string(&path).unwrap(),
-                "- [ ] a\n\nprose straight under it\n"
+                "prose straight under it\n\n\n## Inbox\n\nOpen todos that are not filed under a chapter of their own are moved here.\n\n- [ ] a\n\n\n## Done ✅\n\nFinished todos are moved here from every chapter.\n"
             );
         }
 
@@ -2608,7 +2752,7 @@ behave! {
             press(&mut app, KeyCode::Char(']'));
             assert_eq!(app.tab, crate::state::Tab::Todos);
             press(&mut app, KeyCode::Char(']'));
-            assert_eq!(app.tab, crate::state::Tab::Markdown);
+            assert_eq!(app.tab, crate::state::Tab::Tags);
             press(&mut app, KeyCode::Char('['));
             press(&mut app, KeyCode::Char('['));
             assert_eq!(app.tab, crate::state::Tab::Overview);
@@ -2632,7 +2776,7 @@ behave! {
 
             // the code tab has never been opened: it lists two files, so a remembered row
             // number from the overview would land on the second of them, not the first
-            for _ in 0..3 {
+            for _ in 0..2 {
                 press(&mut app, KeyCode::Char(']'));
             }
             assert_eq!(app.tab, crate::state::Tab::Code);
@@ -2775,13 +2919,16 @@ behave! {
             app.pane = Pane::Files;
             // the file is made after the walk, so only a walk can bring it in (RFC-061)
             assert_eq!(app.files.len(), 1, "the walk ran before the file was made");
+            assert_eq!(
+                app.tabs,
+                vec![Tab::Overview, Tab::Todos],
+                "no other markdown was found when the walk ran"
+            );
 
             press(&mut app, KeyCode::Char(']'));
-            assert_eq!(app.tab, Tab::Markdown);
+            assert_eq!(app.tab, Tab::Overview);
             assert_eq!(app.files.len(), 1, "a step of the tabs scans nothing");
 
-            press(&mut app, KeyCode::Char(']'));
-            press(&mut app, KeyCode::Char(']'));
             press(&mut app, KeyCode::Char(']'));
             press(&mut app, KeyCode::Char(']'));
             assert_eq!(app.tab, Tab::Overview, "and nothing was read on the way round");
@@ -2791,6 +2938,11 @@ behave! {
             app.wait();
             assert_eq!(app.files.len(), 2, "the walk, from the overview");
             must_contain(&crate::state::tests::listed(&app).join(" "), "backlog.md");
+            assert!(
+                app.tabs.contains(&Tab::Markdown),
+                "and the markdown tab arrives with it: {:?}",
+                app.tabs
+            );
         }
 
         "`r` on a file that is gone says so and the row above becomes the document" {
@@ -3447,7 +3599,10 @@ behave! {
             let Action::Save { text } = action else {
                 panic!("{action:?}")
             };
-            assert_eq!(text, "# a\n\n- [ ] (A) a\n- [ ] (B) b\n");
+            assert_eq!(
+                text,
+                "# a\n\n## Inbox\n\nOpen todos that are not filed under a chapter of their own are moved here.\n\n- [ ] (A) a\n- [ ] (B) b\n\n\n## Done ✅\n\nFinished todos are moved here from every chapter.\n"
+            );
             assert_eq!(app.mode, Mode::Normal);
         }
 
@@ -3460,7 +3615,7 @@ behave! {
             code.pane = Pane::FileView;
             assert_eq!(press(&mut code, KeyCode::Char('F')), None, "a code file");
 
-            let (_tidy, mut tidy) = app(&[("TODOs.md", "# a\n\n- [ ] (A) a\n")]);
+            let (_tidy, mut tidy) = app(&[("TODOs.md", "# a\n\n## Inbox\n\nwords\n\n- [ ] (A) a\n\n\n## Done ✅\n\nwords\n")]);
             tidy.pane = Pane::FileView;
             assert_eq!(press(&mut tidy, KeyCode::Char('F')), None, "the question");
             assert_eq!(press(&mut tidy, KeyCode::Char('Y')), None, "nothing to do");
@@ -3723,4 +3878,29 @@ fn below(app: &crate::state::App) -> String {
         app.shown_file(),
         app.doc.render(),
     )
+}
+
+#[cfg(test)]
+mod probe {
+    use crate::keys::KeyCode;
+    use crate::state::action::Pane;
+    use crate::testing::app;
+
+    #[test]
+    fn why_tidy_said_tidied() {
+        let (_tmp, mut app) = app(&[(
+            "TODOs.md",
+            "# a\n\n## Inbox\n\nwords\n\n- [ ] (A) one\n- [ ] (B) two\n\n\n## Done ✅\n\nwords\n",
+        )]);
+        app.pane = Pane::FileView;
+        let before = app.doc.render();
+        println!("before: {before:?}");
+        let k = app.press(KeyCode::Char('K'));
+        println!("K => {k:?}, message: {:?}", app.message_text());
+        let f = app.press(KeyCode::Char('F'));
+        println!("F => {f:?}, mode: {:?}", app.mode);
+        let y = app.press(KeyCode::Char('Y'));
+        println!("Y => {y:?}, message: {:?}", app.message_text());
+        println!("doc tidy now? {}", app.doc.tidy());
+    }
 }

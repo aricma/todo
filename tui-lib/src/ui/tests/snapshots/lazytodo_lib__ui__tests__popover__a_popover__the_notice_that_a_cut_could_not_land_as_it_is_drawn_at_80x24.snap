@@ -3,7 +3,7 @@ source: tui-lib/src/ui/tests/popover.rs
 expression: "masked(&app, &screen(&app).join(\"\\n\"))"
 ---
  ✅  lazytodo · …/<tree>
-╭ [1] files ──────── ‹ ✔ › ──╮╭ ● [0] web/TODOs.md ────────────────────────────╮
+╭ [1] files ──────── * ╷ ✔ ──╮╭ ● [0] web/TODOs.md ────────────────────────────╮
 │web/TODOs.md  0/1           ││1 - [ ] a, rewritten                            │
 │                            ││                                                │
 │                            ││                                                │

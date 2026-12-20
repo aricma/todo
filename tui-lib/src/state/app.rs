@@ -49,6 +49,10 @@ pub struct App {
     pub single: bool,
     // Which view of the places the panel must_contain; `[` and `]` step it (RFC-059).
     pub tab: Tab,
+    // The tabs the strip draws: the always-present views plus the filters that have a row
+    // to show (RFC-078). Rebuilt with the rows, so what the strip says and what a bracket
+    // reaches cannot come from two different lists.
+    pub tabs: Vec<Tab>,
     pub search: Search,
     pub last_sidebar: Pane,
     pub mode: Mode,
@@ -129,6 +133,7 @@ impl App {
             root: path,
             single,
             tab: Tab::default(),
+            tabs: Tab::shown(&[], &[]),
             last_sidebar: Pane::Files,
             pane: Pane::FileView,
             baseline: Loaded {
@@ -396,6 +401,12 @@ impl App {
         // in range before anything downstream asks which file is open
         self.file_idx = self.file_idx.min(self.files.len().saturating_sub(1));
         let collections = collections::list(&self.files);
+        self.tabs = Tab::shown(&self.files, &collections);
+        // a tab whose last row is gone is not a tab any more, and the panel lands on the view
+        // a session always has: `todos` (RFC-078)
+        if !self.tabs.contains(&self.tab) {
+            self.tab = Tab::Todos;
+        }
         // the cursor is the tab's place, drawn again at whatever row it is at now: a file that
         // landed above it cannot take it, and a list that grew cannot move it (RFC-059 rule 12)
         let here = self.tab_cursor.get(&self.tab).cloned();
@@ -636,7 +647,9 @@ impl App {
             return None;
         }
         let sections = self.sections();
-        if sections.is_empty() {
+        // one section is nowhere to go: `tab` would land where the cursor already is, so the key
+        // is not offered and does nothing — a code file has no index to swap with
+        if sections.len() < 2 {
             return None;
         }
         let position = sections.iter().position(|pane| *pane == self.pane)?;
@@ -1018,15 +1031,32 @@ impl App {
     }
 
     pub fn step_tab(&mut self, delta: isize) {
-        self.tab = if delta < 0 {
-            self.tab.back()
-        } else {
-            self.tab.next()
-        };
+        self.tab = self.tab_side(delta);
         self.rebuild_rows();
         if let Err(error) = self.preview_row() {
             self.notify(&Event::OpenFailed(error.to_string()));
         }
+    }
+
+    /// The tab a bracket reaches from here: the next one the strip draws, wrapping. A tab
+    /// with nothing to show is not in the strip and is not landed on (RFC-078).
+    pub fn tab_side(&self, delta: isize) -> Tab {
+        let len = self.tabs.len();
+        if len == 0 {
+            return Tab::Todos;
+        }
+        let at = self
+            .tabs
+            .iter()
+            .position(|tab| *tab == self.tab)
+            .unwrap_or(0);
+        let step = delta.unsigned_abs() % len;
+        let next = if delta < 0 {
+            (at + len - step) % len
+        } else {
+            (at + step) % len
+        };
+        self.tabs.get(next).copied().unwrap_or(Tab::Todos)
     }
 
     pub fn modal(&self) -> bool {

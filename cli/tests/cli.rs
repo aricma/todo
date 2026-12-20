@@ -6,6 +6,9 @@ use testkit::{file, run, stderr, stdout};
 
 const BIN: &str = env!("CARGO_BIN_EXE_aricma-todo");
 
+/// A file that already reads the way the format rules say: nothing to check, nothing to write.
+const CLEAN: &str = "# t\n\n## Inbox\n\nwords\n\n- [ ] a\n\n\n## Done ✅\n\nwords\n\n- [x] b\n";
+
 #[test]
 fn the_version_answers_to_a_lowercase_v() {
     let long = run(BIN, &["--version"]);
@@ -30,7 +33,7 @@ fn check_reports_a_rule_violation_and_exits_one() {
 #[test]
 fn check_is_quiet_and_zero_on_a_valid_file() {
     let tmp = tempfile::tempdir().unwrap();
-    let path = file(tmp.path(), "TODOs.md", "- [X] (B) a #x @y   \n- [ ] b\n");
+    let path = file(tmp.path(), "TODOs.md", CLEAN);
     let output = run(BIN, &["check", &path]);
     assert_eq!(output.status.code(), Some(0));
     assert_eq!(stdout(&output), "");
@@ -54,12 +57,18 @@ fn check_flags_a_bad_priority_and_an_empty_title() {
 #[test]
 fn check_walks_a_directory() {
     let tmp = tempfile::tempdir().unwrap();
-    file(tmp.path(), "TODOs.md", "- [ ] fine\n");
+    file(tmp.path(), "TODOs.md", CLEAN);
     file(tmp.path(), "deep/TASKS.md", "- [ ]no space\n");
     file(tmp.path(), "notes.md", "- [ ]no space\n");
     let output = run(BIN, &["check", tmp.path().to_str().unwrap()]);
     assert_eq!(output.status.code(), Some(1));
-    assert_eq!(stdout(&output).lines().count(), 1, "{}", stdout(&output));
+    let text = stdout(&output);
+    assert!(
+        text.lines()
+            .all(|line| line.starts_with(&tmp.path().join("deep").display().to_string())),
+        "only the malformed file is reported: {text}"
+    );
+    assert!(text.contains(":1: malformed task line"), "{text}");
 }
 
 #[test]
@@ -69,8 +78,8 @@ fn format_fixes_the_file_and_check_then_passes() {
     assert_eq!(run(BIN, &["format", &path]).status.code(), Some(0));
     assert_eq!(
         fs::read_to_string(&path).unwrap(),
-        "- [x] (B) a  #x  \n",
-        "only the checkbox and the letter move"
+        "## Inbox\n\nOpen todos that are not filed under a chapter of their own are moved here.\n\n\n## Done ✅\n\nFinished todos are moved here from every chapter.\n\n- [x] (B) a  #x\n",
+        "the case is fixed, the chapters are there, and the done todo is in the done chapter"
     );
     assert_eq!(run(BIN, &["check", &path]).status.code(), Some(0));
 }
@@ -78,7 +87,7 @@ fn format_fixes_the_file_and_check_then_passes() {
 #[test]
 fn format_leaves_a_clean_file_alone() {
     let tmp = tempfile::tempdir().unwrap();
-    let source = "# t\n\n- [x] (A) a\n";
+    let source = CLEAN;
     let path = file(tmp.path(), "TODOs.md", source);
     let before = fs::metadata(&path).unwrap().modified().unwrap();
     assert_eq!(run(BIN, &["format", &path]).status.code(), Some(0));

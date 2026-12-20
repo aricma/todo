@@ -1,11 +1,11 @@
 # About asking before a tidy
 
 - **Date:** 2026-12-05
-- **Related:** [RFC-009](RFC-009-keys.md), [RFC-051](RFC-051-message-scopes.md), [RFC-014](RFC-014-copying-a-todo.md), [RFC-044](RFC-044-pasting-a-todo.md), [RFC-045](RFC-045-tidying-a-todo-document.md)
+- **Related:** [RFC-009](RFC-009-keys.md), [RFC-051](RFC-051-message-scopes.md), [RFC-014](RFC-014-copying-a-todo.md), [RFC-044](RFC-044-pasting-a-todo.md), [RFC-045](../../../lib/docs/rfc/RFC-045-tidying-a-todo-document.md)
 
 ## Context
 
-Tidying a file ([RFC-045](RFC-045-tidying-a-todo-document.md)) deletes nothing and still rewrites all of
+Tidying a file ([RFC-045](../../../lib/docs/rfc/RFC-045-tidying-a-todo-document.md)) deletes nothing and still rewrites all of
 it: every todo is reordered, the finished ones are gathered into a chapter, and every blank line is
 rebuilt. One key does that to a whole document, and there is nothing behind it: no undo
 ([RFC-057](RFC-057-what-takes-a-write-back.md)), and version control returns the commit, not the

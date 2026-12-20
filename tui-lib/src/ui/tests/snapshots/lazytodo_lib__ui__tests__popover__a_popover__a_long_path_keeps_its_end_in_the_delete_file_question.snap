@@ -3,7 +3,7 @@ source: tui-lib/src/ui/tests/popover.rs
 expression: "crate::ui::tests::support::masked(&app, &screen(&app).join(\"\\n\"))"
 ---
  ✅  lazytodo · …/<tree>
-╭ ● [1] files ────── ‹ ✔ › ──╮╭ [0] src/inner/deeper/a-folder-with-a-long-name/╮
+╭ ● [1] files ────── * ╷ ✔ ──╮╭ [0] src/inner/deeper/a-folder-with-a-long-name/╮
 │src/inner/deeper/           ││1 - [ ] a                                       │
 │a-folder-with-a-long-name/  ││                                                │
 │TODOs.md  0/1               ││                                                │

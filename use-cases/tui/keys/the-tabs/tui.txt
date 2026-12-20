@@ -1,11 +1,12 @@
 wait: TODOs.md  0/1
-# the tabs are the files panel's, and the title says which one is drawn
+# the tabs with nothing to show are not on the border: no code, no tag, no assignment here
+screen: * ╷ ✔ ╷ MD
+# the brackets step the tabs that are shown, and the bar names where each one lands
 key: ]
-wait: ‹ MD ›
+wait: [ todos · ] overview
 key: ]
-wait: ‹ </> ›
-screen: ✔
+wait: [ MD · ] todos
 key: [
-wait: ‹ MD ›
+wait: [ todos · ] overview
 key: [
-wait: ‹ ✔ ›
+wait: [ overview · ] MD

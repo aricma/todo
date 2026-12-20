@@ -70,28 +70,20 @@ impl Tab {
         }
     }
 
-    #[must_use]
-    pub const fn next(self) -> Self {
-        match self {
-            Self::Overview => Self::Todos,
-            Self::Todos => Self::Markdown,
-            Self::Markdown => Self::Code,
-            Self::Code => Self::Tags,
-            Self::Tags => Self::Assignments,
-            Self::Assignments => Self::Overview,
-        }
-    }
-
-    #[must_use]
-    pub const fn back(self) -> Self {
-        match self {
-            Self::Overview => Self::Assignments,
-            Self::Todos => Self::Overview,
-            Self::Markdown => Self::Todos,
-            Self::Code => Self::Markdown,
-            Self::Tags => Self::Code,
-            Self::Assignments => Self::Tags,
-        }
+    /// The tabs this session has to offer, in the strip's order: `overview` and `todos` are
+    /// the two views a person can always open — a todo file is made from both — and `MD`,
+    /// `code`, `#` and `@` are filters, there only when the walk found a place for them: an
+    /// empty filter is a tab that can only say there is nothing under it (RFC-078).
+    pub fn shown(files: &[FileEntry], collections: &[Collection]) -> Vec<Self> {
+        Self::ALL
+            .iter()
+            .copied()
+            .filter(|tab| {
+                matches!(tab, Self::Overview | Self::Todos)
+                    || files.iter().any(|entry| tab.holds_file(entry))
+                    || collections.iter().any(|held| tab.holds_collection(held))
+            })
+            .collect()
     }
 
     pub const fn files(self) -> bool {

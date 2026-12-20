@@ -2,7 +2,7 @@
 
 - **Date:** 2026-12-05
 - **Replaces:** the history and undo document this one answers for, which is retired with it
-- **Related:** [RFC-001](RFC-001-panels-and-their-names.md), [RFC-009](RFC-009-keys.md), [RFC-009](RFC-009-keys.md), [RFC-045](RFC-045-tidying-a-todo-document.md), [RFC-046](RFC-046-asking-before-a-tidy.md)
+- **Related:** [RFC-001](RFC-001-panels-and-their-names.md), [RFC-009](RFC-009-keys.md), [RFC-009](RFC-009-keys.md), [RFC-045](../../../lib/docs/rfc/RFC-045-tidying-a-todo-document.md), [RFC-046](RFC-046-asking-before-a-tidy.md)
 
 ## Context
 

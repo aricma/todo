@@ -23,7 +23,7 @@ impl Doc {
     }
 }
 
-pub(super) fn heading(line: &str, index: usize) -> Option<Heading> {
+pub(crate) fn heading(line: &str, index: usize) -> Option<Heading> {
     let trimmed = line.trim_start_matches(' ');
     if line.len() - trimmed.len() > 3 {
         return None;

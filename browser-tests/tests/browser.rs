@@ -54,10 +54,9 @@ behave! {
         "a tag collection and a person collection open without a word about the filesystem" {
             let page = setup::open();
 
-            // the files panel's tabs: three steps on from todos are topics, code and tags
-            for _ in 0..3 {
-                misc::press(&page, "]");
-            }
+            // the files panel's tabs: one step on from todos is the tags — the fixture holds no
+            // code file and no other markdown, so neither tab is drawn
+            misc::press(&page, "]");
             let topics = selectors::screen(&page);
             expect!(topics.clone()).to_contain_substr(fixtures::HOME_COLLECTION)?;
             expect!(topics.clone()).to_contain_substr(fixtures::BESIDE_TODO_LINE)?;

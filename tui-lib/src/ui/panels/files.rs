@@ -75,7 +75,7 @@ fn tab_strip(app: &App, title: &str, width: u16, focused: bool) -> Option<Line<'
     // next: a person who has read `* overview` on a wide terminal knows what `*` means in a
     // tmux pane (RFC-059 rule 6)
     let set = |which: Set| -> Vec<(Tab, String)> {
-        Tab::ALL
+        app.tabs
             .iter()
             .map(|tab| {
                 let name = match which {
@@ -123,10 +123,16 @@ fn tab_strip(app: &App, title: &str, width: u16, focused: bool) -> Option<Line<'
         if at > 0 {
             spans.push(Span::styled(SEPARATOR, border_style(focused)));
         }
+        // the border's own style is bold when the panel is focused and dim otherwise, and a
+        // span's modifiers are added to the cell's: each tab clears the one it is not
         let style = if *tab == app.tab {
-            Style::default().add_modifier(Modifier::BOLD)
+            Style::default()
+                .add_modifier(Modifier::BOLD)
+                .remove_modifier(Modifier::DIM)
         } else {
-            Style::default().add_modifier(Modifier::DIM)
+            Style::default()
+                .add_modifier(Modifier::DIM)
+                .remove_modifier(Modifier::BOLD)
         };
         spans.push(Span::styled(name.clone(), style));
     }

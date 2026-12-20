@@ -19,7 +19,7 @@ library with a seam for the world, and the terminal became its first frontend.
 2. **The keys MUST be the library's own types**, whatever delivered them. A terminal converts
    crossterm's event at one border; a page converts its own. The vocabulary is small and the
    names are the ones the code already used, so the move cost an import per file and no logic.
-3. **The world MUST be one trait**, [`Host`](../host.rs): read, write through, create, delete,
+3. **The world MUST be one trait**, [`Host`](../../../tui-lib/src/host.rs): read, write through, create, delete,
    list folders, leave a copy, scan, and the three questions about a path. The terminal answers it
    with `std::fs`, a page with a map, and nothing above it knows which
    ([RFC-061](RFC-061-when-the-screen-reads-the-disk.md)).

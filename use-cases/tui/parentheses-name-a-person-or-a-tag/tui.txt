@@ -1,6 +1,5 @@
 wait: [0] sigil.rs
-# the code file is on the code tab: two brackets from todos
-key: ]
+# the code file is on the code tab: one bracket from todos, and no markdown tab in between
 key: ]
 wait: sigil.rs  3  #2  @2
 key: right
