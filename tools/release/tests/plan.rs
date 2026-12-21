@@ -60,7 +60,7 @@ fn repository() -> tempfile::TempDir {
     write(
         directory.path(),
         "cli/Cargo.toml",
-        &manifest("aricma-todo-cli", "0.1.0", "aricma-todo"),
+        &manifest("aricma-todo-cli", "0.1.0", "aricma-todo-cli"),
     );
     write(directory.path(), "cli/CHANGELOG.md", CLI_CHANGELOG);
     directory
@@ -223,7 +223,7 @@ fn the_command_writes_notes_and_github_outputs() {
     assert_eq!(
         fs::read_to_string(out.join("plan-cli.env")).unwrap(),
         format!(
-            "dir=cli\ncargo_package=aricma-todo-cli\nbinary=aricma-todo\nversion=0.1.0\ntag=aricma-todo-cli-v0.1.0\nsha={head}\n"
+            "dir=cli\ncargo_package=aricma-todo-cli\nbinary=aricma-todo-cli\nversion=0.1.0\ntag=aricma-todo-cli-v0.1.0\nsha={head}\n"
         )
     );
     assert_eq!(

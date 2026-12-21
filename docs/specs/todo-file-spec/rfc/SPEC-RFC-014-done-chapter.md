@@ -1,7 +1,7 @@
 # Done chapter
 
 - **Rule id:** `done-chapter`
-- **Auto-fix:** yes — `aricma-todo format` reports it before the fix and creates or places the chapter
+- **Auto-fix:** yes — `aricma-todo-cli format` reports it before the fix and creates or places the chapter
 - **Default severity:** error
 
 ## Rule
@@ -59,6 +59,6 @@ Finished todos are moved here from every chapter.
 
 ## Recommendation
 
-Run `aricma-todo format`. If the rule is disabled, add a `## Done ✅` chapter with a paragraph
+Run `aricma-todo-cli format`. If the rule is disabled, add a `## Done ✅` chapter with a paragraph
 as the last chapter of the file, or move an existing one to the end, and give it a paragraph
 of its own.

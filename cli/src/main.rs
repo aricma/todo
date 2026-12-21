@@ -1,4 +1,4 @@
-//! aricma-todo — the pipeline interface. No screen, no ratatui.
+//! aricma-todo-cli — the pipeline interface. No screen, no ratatui.
 #![forbid(unsafe_code)]
 
 mod args;
@@ -24,7 +24,7 @@ fn main() -> ExitCode {
         Ok(code) => code,
         Err(error) => {
             let ink = style::Ink::new(style::Ink::enabled(false, None));
-            eprintln!("aricma-todo: {}: {error}", ink.error("error"));
+            eprintln!("aricma-todo-cli: {}: {error}", ink.error("error"));
             ExitCode::from(exit::USAGE)
         }
     }

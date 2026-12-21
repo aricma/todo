@@ -28,7 +28,7 @@ fn run(driver: &Path) -> CaseResult {
         .flat_map(|line| line.split_whitespace())
         .map(|argument| case.substitute(argument))
         .collect();
-    let output = Command::new(env!("CARGO_BIN_EXE_aricma-todo"))
+    let output = Command::new(env!("CARGO_BIN_EXE_aricma-todo-cli"))
         .args(&arguments)
         .current_dir(case.scratch.path())
         .env("CI", "true")

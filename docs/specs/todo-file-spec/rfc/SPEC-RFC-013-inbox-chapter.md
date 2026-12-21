@@ -1,7 +1,7 @@
 # Inbox chapter
 
 - **Rule id:** `inbox-chapter`
-- **Auto-fix:** yes — `aricma-todo format` reports it before the fix and creates or places the chapter
+- **Auto-fix:** yes — `aricma-todo-cli format` reports it before the fix and creates or places the chapter
 - **Default severity:** error
 
 ## Rule
@@ -62,6 +62,6 @@ stays there, because it already has a chapter).
 
 ## Recommendation
 
-Run `aricma-todo format`. If the rule is disabled, add a `## Inbox` chapter with a paragraph as
+Run `aricma-todo-cli format`. If the rule is disabled, add a `## Inbox` chapter with a paragraph as
 the first chapter after the title, or move an existing one there, and give it a paragraph of
 its own.

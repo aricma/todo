@@ -1,7 +1,7 @@
 # Done outside done
 
 - **Rule id:** `done-outside-done`
-- **Auto-fix:** yes — `aricma-todo format` reports it before the fix and moves the todo to the done chapter
+- **Auto-fix:** yes — `aricma-todo-cli format` reports it before the fix and moves the todo to the done chapter
 - **Default severity:** error
 
 ## Rule
@@ -31,7 +31,7 @@ Open todos that are not filed under a chapter of their own are moved here.
 
 ## Recommendation
 
-Run `aricma-todo format`. The fix moves each finished todo, with its description, into the
+Run `aricma-todo-cli format`. The fix moves each finished todo, with its description, into the
 done chapter, where it is sorted with the rest of it
 ([SPEC-RFC-018](SPEC-RFC-018-sorted-clusters.md)). If the rule is disabled, move the todo to
 `## Done ✅` by hand.

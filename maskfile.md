@@ -1,7 +1,7 @@
 # aricma-todo Actions
 
 One project, four parts: `lib/` (the markdown todo rules), `cli/` (the
-`aricma-todo` binary a pipeline installs), `tui/` (the `lazytodo` screen) and
+`aricma-todo-cli` binary a pipeline installs), `tui/` (the `lazytodo` screen) and
 `testkit/` (what the suites share). Every action here is a plain command; `mask` is only
 shorthand for it.
 
@@ -108,13 +108,13 @@ cargo test --manifest-path browser-tests/Cargo.toml || exit 1
 
 ## build
 
-> Build `aricma-todo` and `lazytodo` into tmp/bin. `mask build lazytodo` or
-> `mask build aricma-todo` builds only that one.
+> Build `aricma-todo-cli` and `lazytodo` into tmp/bin. `mask build lazytodo` or
+> `mask build aricma-todo-cli` builds only that one.
 
 ```sh
 cargo build --release --locked
 mkdir -p "$MASKFILE_DIR/tmp/bin"
-cp "$MASKFILE_DIR/target/release/aricma-todo" "$MASKFILE_DIR/tmp/bin/"
+cp "$MASKFILE_DIR/target/release/aricma-todo-cli" "$MASKFILE_DIR/tmp/bin/"
 cp "$MASKFILE_DIR/target/release/lazytodo" "$MASKFILE_DIR/tmp/bin/"
 ```
 
@@ -128,14 +128,14 @@ mkdir -p "$MASKFILE_DIR/tmp/bin"
 cp "$MASKFILE_DIR/target/release/lazytodo" "$MASKFILE_DIR/tmp/bin/"
 ```
 
-### aricma-todo
+### aricma-todo-cli
 
-> Build only the pipeline's binary, `aricma-todo`, into tmp/bin.
+> Build only the pipeline's binary, `aricma-todo-cli`, into tmp/bin.
 
 ```sh
 cargo build --release --locked -p aricma-todo-cli
 mkdir -p "$MASKFILE_DIR/tmp/bin"
-cp "$MASKFILE_DIR/target/release/aricma-todo" "$MASKFILE_DIR/tmp/bin/"
+cp "$MASKFILE_DIR/target/release/aricma-todo-cli" "$MASKFILE_DIR/tmp/bin/"
 ```
 
 ## use

@@ -1,4 +1,4 @@
-# aricma-todo — the pipeline client
+# aricma-todo-cli — the pipeline client
 
 The command a pipeline runs over the same todo files: no screen, no `ratatui`, the
 same `lib/` rules underneath. It and `lazytodo` are two interfaces over one core, and
@@ -11,8 +11,8 @@ than download the binary you need and store it in `~/.local/bin` — or wherever
 want. We do not touch your `PATH`.
 
 ```sh
-curl -fsSL https://aricma.app/install.sh | sh -s -- --bin aricma-todo
-curl -fsSL https://aricma.app/install.sh | sh -s -- --bin aricma-todo --version 0.1.0
+curl -fsSL https://aricma.app/install.sh | sh -s -- --bin aricma-todo-cli
+curl -fsSL https://aricma.app/install.sh | sh -s -- --bin aricma-todo-cli --version 0.1.0
 ```
 
 For development, a clone builds it with:
@@ -22,12 +22,12 @@ cargo install --path cli
 ```
 
 ```sh
-aricma-todo check  [PATH] [--json] [-o FILE] [--rule-warn ID]... [--rule-disable ID]...
-aricma-todo format [PATH] [--dry-run] [--json] [-o FILE] [--rule-disable ID]...
+aricma-todo-cli check  [PATH] [--json] [-o FILE] [--rule-warn ID]... [--rule-disable ID]...
+aricma-todo-cli format [PATH] [--dry-run] [--json] [-o FILE] [--rule-disable ID]...
 ```
 
 `PATH` is a file or a folder and defaults to the current directory. Every verb is a
-subcommand, so `aricma-todo` with no verb prints the usage and exits 2 rather than
+subcommand, so `aricma-todo-cli` with no verb prints the usage and exits 2 rather than
 opening a screen. Only files named for todos (`todos*` / `tasks*` markdown) are
 checked or formatted; a `README.md` is never verified or rewritten.
 
@@ -36,7 +36,7 @@ command line or the filesystem said no.
 
 `check` verifies the Todo File Spec and writes nothing. Every rule is an error by
 default; the rules and their ids are in
-[docs/specs/todo-file-spec/README.md](../docs/specs/todo-file-spec/README.md).
+[docs/specs/todo-file-spec/README.md](https://github.com/aricma/todo/blob/main/docs/specs/todo-file-spec/README.md).
 
 - `--rule-warn ID` (on `check` only) reports that rule as a warning; warnings alone
   exit 0.
@@ -61,12 +61,12 @@ laid out as:
 path/TODOs.md
   12  error  inbox-chapter
       no `## Inbox` chapter
-      hint: fixable; run aricma-todo format
+      hint: fixable; run aricma-todo-cli format
 ```
 
 The header is the file, then the line number (`file` for a finding about the whole
 file), severity, rule id, message and hint. A fixable rule points at
-`aricma-todo format`; an unfixable one carries its recommendation. The summary says
+`aricma-todo-cli format`; an unfixable one carries its recommendation. The summary says
 how many errors and warnings there are, how many files were checked and how many
 findings are fixable; a clean check says so.
 

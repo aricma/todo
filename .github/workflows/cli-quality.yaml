@@ -69,12 +69,12 @@ jobs:
         shell: bash
         run: |
           cargo build --release --locked --package aricma-todo-cli
-          echo "build: target/release/aricma-todo, from the committed lockfile"
+          echo "build: target/release/aricma-todo-cli, from the committed lockfile"
 
       - name: Use
         shell: bash
         run: |
-          bin="target/release/aricma-todo"
+          bin="target/release/aricma-todo-cli"
           if [ "$RUNNER_OS" = "Windows" ]; then
             bin="$bin.exe"
           fi

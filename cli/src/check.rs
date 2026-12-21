@@ -17,7 +17,7 @@ use crate::style::{self, Ink};
 /// it did.
 pub(crate) fn report(scan: &discover::Scan, ink: &Ink) {
     for warning in &scan.warnings {
-        eprintln!("aricma-todo: {}: {warning}", ink.warning("warning"));
+        eprintln!("aricma-todo-cli: {}: {warning}", ink.warning("warning"));
     }
 }
 
@@ -47,7 +47,7 @@ pub fn run(
         }
         if let Some(reason) = file.skipped_reason() {
             eprintln!(
-                "aricma-todo: {}: {}: {reason}",
+                "aricma-todo-cli: {}: {}: {reason}",
                 ink.warning("warning"),
                 file.path.display()
             );
@@ -148,7 +148,7 @@ fn write_finding(
     ))?;
     out.line(&format!("      {}", finding.message))?;
     let hint = if can_fix {
-        "fixable; run aricma-todo format".to_owned()
+        "fixable; run aricma-todo-cli format".to_owned()
     } else {
         format!(
             "not auto-fixable; {}",

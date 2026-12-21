@@ -1,33 +1,23 @@
 ---
 name: todo-files
-description: Verify and format the TODO/Tasks markdown files in a repository with aricma-todo, auto-fixing what the formatter owns and fixing the remaining findings by hand. Use when asked to check, lint, format, tidy, or fix todo files.
+description: Verify and format the TODO/Tasks markdown files in a repository with aricma-todo-cli, auto-fixing what the formatter owns and fixing the remaining findings by hand. Use when asked to check, lint, format, tidy, or fix todo files.
 ---
 
 # Todo files
 
-Use `aricma-todo` to verify and format the repository's todo files. The command
+Use `aricma-todo-cli` to verify and format the repository's todo files. The command
 handles `todos*` and `tasks*` markdown files (`TODOs.md`, `Tasks.md`, and the files
 named after them); a `README.md` is never verified or rewritten.
 
 ## Install the CLI
 
-Use the binary at `/tmp/bin/aricma/todo/cli/aricma-todo`. If it is missing or fails
-`--version`, build the pinned CLI from source with shell and cargo:
-
 ```sh
-if [ -f Cargo.toml ] && [ -d cli ]; then
-    repo="$(pwd)"
-else
-    repo=/tmp/aricma-todo-checkout
-    if [ ! -d "$repo/.git" ]; then
-        git clone --depth 1 https://github.com/aricma/todo "$repo"
-    fi
+bin=/tmp/bin/aricma/todo/cli/aricma-todo-cli
+if [ ! -x "$bin" ] || ! "$bin" --version >/dev/null 2>&1; then
+    mkdir -p "$(dirname "$bin")"
+    curl -fsSL https://aricma.app/install.sh | sh -s -- --bin aricma-todo-cli --install-dir "$(dirname "$bin")"
 fi
-(cd "$repo" && cargo build --release --locked -p aricma-todo-cli)
-mkdir -p /tmp/bin/aricma/todo/cli
-cp "$repo/target/release/aricma-todo" /tmp/bin/aricma/todo/cli/aricma-todo
-chmod +x /tmp/bin/aricma/todo/cli/aricma-todo
-/tmp/bin/aricma/todo/cli/aricma-todo --version
+"$bin" --version
 ```
 
 Do not use Node, npm or Python for the install or the run; use shell and binaries.
@@ -37,7 +27,7 @@ Do not use Node, npm or Python for the install or the run; use shell and binarie
 Run from the repository root, or pass the folder as the last argument:
 
 ```sh
-bin=/tmp/bin/aricma/todo/cli/aricma-todo
+bin=/tmp/bin/aricma/todo/cli/aricma-todo-cli
 "$bin" check --json .
 ```
 

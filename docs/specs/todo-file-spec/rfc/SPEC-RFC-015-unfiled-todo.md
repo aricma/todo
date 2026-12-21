@@ -1,7 +1,7 @@
 # Unfiled todo
 
 - **Rule id:** `unfiled-todo`
-- **Auto-fix:** yes — `aricma-todo format` reports it before the fix and moves the todo to the inbox
+- **Auto-fix:** yes — `aricma-todo-cli format` reports it before the fix and moves the todo to the inbox
 - **Default severity:** error
 
 ## Rule
@@ -34,7 +34,7 @@ words
 
 ## Recommendation
 
-Run `aricma-todo format`. The fix moves each unfiled todo, with its description, into the
+Run `aricma-todo-cli format`. The fix moves each unfiled todo, with its description, into the
 inbox; a finished todo then follows [SPEC-RFC-017](SPEC-RFC-017-done-outside-done.md) into the done
 chapter. If the rule is disabled, give the todo a chapter by hand — put it under the heading
 it belongs to, or under `## Inbox`.

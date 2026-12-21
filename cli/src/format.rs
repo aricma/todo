@@ -41,7 +41,7 @@ pub fn run(
         }
         if file.too_long {
             eprintln!(
-                "aricma-todo: {}: {}: more than {} lines, not formatted",
+                "aricma-todo-cli: {}: {}: more than {} lines, not formatted",
                 ink.warning("warning"),
                 file.path.display(),
                 aricma_todo_lib::limits::MAX_LINES

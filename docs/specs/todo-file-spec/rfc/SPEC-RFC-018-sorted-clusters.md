@@ -1,7 +1,7 @@
 # Sorted clusters
 
 - **Rule id:** `sorted-clusters`
-- **Auto-fix:** yes — `aricma-todo format` reports it before the fix and gathers and sorts the cluster
+- **Auto-fix:** yes — `aricma-todo-cli format` reports it before the fix and gathers and sorts the cluster
 - **Default severity:** error
 
 ## Rule
@@ -55,7 +55,7 @@ Open todos that are not filed under a chapter of their own are moved here.
 
 ## Recommendation
 
-Run `aricma-todo format`. The fix moves each todo block — its line and its description — as one
+Run `aricma-todo-cli format`. The fix moves each todo block — its line and its description — as one
 unit into the chapter's cluster and sorts the cluster; it never splits a todo from its
 description. If the rule is disabled, order the chapter's todos by priority and then title by
 hand.

@@ -1,7 +1,7 @@
 # Checkbox case
 
 - **Rule id:** `checkbox-case`
-- **Auto-fix:** yes — `aricma-todo format` reports it before the fix and rewrites it to `[x]`
+- **Auto-fix:** yes — `aricma-todo-cli format` reports it before the fix and rewrites it to `[x]`
 - **Default severity:** error
 
 ## Rule
@@ -34,5 +34,5 @@ becomes
 
 ## Recommendation
 
-Run `aricma-todo format`. The fix changes only the letter in the box; the rest of the line and
+Run `aricma-todo-cli format`. The fix changes only the letter in the box; the rest of the line and
 its position stay where they are. If the rule is disabled, change `[X]` to `[x]` by hand.

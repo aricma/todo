@@ -1,5 +1,5 @@
 [workspace]
-# One project: the markdown rules in `lib/`, the two clients over them — `aricma-todo`
+# One project: the markdown rules in `lib/`, the two clients over them — `aricma-todo-cli`
 # (cli) and `lazytodo` (tui) — the screen they share as `tui-lib`, the `testkit` the
 # suites use, and `tools/` for the README's screenshot, the changelog checker and the release planner.
 members = [

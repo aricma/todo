@@ -5,7 +5,7 @@ use std::process::{Command, Output, Stdio};
 
 use testkit::{file, stderr, stdout};
 
-const BIN: &str = env!("CARGO_BIN_EXE_aricma-todo");
+const BIN: &str = env!("CARGO_BIN_EXE_aricma-todo-cli");
 
 fn run(binary: &str, arguments: &[&str]) -> Output {
     run_env(binary, arguments, &[("CI", "true")])
