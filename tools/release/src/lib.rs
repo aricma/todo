@@ -4,7 +4,7 @@
 
 use std::fmt::Write as _;
 use std::fs::{self, OpenOptions};
-use std::io::Write as _;
+use std::io::Write;
 use std::path::Path;
 use std::process::{Command, Output};
 
@@ -154,9 +154,25 @@ pub fn write_outputs(plan: &Plan, out: &Path, github_output: &Path) -> Result<()
         .append(true)
         .open(github_output)
         .map_err(|error| format!("{}: {error}", github_output.display()))?;
-    writeln!(output, "targets={}", targets_json())
-        .and_then(|()| writeln!(output, "tools={}", plan.tools_json()))
+    write_github_outputs(plan, &mut output)
         .map_err(|error| format!("{}: {error}", github_output.display()))
+}
+
+fn write_github_outputs(plan: &Plan, output: &mut impl Write) -> std::io::Result<()> {
+    for tool in &plan.tools {
+        for (key, value) in [
+            ("dir", tool.dir.as_str()),
+            ("cargo_package", tool.cargo_package.as_str()),
+            ("binary", tool.binary.as_str()),
+            ("version", tool.version.as_str()),
+            ("tag", tool.tag.as_str()),
+            ("sha", tool.sha.as_str()),
+        ] {
+            writeln!(output, "{}_{key}={value}", tool.tool)?;
+        }
+    }
+    writeln!(output, "targets={}", targets_json())?;
+    writeln!(output, "tools={}", plan.tools_json())
 }
 
 fn validate_selection(input: &Input) -> Result<Vec<(&'static ToolSpec, &str)>, String> {

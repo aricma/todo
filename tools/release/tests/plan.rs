@@ -224,6 +224,23 @@ fn the_command_writes_notes_tools_and_github_outputs() {
     let outputs = fs::read_to_string(github_output).unwrap();
     assert!(outputs.contains("targets={\"include\":["));
     assert!(outputs.contains("tools={\"include\":["));
+    for expected in [
+        "tui_dir=tui",
+        "tui_cargo_package=lazytodo",
+        "tui_binary=lazytodo",
+        "tui_version=0.2.1",
+        "tui_tag=lazytodo-v0.2.1",
+        "cli_dir=cli",
+        "cli_cargo_package=aricma-todo-cli",
+        "cli_binary=aricma-todo",
+        "cli_version=0.1.0",
+        "cli_tag=aricma-todo-cli-v0.1.0",
+    ] {
+        assert!(
+            outputs.contains(expected),
+            "{expected} missing from {outputs}"
+        );
+    }
 }
 
 #[test]
@@ -240,4 +257,6 @@ fn write_outputs_appends_to_an_existing_github_output_file() {
     assert!(outputs.starts_with("existing=1\n"));
     assert!(outputs.contains("targets={\"include\":["));
     assert!(outputs.contains("tools={\"include\":["));
+    assert!(outputs.contains("tui_dir=tui"));
+    assert!(outputs.contains("tui_sha="));
 }
