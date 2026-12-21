@@ -12,7 +12,7 @@ pub struct Args {
     pub command: Command,
 
     /// Print the version and exit.
-    #[arg(short = 'v', long, action = ArgAction::Version, value_parser = clap::value_parser!(bool))]
+    #[arg(short = 'V', long, action = ArgAction::Version, value_parser = clap::value_parser!(bool))]
     version: (),
 }
 

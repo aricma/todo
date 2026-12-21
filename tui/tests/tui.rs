@@ -56,9 +56,9 @@ fn help_exits_zero() {
 }
 
 #[test]
-fn the_version_answers_to_a_lowercase_v() {
+fn the_version_answers_to_a_capital_v() {
     let long = run(BIN, &["--version"]);
-    let short = run(BIN, &["-v"]);
+    let short = run(BIN, &["-V"]);
     assert_eq!(short.status.code(), Some(0));
     assert_eq!(stdout(&short), stdout(&long), "one number, two spellings");
     assert!(
@@ -178,7 +178,7 @@ fn the_terminal_does_not_scroll_while_the_tui_runs() {
 fn an_answer_is_read_before_the_path() {
     let tmp = tempfile::tempdir().unwrap();
     let dir = tmp.path().to_str().unwrap();
-    for flag in ["--help", "--version", "-v"] {
+    for flag in ["--help", "--version", "-V"] {
         let output = run(BIN, &[flag, dir]);
         assert_eq!(output.status.code(), Some(0), "{flag} with a path");
         assert!(

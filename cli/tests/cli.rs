@@ -28,9 +28,9 @@ fn run_env(binary: &str, arguments: &[&str], envs: &[(&str, &str)]) -> Output {
 const CLEAN: &str = "# t\n\n## Inbox\n\nwords\n\n- [ ] a\n\n## Done ✅\n\nwords\n\n- [x] b\n";
 
 #[test]
-fn the_version_answers_to_a_lowercase_v() {
+fn the_version_answers_to_a_capital_v() {
     let long = run(BIN, &["--version"]);
-    let short = run(BIN, &["-v"]);
+    let short = run(BIN, &["-V"]);
     assert_eq!(short.status.code(), Some(0));
     assert_eq!(stdout(&short), stdout(&long), "one number, two spellings");
 }
