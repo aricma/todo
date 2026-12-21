@@ -55,6 +55,12 @@ jobs:
           cargo clippy --workspace --all-targets -- -D warnings
           echo "lint: no warnings, with pedantic denied"
 
+      - name: Changelog
+        shell: bash
+        run: |
+          cargo run --quiet --locked -p changelog -- .
+          echo "changelog: every file follows the one format"
+
       # The screen is also a library a browser builds. This is the whole contract: no
       # filesystem, no process, no thread, and the wasm target compiles it.
       - name: The browser build of the screen
