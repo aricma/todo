@@ -7,7 +7,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use super::ignore::{Files, GitIgnore, Rules};
-use super::{is_candidate, order, Entry};
+use super::{is_todo_document, order, Entry};
 use crate::doc::comment::Syntax;
 use crate::doc::{Doc, Source};
 use crate::error::Error;
@@ -19,16 +19,15 @@ const SKIPPED: [&str; 4] = ["node_modules", "target", "tmp", ".git"];
 
 /// Which files a walk looks at.
 ///
-/// The convention — `TODO*`, `TASK*`, `README.md` — is what a team that follows it
-/// wants; a team that does not has todos in files called anything, and asking for
-/// all of them is a deliberate act, because a large tree has a lot of markdown.
+/// A todo file is `todos*` or `tasks*` markdown. Every other markdown file — `README.md`
+/// among them — is markdown, read as prose and not as a todo file.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Wanted(u8);
 
 impl Wanted {
-    /// Markdown named for todos: `TODO*`, `TASK*`, a `README`.
+    /// Todo files: markdown named `todos*` or `tasks*`.
     pub const TODO: Self = Self(1);
-    /// Markdown that is not named for todos.
+    /// Other markdown, including `README.md`.
     pub const MARKDOWN: Self = Self(2);
     /// Everything that is not markdown, read for its todo comments.
     pub const CODE: Self = Self(4);
@@ -57,7 +56,7 @@ impl Wanted {
         }
         match Source::of(path) {
             Source::Comment => self.has(Self::CODE),
-            Source::Document if is_candidate(&name_of(path)) => self.has(Self::TODO),
+            Source::Document if is_todo_document(&name_of(path)) => self.has(Self::TODO),
             Source::Document => self.has(Self::MARKDOWN),
         }
     }

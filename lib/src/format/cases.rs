@@ -33,7 +33,7 @@ pub fn written(text: &str) -> String {
 pub const FORMAT_CASES: &[Written] = &[
     Written {
         what: "an undone todo written under the done chapter belongs in the inbox",
-        given: "# todos\n\n- [ ] a\n- [ ] b\n\n\n## Done ✅\n\n- [ ] (A) new\n- [x] c\n",
+        given: "# todos\n\n- [ ] a\n- [ ] b\n\n## Done ✅\n\n- [ ] (A) new\n- [x] c\n",
         expected: "# todos
 
 ## Inbox
@@ -43,7 +43,6 @@ Open todos that are not filed under a chapter of their own are moved here.
 - [ ] (A) new
 - [ ] a
 - [ ] b
-
 
 ## Done ✅
 
@@ -64,7 +63,6 @@ Open todos that are not filed under a chapter of their own are moved here.
 - [ ] a
 - [ ] b
 
-
 ## Done ✅
 
 Finished todos are moved here from every chapter.
@@ -83,7 +81,6 @@ Open todos that are not filed under a chapter of their own are moved here.
 
 - [ ] (A) a
 - [ ] (B) b
-
 
 ## Done ✅
 
@@ -104,7 +101,6 @@ words
 - [ ] (C) cherry
 - [ ] zebra
 
-
 ## Done ✅
 
 Finished todos are moved here from every chapter.
@@ -123,7 +119,6 @@ words
 - [ ] (B) Bravo
 - [ ] (B) charlie
 - [ ] (B) delta
-
 
 ## Done ✅
 
@@ -144,7 +139,6 @@ words
       right
       much
 
-
 ## Done ✅
 
 Finished todos are moved here from every chapter.
@@ -162,7 +156,6 @@ words
 - [ ] (A) a
 - [ ] (B) b
       * [X] (d) kid
-
 
 ## Done ✅
 
@@ -182,7 +175,6 @@ words
 
 prose
 
-
 ## Done ✅
 
 Finished todos are moved here from every chapter.
@@ -195,13 +187,11 @@ Finished todos are moved here from every chapter.
 
 some prose
 
-
 ## Inbox
 
 Open todos that are not filed under a chapter of their own are moved here.
 
 - [ ] a
-
 
 ## Done ✅
 
@@ -219,13 +209,11 @@ words
 
 - [ ] i
 
-
 ## other
 
 words
 
 - [ ] o
-
 
 ## Done ✅
 
@@ -252,7 +240,6 @@ words
 
 ```
 
-
 ## Done ✅
 
 Finished todos are moved here from every chapter.
@@ -266,7 +253,6 @@ Finished todos are moved here from every chapter.
 ## Inbox
 
 words
-
 
 ## Done ✅
 
@@ -284,7 +270,6 @@ Finished todos are moved here from every chapter.
 
 Open todos that are not filed under a chapter of their own are moved here.
 
-
 ## Done ✅
 
 Finished todos are moved here from every chapter.
@@ -295,13 +280,11 @@ Finished todos are moved here from every chapter.
         given: "some intro\n\n- [ ] a\n",
         expected: "some intro
 
-
 ## Inbox
 
 Open todos that are not filed under a chapter of their own are moved here.
 
 - [ ] a
-
 
 ## Done ✅
 
@@ -315,7 +298,6 @@ Finished todos are moved here from every chapter.
 
 Open todos that are not filed under a chapter of their own are moved here.
 
-
 ## Done ✅
 
 Finished todos are moved here from every chapter.
@@ -325,19 +307,34 @@ Finished todos are moved here from every chapter.
 ",
     },
     Written {
+        what: "headings take one blank line above and below, including a heading under a heading",
+        given: "# t\n\n\n## Inbox\n\nwords\n\n\n## Done ✅\n\nwords\n",
+        expected: "# t\n\n## Inbox\n\nwords\n\n## Done ✅\n\nwords\n",
+    },
+    Written {
+        what: "prose is separated from a todo without rebuilding the blank lines",
+        given: "# t\n\n## Inbox\n\nwords\n\n- [ ] a\nprose\n\n## Done ✅\n\nw\n",
+        expected: "# t\n\n## Inbox\n\nwords\n\n- [ ] a\n\nprose\n\n## Done ✅\n\nw\n",
+    },
+    Written {
+        what: "the file ending removes trailing empty lines",
+        given: "# t\n\n## Inbox\n\nw\n\n## Done ✅\n\nw\n\n\n",
+        expected: "# t\n\n## Inbox\n\nw\n\n## Done ✅\n\nw\n",
+    },
+    Written {
         what: "a file that already reads the way the rules say is left alone",
-        given: "# title\n\n## Inbox\n\nwords\n\n- [ ] a\n\n\n## other\n\n- [ ] b\n\n\n## Done ✅\n\nt\n\n- [x] c\n",
-        expected: "# title\n\n## Inbox\n\nwords\n\n- [ ] a\n\n\n## other\n\n- [ ] b\n\n\n## Done ✅\n\nt\n\n- [x] c\n",
+        given: "# title\n\n## Inbox\n\nwords\n\n- [ ] a\n\n## other\n\n- [ ] b\n\n## Done ✅\n\nt\n\n- [x] c\n",
+        expected: "# title\n\n## Inbox\n\nwords\n\n- [ ] a\n\n## other\n\n- [ ] b\n\n## Done ✅\n\nt\n\n- [x] c\n",
     },
     Written {
         what: "trailing whitespace is cut from every line and the file ends at its last line",
-        given: "# t\n\n## Inbox\n\nwords   \n\n- [ ] a  \n      the description  \n\n\n## Done ✅\n\nwords\n\n\n",
-        expected: "# t\n\n## Inbox\n\nwords\n\n- [ ] a\n      the description\n\n\n## Done ✅\n\nwords\n",
+        given: "# t\n\n## Inbox\n\nwords   \n\n- [ ] a  \n      the description  \n\n## Done ✅\n\nwords\n\n",
+        expected: "# t\n\n## Inbox\n\nwords\n\n- [ ] a\n      the description\n\n## Done ✅\n\nwords\n",
     },
     Written {
         what: "a fenced block keeps its own trailing whitespace",
-        given: "# t\n\n## Inbox\n\nwords\n\n- [ ] a\n\n```sh\necho hi   \n```\n\n\n## Done ✅\n\nwords\n",
-        expected: "# t\n\n## Inbox\n\nwords\n\n- [ ] a\n\n```sh\necho hi   \n```\n\n\n## Done ✅\n\nwords\n",
+        given: "# t\n\n## Inbox\n\nwords\n\n- [ ] a\n\n```sh\necho hi   \n```\n\n## Done ✅\n\nwords\n",
+        expected: "# t\n\n## Inbox\n\nwords\n\n- [ ] a\n\n```sh\necho hi   \n```\n\n## Done ✅\n\nwords\n",
     },
 ];
 
@@ -371,7 +368,7 @@ pub const VERIFY_CASES: &[Verified] = &[
     Verified {
         what: "the three todo rules are reported at their lines",
         given: "- [ ] \n- [x] (Z) no\n- [ ]oops\n- [ ] ok\n",
-        expected: "0: a todo with no chapter of its own\n0: no title: \"- [ ]\"\n0: the line ends in whitespace\n1: a finished todo outside the done chapter\n1: a todo with no chapter of its own\n1: no blank line between it and the text under it\n1: priority must be A-D, not (Z)\n2: malformed task line: \"- [ ]oops\"\n3: a todo with no chapter of its own\nfile: no `## Inbox` chapter\nfile: no `## Done ✅` chapter\n",
+        expected: "0: a todo with no chapter of its own\n0: no title: \"- [ ]\"\n0: the line ends in whitespace\n1: a finished todo outside the done chapter\n1: a todo with no chapter of its own\n1: no blank line between it and the text under it\n1: priority must be A-D, not (Z)\n2: malformed task line: \"- [ ]oops\"\n3: a todo with no chapter of its own\n3: no blank line between it and the paragraph above\nfile: no `## Inbox` chapter\nfile: no `## Done ✅` chapter\n",
     },
     Verified {
         what: "a capital checkbox and a lowercase priority letter are named",
@@ -380,8 +377,8 @@ pub const VERIFY_CASES: &[Verified] = &[
     },
     Verified {
         what: "an undone todo in the done chapter is reported at its line",
-        given: "# todos\n\n- [ ] a\n\n\n## Done ✅\n\n- [ ] new\n- [x] c\n",
-        expected: "2: a todo with no chapter of its own\n7: an open todo in the done chapter\n8: the chapter's todos are out of order\nfile: no `## Inbox` chapter\nfile: the done chapter has no paragraph\n",
+        given: "# todos\n\n- [ ] a\n\n## Done ✅\n\n- [ ] new\n- [x] c\n",
+        expected: "2: a todo with no chapter of its own\n6: an open todo in the done chapter\n7: the chapter's todos are out of order\nfile: no `## Inbox` chapter\nfile: the done chapter has no paragraph\n",
     },
     Verified {
         what: "a chapter whose todos are out of order is reported where the order breaks",
@@ -390,7 +387,7 @@ pub const VERIFY_CASES: &[Verified] = &[
     },
     Verified {
         what: "a chapter with no paragraph is said, for the inbox and the done chapter",
-        given: "# a\n\n## Inbox\n\n- [ ] a\n\n\n## Done ✅\n\n- [x] b\n",
+        given: "# a\n\n## Inbox\n\n- [ ] a\n\n## Done ✅\n\n- [x] b\n",
         expected: "file: the inbox chapter has no paragraph\nfile: the done chapter has no paragraph\n",
     },
     Verified {
@@ -400,18 +397,43 @@ pub const VERIFY_CASES: &[Verified] = &[
     },
     Verified {
         what: "a file that already reads the way the rules say has nothing to report",
-        given: "# t\n\n## Inbox\n\nwords\n\n- [ ] a\n\n\n## Done ✅\n\nwords\n\n- [x] b\n",
+        given: "# t\n\n## Inbox\n\nwords\n\n- [ ] a\n\n## Done ✅\n\nwords\n\n- [x] b\n",
         expected: "",
     },
     Verified {
+        what: "a heading needs a blank line after it",
+        given: "# t\n\n## Inbox\nwords\n\n## Done ✅\n\nw\n",
+        expected: "2: no blank line after the heading\n",
+    },
+    Verified {
+        what: "two blank lines in a row are reported on the second",
+        given: "# t\n\n## Inbox\n\nwords\n\n\n## Done ✅\n\nw\n",
+        expected: "6: two blank lines in a row\n",
+    },
+    Verified {
+        what: "a blank line between two todos is reported",
+        given: "# t\n\n## Inbox\n\nwords\n\n- [ ] a\n\n- [ ] b\n\n## Done ✅\n\nw\n",
+        expected: "7: a blank line between two todos\n",
+    },
+    Verified {
+        what: "todos split by prose are not one cluster",
+        given: "# t\n\n## Inbox\n\nwords\n\n- [ ] a\n\nprose\n\n- [ ] b\n\n## Done ✅\n\nw\n",
+        expected: "10: the chapter's todos are not one cluster\n",
+    },
+    Verified {
+        what: "a file without a final newline is reported at its last line",
+        given: "# t\n\n## Inbox\n\nwords\n\n## Done ✅\n\nw",
+        expected: "8: the file does not end with a newline\n",
+    },
+    Verified {
         what: "a line that ends in whitespace is reported at its line",
-        given: "# t\n\n## Inbox\n\nwords \n\n- [ ] a\n\n\n## Done ✅\n\nwords\n",
+        given: "# t\n\n## Inbox\n\nwords \n\n- [ ] a\n\n## Done ✅\n\nwords\n",
         expected: "4: the line ends in whitespace\n",
     },
     Verified {
         what: "an empty line at the end of the file is reported",
-        given: "# t\n\n## Inbox\n\nwords\n\n- [ ] a\n\n\n## Done ✅\n\nwords\n\n\n",
-        expected: "12: the file ends with an empty line\n13: the file ends with an empty line\n",
+        given: "# t\n\n## Inbox\n\nwords\n\n- [ ] a\n\n## Done ✅\n\nwords\n\n\n",
+        expected: "11: the file ends with an empty line\n12: the file ends with an empty line\n",
     },
 ];
 
@@ -451,6 +473,13 @@ mod tests {
             let doc = Doc::parse(given);
             assert_eq!(verify(&doc).to_string(), *expected, "{what} — the report");
         }
+    }
+
+    #[test]
+    fn a_missing_final_newline_asks_for_a_write() {
+        let source = "# t\n\n## Inbox\n\nwords\n\n## Done ✅\n\nw";
+        let doc = Doc::parse(source);
+        assert_eq!(crate::format::format(&doc), Some(doc.lines().to_vec()));
     }
 
     #[test]

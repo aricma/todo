@@ -64,24 +64,10 @@ impl Doc {
             .into_iter()
             .find(|heading| heading.text.trim() == crate::format::DONE);
         let (at, inserted) = if let Some(heading) = done {
-            let depth = line
-                .trim_start()
-                .chars()
-                .take_while(|one| *one == '#')
-                .count();
-            let blanks = if usize::from(heading.level) > depth {
-                1
-            } else {
-                2
-            };
-            let mut inserted = vec![line];
-            inserted.extend(vec![String::new(); blanks]);
-            (heading.line, inserted)
+            (heading.line, vec![line, String::new()])
         } else {
-            // the blank lines the file's own shape wants before a heading — two, or one when
-            // it sits under the heading above
             let at = self.lines.len();
-            let mut inserted = vec![String::new(); self.blanks_before_a_heading(&line)];
+            let mut inserted = vec![String::new(); self.blanks_before_a_heading()];
             inserted.push(line);
             (at, inserted)
         };
@@ -96,17 +82,9 @@ impl Doc {
     }
 
     /// How many blank lines a heading being added at the end of the file wants in front of it:
-    /// none above the first line, one under a heading it is deeper than, two otherwise.
-    fn blanks_before_a_heading(&self, heading: &str) -> usize {
-        let Some(last) = self.lines.iter().rev().find(|line| !line.trim().is_empty()) else {
-            return 0;
-        };
-        let before = super::headings::heading(last, 0).map(|head| head.level);
-        let now = super::headings::heading(heading, 0).map(|head| head.level);
-        match (before, now) {
-            (Some(before), Some(now)) if now > before => 1,
-            _ => 2,
-        }
+    /// none above the first line, one otherwise.
+    fn blanks_before_a_heading(&self) -> usize {
+        usize::from(self.lines.iter().any(|line| !line.trim().is_empty()))
     }
 
     /// Insert a new unchecked task after `after`, copying its bullet and
@@ -532,10 +510,10 @@ mod tests {
         ] {
             let mut doc = Doc::parse("- [ ] a\n");
             let inverse = doc.add_heading(typed).expect("a heading");
-            // two blank lines before a heading, so the file this writes is one a tidy leaves alone
+            // one blank line before a heading, so the file this writes is one a tidy leaves alone
             assert_eq!(
                 doc.render(),
-                format!("- [ ] a\n\n\n{expected}\n"),
+                format!("- [ ] a\n\n{expected}\n"),
                 "{typed:?}"
             );
             // and it undoes like any other insert
