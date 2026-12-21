@@ -3,10 +3,10 @@
 //! The state machine names no filesystem: a terminal session answers these questions with the
 //! disk, and a browser answers them with the map it keeps in `localStorage`. The trait is the
 //! whole of that conversation, and it is small on purpose — a host implements reading, the one
-//! write that puts text on the disk, the folder's shape, and a scan (RFC-075).
+//! write that puts text on the disk, the folder's shape, and a scan.
 //!
 //! The three writes a key makes are **provided**: they are built on `read` and `write_through`
-//! here, so both hosts get the same conflict semantics ([RFC-065](../../docs/rfc/RFC-065-what-a-conflict-shows.md))
+//! here, so both hosts get the same conflict semantics
 //! by construction, and a browser cannot drift from a terminal.
 
 use std::path::{Path, PathBuf};

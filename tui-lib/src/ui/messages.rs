@@ -2,7 +2,7 @@
 //!
 //! The state holds the kind and the words; a footer, a row and a popover draw the mark beside
 //! the words, and the header draws the words alone — there the colour already says which kind
-//! it is, and a column of a header is worth more than a repeated word (RFC-052).
+//! it is, and a column of a header is worth more than a repeated word.
 
 use ratatui::text::{Line, Span};
 use unicode_width::UnicodeWidthStr;
@@ -13,7 +13,7 @@ use crate::ui::helpers::wrap;
 
 /// A line of log: the kind's lead, then the words, in the colour of the kind, in as many rows as
 /// the width takes. The mark is on the first row and the rows under it start where its words do,
-/// so a wrapped message has one column to read down (RFC-052).
+/// so a wrapped message has one column to read down.
 pub fn rows(kind: Kind, text: &str, width: usize) -> Vec<Line<'static>> {
     let lead = kind.lead();
     let mark = UnicodeWidthStr::width(lead);

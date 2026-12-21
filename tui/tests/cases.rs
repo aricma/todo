@@ -75,16 +75,20 @@ fn run(driver: &Path) -> CaseResult {
 /// The steps, then the file, then the screen: a case proves what a person would
 /// check — the document they were editing, and the screen they were looking at.
 fn play(terminal: &mut Terminal, tui: &Tui, case: &Case) -> CaseResult {
-    for line in &tui.steps {
+    for (step, line) in tui.steps.iter().enumerate() {
         let Some((verb, value)) = line.split_once(':') else {
             return Err(format!("expected `verb: value`, got {line:?}").into());
         };
+        let step = step + 1;
+        let failed = |error: Box<dyn Error>| -> Box<dyn Error> {
+            format!("step {step} (`{line}`): {error}").into()
+        };
         match verb.trim() {
             // one space after the colon is the separator; the rest is typed as is
-            "wait" => terminal.wait_for(value.trim(), case)?,
+            "wait" => terminal.wait_for(value.trim(), case).map_err(failed)?,
             // the opposite: a word that has to leave, so a case can wait for the walk that owns
             // the list to hand it over before a key that needs it
-            "wait-gone" => terminal.wait_gone(value.trim(), case)?,
+            "wait-gone" => terminal.wait_gone(value.trim(), case).map_err(failed)?,
             "key" => terminal.send(&key(value.trim())?)?,
             "text" => terminal.send(value.strip_prefix(' ').unwrap_or(value).as_bytes())?,
             // a file that arrives in the folder while the session is open: what another

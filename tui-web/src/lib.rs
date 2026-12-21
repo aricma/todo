@@ -2,7 +2,7 @@
 //!
 //! There is no DOM here and no `wasm-bindgen`. Rust exposes plain functions — press a key, ask
 //! for a cell — and the page calls them; a cell is a character and three numbers. That keeps the
-//! whole crate safe: nothing crosses the border but integers (RFC-075).
+//! whole crate safe: nothing crosses the border but integers.
 
 pub mod host;
 

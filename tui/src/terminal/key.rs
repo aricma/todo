@@ -1,7 +1,7 @@
 //! The one conversion at the border: the terminal's key becomes the screen's key.
 //!
 //! crossterm's vocabulary and this crate's are deliberately the same names, so the mapping is a
-//! match and nothing else — no screen code ever sees a terminal event (RFC-075 rule 3).
+//! match and nothing else — no screen code ever sees a terminal event.
 
 use lazytodo_lib::{KeyCode, KeyEvent, KeyModifiers};
 use ratatui::crossterm::event::{KeyCode as Code, KeyModifiers as Modifiers};

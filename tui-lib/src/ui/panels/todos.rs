@@ -65,7 +65,7 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect) {
     );
     // the number column: the digits of the last line, and a space after it. The whole
     // document is numbered, prose included, so a todo is the same number here, in an
-    // editor, and in a collection (RFC-002)
+    // editor, and in a collection
     let gutter = lines::gutter(app.doc.lines().len());
     let notes = crate::ui::materials::rows(app, app.todo_panel(), inner);
     let (list, footer) = frame::split(inner, footer::rows_height(&notes));
@@ -98,7 +98,7 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect) {
 }
 
 /// What the format says is wrong with the block of a todo, by the line that carries it: the file
-/// is read once, and every todo asks it for its own rows (RFC-071).
+/// is read once, and every todo asks it for its own rows.
 pub(super) fn doc_notes(app: &App) -> HashMap<usize, Vec<rows::Note>> {
     let tasks = app.tasks();
     let mut notes: HashMap<usize, Vec<rows::Note>> = HashMap::new();
@@ -107,7 +107,7 @@ pub(super) fn doc_notes(app: &App) -> HashMap<usize, Vec<rows::Note>> {
         for finding in lines {
             // a description line is not a row of its own, so what is wrong with one is said after
             // the description, where the block it belongs to ends; a note about the block's edge is
-            // said under the todo, where its title is (RFC-071 rule 5)
+            // said under the todo, where its title is
             let block = tasks.iter().find(|task| {
                 *finding >= task.line && *finding <= task.line + task.description.len()
             });
@@ -125,7 +125,7 @@ pub(super) fn doc_notes(app: &App) -> HashMap<usize, Vec<rows::Note>> {
             };
             let held = notes.entry(line).or_default();
             // one fact, one row: three lines indented the same wrong way are one thing to fix, and
-            // a stack of the same sentence says nothing more than one (RFC-053 rule 6)
+            // a stack of the same sentence says nothing more than one
             if !held.contains(&note) {
                 held.push(note);
             }

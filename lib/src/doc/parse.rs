@@ -21,11 +21,11 @@ impl Doc {
 
     /// The same, for a file whose todos are todo comments: any file in the tree that
     /// is not a todo document. Its lines are kept exactly as they are, so the code
-    /// around a todo is neither moved nor rewritten (RFC-016).
+    /// around a todo is neither moved nor rewritten.
     ///
     /// The comment markers are [`Syntax::Any`], which is what a caller that does not
     /// know the file's name can honestly claim — a file read with `parse_at` gets its
-    /// own language's markers (RFC-020).
+    /// own language's markers.
     pub fn parse_comment(source: &str) -> Self {
         Self::parse_comment_in(Syntax::Any, source)
     }
@@ -64,7 +64,7 @@ fn lines(source: &str) -> Vec<String> {
 ///
 /// No fences and no headings: a code file is not markdown, and `# TODO:` in a shell
 /// script is a comment, not an outline. One todo per line, the first severity word on
-/// it that passes the rule, and the code around it is the todo's lead (RFC-016).
+/// it that passes the rule, and the code around it is the todo's lead.
 fn scan_comment(lines: &[String], syntax: Syntax) -> Vec<Task> {
     comment::comments(lines, syntax)
         .iter()
@@ -73,17 +73,17 @@ fn scan_comment(lines: &[String], syntax: Syntax) -> Vec<Task> {
 }
 
 /// The todo this comment holds, or `None` — the second half of reading a comment
-/// todo, and where RFC-019's rule now lives.
+/// todo, and where that rule lives.
 ///
 /// The comment is the region, and the word may be anywhere in it: `// note: FIXME: x`
 /// is a todo, because both halves are inside the comment. What still has to hold is
 /// the rule itself, one word at a time:
 ///
 /// - a severity word in capitals, followed by its colon — or by an assignee in
-///   parentheses and then its colon: `TODO(alice): ` (RFC-020, RFC-021);
+///   parentheses and then its colon: `TODO(alice): `;
 /// - the word has to start a word — `NOTTODO:` is a longer word, not a todo;
 /// - nothing between the start of the line and the word may be a quote, which is the
-///   only thing standing between this and a `TODO:` inside a string (RFC-019);
+///   only thing standing between this and a `TODO:` inside a string;
 /// - at least one character after the colon that is not a space, because a bare
 ///   `TODO:` promises something and says nothing.
 fn todo_in(line: &str, comment: &Comment) -> Option<Task> {
@@ -109,7 +109,7 @@ fn todo_in(line: &str, comment: &Comment) -> Option<Task> {
     let parts = spans::parts(body);
     // what the word filed is in the same list the body's own `#tag`/`@person` goes in,
     // once: a todo is one thing with one set of people and one set of tags on it,
-    // however the line spells them (RFC-021)
+    // however the line spells them
     let mut tags = parts.tags;
     let mut assignees = parts.assignees;
     match word.filed {
@@ -142,7 +142,7 @@ struct Word {
     /// The `(@alice)` or `(#home)` of `TODO(@alice): ` — one of the two things a body
     /// already has, and never a priority: a priority is written after the colon, where
     /// the body is. `None` for a parenthesis the tool does not recognise, which is part of
-    /// the lead and nothing else (RFC-021).
+    /// the lead and nothing else.
     filed: Option<Filed>,
     /// Byte offset just after the colon.
     after: usize,
@@ -151,7 +151,7 @@ struct Word {
 /// A parenthesis in front of the colon can name a person or file the todo under a tag.
 ///
 /// Two boxes, not a third kind of field: whatever is inside is already one of the body's
-/// own tokens, or it is nothing (RFC-021).
+/// own tokens, or it is nothing.
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum Filed {
     Person(Assignee),
@@ -163,7 +163,7 @@ enum Filed {
 /// The parenthesis is **text the line carries**, and it is read as a field only when what
 /// is inside it is a `@person` or a `#tag` — the two things a body already knows how to
 /// say. `TODO(bob): ` and `TODO(A): ` are todos whose parentheses say nothing this tool
-/// understands, so they are read as part of the lead and left alone (RFC-021).
+/// understands, so they are read as part of the lead and left alone.
 ///
 /// `None` — not a word at all — when the parenthesis does not touch the word
 /// (`TODO (@alice): `), closes on nothing (`TODO(): `), or never closes.
@@ -222,7 +222,7 @@ fn at_word_start(text: &str, at: usize) -> bool {
 ///
 /// This is the heuristic in place of knowing a language's strings, and it is what the
 /// rule costs: `let a = "x"; // TODO: pay rent` is a todo the tool cannot see, because
-/// it cannot tell which side of the quote it is on (RFC-019).
+/// it cannot tell which side of the quote it is on.
 fn quoted(lead: &str) -> bool {
     lead.chars().any(|c| matches!(c, '"' | '\'' | '`'))
 }
@@ -241,7 +241,7 @@ fn scan(lines: &[String]) -> Vec<Task> {
             continue;
         };
         if let Some((indent, end)) = claim {
-            // a checkbox inside a description is description and not a todo (RFC-067); its words
+            // a checkbox inside a description is description and not a todo; its words
             // are already counted with the todo's, because the todo owns every line of the run
             if index < end && task.indent > indent {
                 continue;
@@ -250,7 +250,7 @@ fn scan(lines: &[String]) -> Vec<Task> {
         let end = description_end(lines, &fenced, index, task.indent);
         claim = Some((task.indent, end));
         task.description = lines[index + 1..end].to_vec();
-        // the tags and names written anywhere in the description are the todo's (RFC-066 rule 5)
+        // the tags and names written anywhere in the description are the todo's
         for line in &task.description {
             let parts = spans::parts(line);
             for tag in parts.tags {
@@ -270,7 +270,7 @@ fn scan(lines: &[String]) -> Vec<Task> {
 }
 
 /// Where the description of the todo at `line` ends: every deeper line, with a blank line inside
-/// only when something deeper follows it, and never through a heading or a fence (RFC-066 rule 1).
+/// only when something deeper follows it, and never through a heading or a fence.
 pub(crate) fn description_end(
     lines: &[String],
     fenced: &[bool],
@@ -361,7 +361,7 @@ pub(crate) fn parse_line(line: &str, index: usize) -> Option<Task> {
         Some(rest) => rest.trim(),
         // `- [ ]` with nothing after it is the row a new todo waits in before its
         // title is typed; `[ ]text` is still not a task, because the space after
-        // the checkbox is what separates it from the title (RFC-013)
+        // the checkbox is what separates it from the title
         None if after.trim().is_empty() => "",
         None => return None,
     };
@@ -412,7 +412,7 @@ mod tests {
             "fn main() {\n    // TODO: ship it\n    // FIXME: nor this\n    // todo: nor this\n}\n",
         );
         let tasks = doc.tasks();
-        // `FIXME:` and `TODO:` are both todos, and the lowercase word is not (RFC-020)
+        // `FIXME:` and `TODO:` are both todos, and the lowercase word is not
         assert_eq!(tasks.len(), 2, "{tasks:#?}");
         assert_eq!(tasks[0].line, 1);
         assert_eq!(tasks[0].title, "ship it");
@@ -465,7 +465,7 @@ mod tests {
         let doc = Doc::parse_comment("// TODO(#home): pay rent\n");
         let task = &doc.tasks()[0];
         // the tag is a tag, in the body's own list, and `#102` is one too: a number in a
-        // tag is a tag (RFC-021)
+        // tag is a tag
         assert_eq!(
             task.tags
                 .iter()
@@ -530,8 +530,7 @@ mod tests {
 
     #[test]
     fn a_parenthesis_that_does_not_touch_the_word_is_not_a_word() {
-        // the limit of the rule, named in RFC-021: the parenthesis has to touch the word,
-        // close, and hold something
+        // the limit of the rule: the parenthesis has to touch the word, close, and hold something
         for line in [
             "// TODO (@alice): pay rent\n",
             "// TODO(): pay rent\n",
@@ -545,7 +544,7 @@ mod tests {
     #[test]
     fn a_marker_in_the_middle_of_a_comment_still_counts() {
         // the word is not tied to the marker right in front of it: everything inside
-        // the comment is the comment (RFC-020)
+        // the comment is the comment
         let doc = Doc::parse_comment("// note: FIXME: the retry is wrong\n");
         let tasks = doc.tasks();
         assert_eq!(tasks.len(), 1);
@@ -646,8 +645,8 @@ mod tests {
         );
     }
 
-    /// The table in RFC-019, line for line. If a condition changes, this fails
-    /// before the RFC lies.
+    /// The table of the rule, line for line. If a condition changes, this fails
+    /// before the rule lies.
     #[test]
     fn the_rule_is_narrow_and_its_misses_are_known() {
         let listed = [
@@ -663,11 +662,11 @@ mod tests {
             "let x = 1; //TODO: pay rent",
             // a quote after the colon is the todo's own text, not a quote in front
             "// TODO: a \"quoted\" word",
-            // every severity word, since RFC-020
+            // every severity word
             "// FIXME: pay rent",
             "// HACK: pay rent",
             "// XXX: pay rent",
-            // a person or a tag between the word and its colon, since RFC-021
+            // a person or a tag between the word and its colon
             "// TODO(@bob): pay rent",
             "// FIXME(#home): pay rent",
             // a parenthesis the tool does not read is text in the lead, not a reason to

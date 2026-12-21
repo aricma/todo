@@ -12,4 +12,4 @@ why: a `TODO:` comment only means something next to the code it is about. Openin
 is how a person reads that one file, and it has to look the same as it does in a folder
 session or the tool reads as two different programs.
 
-behaviour: RFC-015, RFC-016, RFC-018.
+behaviour: TUI-RFC-012, TUI-RFC-013, TUI-RFC-015.

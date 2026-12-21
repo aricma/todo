@@ -15,7 +15,7 @@ pub const SHORT_PATH_COLUMNS: usize = 20;
 pub const POPOVER_HALF_DENOMINATOR: u16 = 2;
 pub const ADD_MAX_WIDTH: u16 = 60;
 // An edit is two thirds of the screen and never wider than a readable line: a todo that has been
-// lived in has a description to read while it is edited (RFC-069).
+// lived in has a description to read while it is edited.
 pub const EDIT_WIDTH_NUM: u16 = 2;
 pub const EDIT_WIDTH_DEN: u16 = 3;
 pub const EDIT_MAX_WIDTH: u16 = 96;
@@ -45,7 +45,7 @@ pub const TITLE_COLOUR: Color = Color::Cyan;
 // copy of the values: the screen spends four hues here and five in a footer, and a rank that
 // drifted from its kind would be two reds meaning one thing. What keeps the two readings
 // apart is the token and the place, never the hue: a rank is a letter in a row, a message is
-// a sentence in a footer (RFC-039 rule 4).
+// a sentence in a footer.
 pub const PRIO_A: Color = ERROR;
 pub const PRIO_B: Color = WARNING;
 pub const PRIO_C: Color = INFO;
@@ -57,16 +57,16 @@ pub const SELECTED_TEXT: Color = Color::Black;
 
 // The chrome — the keys at the bottom of the screen, the gutter, the borders, the backdrop — and
 // dimmed because it is a reference and not the thing being read: a person's own theme decides what
-// "quieter" is. The document's own quiet text wears the note grey instead (RFC-072).
+// "quieter" is. The document's own quiet text wears the note grey instead.
 pub fn dim() -> Style {
     Style::default().add_modifier(Modifier::DIM)
 }
 
 // One grey for every line the screen says quietly: a description, prose, a heading, a note in a
 // footer, and the words of a finished todo. Two greys as close as these read as one colour that
-// drifted, and a person sees the difference only with the two side by side, so there is one
-// (RFC-072). The chrome — keys, gutter numbers, borders, the backdrop — keeps the terminal's own
-// dim, because it is not text and a theme may decide its own quiet (RFC-048).
+// drifted, and a person sees the difference only with the two side by side, so there is one.
+// The chrome — keys, gutter numbers, borders, the backdrop — keeps the terminal's own
+// dim, because it is not text and a theme may decide its own quiet.
 pub fn quiet() -> Style {
     Style::default().fg(NOTE)
 }
@@ -79,7 +79,7 @@ pub const WARNING: Color = Color::Rgb(255, 165, 0);
 pub const ERROR: Color = Color::Rgb(255, 65, 65);
 pub const INFO: Color = Color::Rgb(130, 200, 255);
 // A note about the file in hand: grey, and not bold, so it sits under the document as
-// a line of log rather than as a result (RFC-052).
+// a line of log rather than as a result.
 pub const NOTE: Color = Color::Rgb(140, 140, 140);
 pub const SUCCESS: Color = Color::Rgb(80, 200, 120);
 

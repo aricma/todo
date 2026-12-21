@@ -17,7 +17,7 @@ use crate::model::{Collection, Item, Kind, Prio};
 /// fails the whole gather: half a collection that looks whole is worse than a message saying
 /// why.
 /// `read` is where a file's text comes from: the disk for a terminal, the host that keeps the
-/// files for a browser, which has none (RFC-075).
+/// files for a browser, which has none.
 pub fn gather(
     entries: &[Entry],
     collection: &Collection,

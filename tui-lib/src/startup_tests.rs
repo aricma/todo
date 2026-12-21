@@ -150,7 +150,7 @@ fn the_scan_on_its_own() {
     );
 }
 
-// A step reads nothing, so a step costs a redraw (RFC-061).
+// A step reads nothing, so a step costs a redraw.
 #[test]
 fn a_tab_step_never_waits_for_a_file() {
     let scratch = crate::testing::scratch();

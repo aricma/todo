@@ -1,5 +1,5 @@
 //! Which lines of a comment todo file are worth a row, and where a run of code was
-//! folded away (RFC-018). Pure arithmetic over line numbers: no terminal, no state.
+//! folded away. Pure arithmetic over line numbers: no terminal, no state.
 
 /// How many lines of code are shown above and below a todo in a comment todo file.
 ///

@@ -14,4 +14,4 @@ into `TODO:` in the display either — the line is not rewritten, so a `FIXME:` 
 
 behaviour: a severity word in capitals followed by `:`; the word is kept in the line's
 lead and reported on the task; a word that continues a longer one is not a severity.
-RFC-020.
+TUI-RFC-017.

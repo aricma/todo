@@ -35,7 +35,7 @@ pub fn pump(terminal: &mut ratatui::DefaultTerminal, app: &mut App) -> Result<()
         if let Some(error) = app.take_failure() {
             return Err(error);
         }
-        // nothing is on a timer: only a walk in flight asks to be woken (RFC-061 rule 1).
+        // nothing is on a timer: only a walk in flight asks to be woken.
         if app.reading() && !event::poll(READING_WAIT)? {
             continue;
         }

@@ -1,4 +1,6 @@
 wait: TODOs.md  0/1
+# notes.md is the file that adds the MD tab, so the brackets wait for the strip to show it
+wait: * ╷ ✔ ╷ MD
 # the tabs with nothing to show are not on the border: no code, no tag, no assignment here
 screen: * ╷ ✔ ╷ MD
 # the brackets step the tabs that are shown, and the bar names where each one lands

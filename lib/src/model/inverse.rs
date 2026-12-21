@@ -18,8 +18,8 @@ pub enum Inverse {
     /// Replace the run of lines at `line`, which must still read `expect`, with `text`.
     ///
     /// A todo and its description are one run, so the three edits that touch a description — write
-    /// it, delete it with the todo, move it with the todo — are one shape: these lines became those
-    /// ([RFC-066](../../docs/rfc/RFC-066-what-a-description-is.md)).
+    /// it, delete it with the todo, move it with the todo — are one shape: these lines became those.
+    ///
     SetRun {
         line: usize,
         expect: Vec<String>,

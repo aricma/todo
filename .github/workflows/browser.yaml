@@ -2,7 +2,7 @@ name: Browser
 
 # The screen also runs in a page: the library compiled to wasm, drawn into a DOM by
 # `tui-web/www`. The scenarios in `browser-tests` are the ones a person would check there, and
-# they are what says the library is really portable rather than merely compiling (RFC-075).
+# they are what says the library is really portable rather than merely compiling.
 #
 # It is a workflow of its own because it needs a browser and the checks do not, so a browser
 # failure never hides a Rust one. `ci.yaml` calls it, and a person can run it by itself from the

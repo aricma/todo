@@ -37,8 +37,8 @@ pub fn framed(area: Rect, parts: Parts) -> (Block<'static>, Rect) {
 }
 
 /// The list and the footer inside a panel: the footer takes the rows at the bottom and the
-/// list keeps the rest, so the footer grows into the list and never into the frame
-/// ([RFC-053](../../docs/rfc/RFC-053-message-state.md) rule 7).
+/// list keeps the rest, so the footer grows into the list and never into the frame.
+///
 pub fn split(inner: Rect, footer_rows: u16) -> (Rect, Rect) {
     let height = footer_rows.min(inner.height);
     let list = Rect {
@@ -57,8 +57,8 @@ pub fn split(inner: Rect, footer_rows: u16) -> (Rect, Rect) {
 // border and the text. Bright when the section has the cursor, dim otherwise.
 //
 // No padding, because the border is the panel's edge and a column of air inside it is a
-// column the text loses: the same argument that closes the gap between two panels
-// (RFC-047). A field over the screen keeps its padding — it sits on top of a document,
+// column the text loses: the same argument that closes the gap between two panels.
+// A field over the screen keeps its padding — it sits on top of a document,
 // and its words need to be told apart from the text behind them.
 pub fn panel(title: &str, focused: bool) -> Block<'static> {
     boxed(title, border_style(focused), focused, Padding::ZERO)
@@ -78,8 +78,7 @@ pub fn floating(title: &str) -> Block<'static> {
 }
 
 // The frame of something that went wrong: the warning orange and a `!` before the title, because
-// the colour says it once and the mark says it again for anyone who cannot see the colour
-// ([RFC-060](../../docs/rfc/RFC-060-what-a-box-is-drawn-as.md), RFC-040).
+// the colour says it once and the mark says it again for anyone who cannot see the colour.
 pub fn alert(title: &str) -> Block<'static> {
     let style = Style::default().fg(WARNING).add_modifier(Modifier::BOLD);
     boxed(

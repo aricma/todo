@@ -12,7 +12,7 @@ use crate::testing::{app, must_contain, press, press_with, screen, single, type_
 
 // The walk hands files over as it reads them, so the order they arrive in is the
 // disk's, not the panel's. Which file a session opens cannot depend on that: it is the
-// file a whole scan would have opened (RFC-015, RFC-032).
+// file a whole scan would have opened.
 behave! {
     "the session" {
         "every field asks for the caret, and no panel does" {
@@ -636,7 +636,7 @@ behave! {
             assert_eq!(app.mode, Mode::Normal, "no field on the tags tab");
 
             // and the two that can show it: no person is named, so no assignments tab is
-            // in between the tags and the overview (RFC-078)
+            // in between the tags and the overview
             press(&mut app, KeyCode::Char(']'));
             assert_eq!(app.tab, Tab::Overview);
             press(&mut app, KeyCode::Char('n'));
@@ -1707,7 +1707,7 @@ behave! {
             let path = tmp.path().join("TODOs.md");
 
             // a patch lands where its todo went, so the only change that asks is one to the words
-            // of the todo itself (RFC-065): the anchored line cannot be found any more
+            // of the todo itself: the anchored line cannot be found any more
             let action = press(&mut app, KeyCode::Char('x'));
             std::fs::write(&path, "- [ ] one, rewritten\n").unwrap();
             crate::testing::act(&mut app, action);
@@ -1746,7 +1746,7 @@ behave! {
             press(&mut app, KeyCode::Char('n'));
             type_text(&mut app, "new");
             // someone rewrites the todo above while the field is open: the todo below is still the
-            // anchor, so the line goes in front of it (RFC-057)
+            // anchor, so the line goes in front of it
             std::fs::write(&path, "- [ ] one, rewritten\n- [ ] two\n").unwrap();
 
             let action = press(&mut app, KeyCode::Enter);
@@ -2576,7 +2576,7 @@ behave! {
             app.pane = Pane::FileView;
             let path = tmp.path().join("TODOs.md");
             // the identity of the todo is its whole block, because a tag written under it is
-            // the todo's (RFC-066 rule 5): the write still finds it when the file moved
+            // the todo's: the write still finds it when the file moved
             std::fs::write(&path, "- [ ] one #home\n  and #work\n- [ ] theirs\n").unwrap();
 
             let action = press(&mut app, KeyCode::Char('x'));
@@ -2594,7 +2594,7 @@ behave! {
             let copy = tmp.path().join("TODOs.md.new");
 
             // a patch lands where its todo went, so the only change that asks is one to the words
-            // of the todo itself (RFC-065): the anchored line cannot be found any more
+            // of the todo itself: the anchored line cannot be found any more
             let action = press(&mut app, KeyCode::Char('x'));
             std::fs::write(&path, "- [ ] one, rewritten\n").unwrap();
             crate::testing::act(&mut app, action);
@@ -2917,7 +2917,7 @@ behave! {
             let (tmp, mut app) = app(&[("TODOs.md", "- [ ] a\n")]);
             std::fs::write(tmp.path().join("backlog.md"), "- [ ] b\n").unwrap();
             app.pane = Pane::Files;
-            // the file is made after the walk, so only a walk can bring it in (RFC-061)
+            // the file is made after the walk, so only a walk can bring it in
             assert_eq!(app.files.len(), 1, "the walk ran before the file was made");
             assert_eq!(
                 app.tabs,
@@ -3094,7 +3094,6 @@ behave! {
             // deleting and editing are the file's, not the collection's: a line taken out of a
             // file the reader cannot see is a change to a file, and a body edited from here would
             // move the todo to another collection without ever showing the file it lives in
-            // (RFC-005 rule 9)
             let source = app.doc.render();
             press(&mut app, KeyCode::Char('d'));
             assert_eq!(app.mode, Mode::Normal, "no question opens");
@@ -3848,13 +3847,13 @@ fn shown_name(path: &std::path::Path) -> String {
 
 // Six tabs, one list: the files by kind, the collections by kind, and the tab that has
 // everything. Every file is in exactly one file tab, so nothing is hidden from the
-// session — stepping the tabs is a filter, not a new walk (RFC-059).
+// session — stepping the tabs is a filter, not a new walk.
 
 // `{` and `}` are not offered where the cursor is not on a todo: the files panel has one
-// row per file, and the outline is already one row per heading (RFC-049 rule 4).
+// row per file, and the outline is already one row per heading.
 
 // In a collection a file's finished work is a stop of its own: `}` walks open, then done,
-// then the next file (RFC-049 rule 4).
+// then the next file.
 
 const PASTED: &str = r#"[
   {"id": "x-1", "status": "open", "metadata": {"priority": "B", "tags": ["home"]},

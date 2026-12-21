@@ -3,7 +3,7 @@
 // This loads the same `.wasm` the page loads and drives it through the same exported functions
 // the page calls. What it cannot prove is the DOM; what it does prove is that the screen, the
 // keys, the host and a write all work in the wasm build — which is the part a browser only has
-// to draw (RFC-075).
+// to draw.
 //
 //   node tui-web/tests/the-wasm-screen.mjs [path to tui_web.wasm]
 

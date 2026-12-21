@@ -14,4 +14,4 @@ comments, and every false positive in the tree is a row a person has to read bef
 trust the panel.
 
 behaviour: the marker set comes from the extension, or from the name when there is none
-(`Makefile`, `.gitignore`); an unknown language gets all of them. RFC-020, RFC-019.
+(`Makefile`, `.gitignore`); an unknown language gets all of them. TUI-RFC-017, TUI-RFC-016.

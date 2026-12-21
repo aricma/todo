@@ -12,7 +12,7 @@ pub fn copy_of(original: &Path) -> PathBuf {
 
 /// Leave `text` beside `original` and say where it went. The copy is the whole point of the
 /// question it is written for: whatever ends this session — a crash, an abort, a `q` — the text
-/// that could not be written is still there to diff and merge by hand (RFC-065).
+/// that could not be written is still there to diff and merge by hand.
 pub fn leave_a_copy(original: &Path, text: &str) -> Result<PathBuf, Error> {
     let copy = copy_of(original);
     std::fs::write(&copy, text)?;

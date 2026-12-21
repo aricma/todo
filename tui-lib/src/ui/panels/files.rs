@@ -39,7 +39,7 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect, focused: bool) {
     let total: usize = heights.iter().sum();
     frame.render_widget(Paragraph::new(rows).scroll((as_u16(scroll), 0)), list);
     // the track is the whole panel, corner to corner, so the bar keeps its height when
-    // the footer takes rows from the list; the view is the list alone (RFC-028 rule 5)
+    // the footer takes rows from the list; the view is the list alone
     crate::ui::components::scroll::bar(
         frame,
         area,
@@ -53,7 +53,7 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect, focused: bool) {
 }
 
 // The panel's tabs, for the right end of its top border: the view it is showing in bold,
-// the others dim, and `[`/`]` to step them (RFC-059).
+// the others dim, and `[`/`]` to step them.
 //
 // The longest form that fits the border is the one drawn: the mark beside its word on a wide
 // terminal, the words alone below that, the marks alone (`*`, `[x]`, `MD`, `</>`, `#`, `@`)
@@ -73,7 +73,7 @@ fn tab_strip(app: &App, title: &str, width: u16, focused: bool) -> Option<Line<'
     // the widest form that fits is the one drawn: the mark and its word, then the word, then
     // the mark alone, then the view being shown between two guides. Each one teaches the
     // next: a person who has read `* overview` on a wide terminal knows what `*` means in a
-    // tmux pane (RFC-059 rule 6)
+    // tmux pane
     let set = |which: Set| -> Vec<(Tab, String)> {
         app.tabs
             .iter()

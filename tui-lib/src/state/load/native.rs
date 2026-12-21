@@ -12,8 +12,8 @@ use crate::disk;
 use crate::text;
 
 /// A read in flight, on a thread of its own: the screen is drawn before the tree is read, and a
-/// folder of ninety thousand files must not stop the next key from being answered
-/// ([RFC-032](../../docs/rfc/RFC-032-the-loading-state.md)).
+/// folder of ninety thousand files must not stop the next key from being answered.
+///
 pub struct Loader {
     rx: Option<Receiver<Arrived>>,
     _thread: Option<JoinHandle<()>>,

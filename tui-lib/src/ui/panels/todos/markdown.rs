@@ -28,11 +28,10 @@ pub(super) fn rows(
     let offset = offset_for(&heights, selected, height);
     // a description is the todo's, so the band under the cursor covers it too: what belongs
     // together is shown as one thing, and the two are only told apart while a field is open
-    // (RFC-066 rule 2)
     let block =
         selected.map(|at| at + 1..=at + tasks.get(&at).map_or(0, |task| task.description.len()));
     // every description line, by the todo it belongs to: those are the todo's words, and the rest
-    // of a file is prose (RFC-066 rule 2)
+    // of a file is prose
     let mut described: HashMap<usize, bool> = HashMap::new();
     for (at, task) in tasks {
         for line in at + 1..=at + task.description.len() {
@@ -65,14 +64,14 @@ pub(super) fn rows(
                 made = rows::banded(made, width);
             }
             rows.push(made);
-            // the notes of a block come after its description, which is this line (RFC-071 rule 5)
+            // the notes of a block come after its description, which is this line
             if let Some(format) = notes.get(&index) {
                 rows.extend(crate::ui::helpers::rows::note_lines(width, format));
             }
         }
         number(&mut rows[first..], index, gutter);
     }
-    // rows from the top: `offset.0` alone is a line number (RFC-028 rule 6)
+    // rows from the top: `offset.0` alone is a line number
     let scroll: usize = heights.iter().take(offset.0).sum::<usize>() + offset.1;
     Rendered {
         rows,

@@ -55,7 +55,7 @@ pub enum Arrived {
 // A read is the one thing the two frontends cannot share: a terminal runs it on a thread and
 // listens on a channel, and a browser — one thread, no `std::thread` — runs it when it is asked
 // and is handed what it found. Both produce the same `Arrived`, so everything downstream is one
-// path (RFC-075 rule 4).
+// path.
 #[cfg(feature = "native")]
 mod native;
 #[cfg(feature = "native")]

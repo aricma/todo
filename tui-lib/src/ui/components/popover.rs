@@ -95,7 +95,7 @@ fn backdrop(frame: &mut Frame, app: &App) {
 
 // The question a write asks when the file changed underneath it, in two boxes: a warning that says
 // which file and which version is which, and under it the commands that show the two, with the keys
-// on the lowest frame. The diff is not ours to draw — the two texts are on disk (RFC-065).
+// on the lowest frame. The diff is not ours to draw — the two texts are on disk.
 fn draw_conflict(frame: &mut Frame, app: &App) {
     let Mode::Conflicted(conflict) = &app.mode else {
         return;
@@ -240,7 +240,7 @@ fn draw_confirm(frame: &mut Frame, app: &App) {
         ],
     };
     // the file itself goes in the title for the tidy: the body is the same whoever it
-    // is about, and a title is where a reader looks for "which one" (RFC-046)
+    // is about, and a title is where a reader looks for "which one"
     let title = match confirm {
         Confirm::Todo => text::DELETE_TODO.to_owned(),
         Confirm::File(_) => text::DELETE_FILE.to_owned(),
@@ -280,7 +280,7 @@ fn draw_confirm(frame: &mut Frame, app: &App) {
     frame.render_widget(Paragraph::new(rows).block(block), area);
 }
 
-// the same statement for all three arrivals: `r`, an action, a write (RFC-061 rule 7).
+// the same statement for all three arrivals: `r`, an action, a write.
 fn draw_gone(frame: &mut Frame, app: &App) {
     let Mode::Gone { path } = &app.mode else {
         return;
@@ -591,7 +591,7 @@ fn draw_one(frame: &mut Frame, app: &App, prompt: &Prompt, title: &str, keys: &s
 // A todo is two fields: the title in its own frame, and the description in the frame under it. The
 // field with the keyboard is the bright one, and the keys are written on both frames — the title's
 // say how to reach the description and how to save, the description's say the way back and that
-// `enter` starts a new line there (RFC-066 rule 8).
+// `enter` starts a new line there.
 fn draw_form(frame: &mut Frame, app: &App, form: &Form, title: &str, keys: &str, size: Size) {
     let screen = frame.area();
     let width =
@@ -663,8 +663,8 @@ fn draw_form(frame: &mut Frame, app: &App, form: &Form, title: &str, keys: &str,
 }
 
 /// How much room a field asks for: half the screen for a todo that is being written, two thirds
-/// for one that is being gone over, because what is being read there grows with the todo
-/// (RFC-069). What does not fit the width wraps onto the next row.
+/// for one that is being gone over, because what is being read there grows with the todo.
+/// What does not fit the width wraps onto the next row.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Size {
     New,

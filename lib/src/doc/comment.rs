@@ -2,9 +2,9 @@
 //!
 //! This is **not** a parser. It finds the character a language starts a comment with
 //! and stops there: strings, escapes, raw strings and nesting are out of scope, and
-//! the quote rule in [`super::parse`] is what stands in for them (RFC-019, RFC-020).
-//! A real lexer per language is the alternative RFC-016 rejected, and this is the same
-//! trade one level down.
+//! the quote rule in [`super::parse`] is what stands in for them.
+//! A real lexer per language is the alternative rejected here, and this is the same trade one
+//! level down.
 
 use std::path::Path;
 
@@ -34,7 +34,7 @@ impl Syntax {
     /// knows: markdown, the languages named below, `.txt`, and a file with no extension
     /// (`NOTES`, `Makefile`). Anything else — a screenshot, a font, an archive — holds no
     /// todo for anyone, so it is never opened and a folder full of them costs the walk
-    /// nothing (RFC-074).
+    /// nothing.
     pub fn is_text(path: &Path) -> bool {
         let name = path
             .file_name()
@@ -118,7 +118,7 @@ fn extension(name: &str) -> Option<&str> {
 /// that line the comment starts.
 ///
 /// A region with an end would be needed for a block comment, and a block comment is not
-/// read yet (RFC-020 leaves it open): a todo is one line, and `at` is enough for one.
+/// read yet: a todo is one line, and `at` is enough for one.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Comment {
     /// Zero-based index into the file's lines.

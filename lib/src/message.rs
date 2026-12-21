@@ -14,14 +14,13 @@ pub enum Kind {
 impl Kind {
     /// What a message of this kind leads with wherever it is drawn as a line of log: four
     /// characters in brackets and the space after them, so every kind is seven columns and a
-    /// stack of them has one indent and one wrap column ([RFC-052][rfc]). The header draws a
+    /// stack of them has one indent and one wrap column. The header draws a
     /// message without it, because there the colour says the kind and every column is spent.
     ///
-    /// [rfc]: ../../docs/rfc/RFC-052-message-kinds.md
     /// How many keystrokes a message of this kind outlives: `-1` for ever, `1` for the next
     /// one. A warning or an error stays until something replaces it or `esc` clears it, because
     /// it says what is still wrong; a success, an info and a note are answers, and an answer a
-    /// keystroke later is stale (RFC-055).
+    /// keystroke later is stale.
     pub const fn ttl(self) -> i16 {
         match self {
             Self::Info | Self::Success | Self::Note => 1,
@@ -106,7 +105,7 @@ impl fmt::Display for PanelKey {
 }
 
 /// What a message is about, when a scope may hold only one of it at a time: a field that is full
-/// is said once and left up, not once per keystroke (RFC-053 rule 4).
+/// is said once and left up, not once per keystroke.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum About {
     Limit,
@@ -117,7 +116,7 @@ pub struct Message {
     pub kind: Kind,
     pub text: String,
     /// Keystrokes left: `-1` means it does not count down. The kind sets it, and an action may
-    /// still replace or drop the message before it runs out (RFC-053 rule 4).
+    /// still replace or drop the message before it runs out.
     pub ttl: i16,
     /// What it is about, when the scope keeps only the newest of it.
     pub about: Option<About>,
@@ -170,7 +169,7 @@ impl Messages {
     /// What a scope may hold at all: a stack, not a screen. Fifty is plenty for the messages a
     /// session says while one panel is being looked at, and it is the *drawing* that picks which
     /// of them are shown — one in the header, three in a footer — so a warning that never expires
-    /// cannot push out the note that arrived after it (RFC-051, RFC-053 rule 3).
+    /// cannot push out the note that arrived after it.
     pub const CAPACITY: usize = 50;
 
     /// How many of a panel's stack a footer draws: the newest.
@@ -198,7 +197,7 @@ impl Messages {
 
     /// Say one thing while it stays true, or stop saying it: the scope keeps one message per
     /// `about` and `None` takes it away, leaving everything else it holds where it is. A
-    /// keystroke that changes a fact changes its line instead of stacking another (RFC-053 rule 4).
+    /// keystroke that changes a fact changes its line instead of stacking another.
     pub fn hold(&mut self, key: PanelKey, about: About, message: Option<Message>) {
         let held = self.panels.entry(key).or_default();
         held.retain(|held| held.about != Some(about));
@@ -209,7 +208,7 @@ impl Messages {
 
     /// Replace what a scope holds of one kind: a walk's warnings are the folder's situation, so a
     /// second walk says the new ones and not the old ones with them. A warning is a warning and
-    /// keeps its kind's time — the one that does not run out (RFC-053 rule 4, RFC-055 rule 1).
+    /// keeps its kind's time — the one that does not run out.
     pub fn hold_kind(&mut self, key: PanelKey, kind: Kind, said: Vec<Message>) {
         let held = self.panels.entry(key).or_default();
         held.retain(|held| held.kind != kind);
@@ -228,7 +227,7 @@ impl Messages {
 
     /// One keystroke: every message that answers one loses one, and the ones that run out go.
     /// A message with no time left (`-1`) does not count down — it leaves when something
-    /// replaces it or when the key that clears its scope is pressed (RFC-055 rules 1 and 3).
+    /// replaces it or when the key that clears its scope is pressed.
     pub fn count_down(&mut self) {
         Self::age(&mut self.app);
         for held in self.panels.values_mut() {
@@ -246,18 +245,18 @@ impl Messages {
         held.retain(|message| message.ttl != 0);
     }
 
-    /// Drop what the scope with the keyboard has said, and nothing else (RFC-055 rule 3).
+    /// Drop what the scope with the keyboard has said, and nothing else.
     pub fn forget_here(&mut self, here: &PanelKey) {
         self.panels.remove(here);
     }
 
     /// Drop what the app itself said: a session that has just been loaded wants its first read's
-    /// line gone, and the folder's warnings are a fact about the folder, not a report (RFC-055).
+    /// line gone, and the folder's warnings are a fact about the folder, not a report.
     pub fn clear_app(&mut self) {
         self.app.clear();
     }
 
-    // Drop the messages of one panel: a reload, a new query, a rescan (RFC-053 rule 4). The app
+    // Drop the messages of one panel: a reload, a new query, a rescan. The app
     // reaches it through the read that reports, so only the bookkeeping tests call it directly.
     pub fn forget_panel(&mut self, panel: Panel) {
         self.panels.retain(|key, _| key.panel != panel);

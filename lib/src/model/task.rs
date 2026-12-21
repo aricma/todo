@@ -12,8 +12,8 @@ pub struct Task {
     pub indent: usize,
     pub done: bool,
     /// Which word opened it, for a todo that is a comment: `TODO`, `FIXME`, `HACK` or
-    /// `XXX`. `None` for a markdown todo, whose checkbox is what says it is one
-    /// (RFC-020).
+    /// `XXX`. `None` for a markdown todo, whose checkbox is what says it is one.
+    ///
     pub severity: Option<Severity>,
     pub prio: Option<Prio>,
     pub body: String,
@@ -21,7 +21,7 @@ pub struct Task {
     pub title: String,
     /// The lines under this todo that are its description, verbatim: deeper than it, up to the
     /// first non-blank line at or left of its indent. A checkbox in there is description and not a
-    /// todo ([RFC-066](../../../docs/rfc/RFC-066-what-a-description-is.md), RFC-067).
+    /// todo.
     pub description: Vec<String>,
     pub tags: Vec<Tag>,
     pub assignees: Vec<Assignee>,
@@ -52,8 +52,8 @@ impl Task {
     }
 
     /// The column a description of this todo belongs in: the column its own words start in, which
-    /// is as wide as the lead. A description aligned with the title reads as one block with it
-    /// (RFC-071).
+    /// is as wide as the lead. A description aligned with the title reads as one block with it.
+    ///
     pub fn description_indent(&self) -> usize {
         self.lead().chars().count()
     }
@@ -74,7 +74,7 @@ impl Task {
 
     /// Whether this todo is a comment in a code file rather than a checkbox
     /// in a todo document. A comment todo can be edited, copied and deleted; it can
-    /// be neither checked nor moved, because the line it lives on is code (RFC-016).
+    /// be neither checked nor moved, because the line it lives on is code.
     pub fn is_comment(&self) -> bool {
         self.prefix.is_some()
     }

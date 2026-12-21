@@ -36,7 +36,7 @@ pub const HOME_COLLECTION: &str = "[0] #home todos";
 pub const SAM_COLLECTION: &str = "[0] @sam todos";
 
 /// What a browser's `std::fs` answers with when something reads a file by path instead of asking
-/// the host. The collections showed it as a warning until they read through the host (RFC-075).
+/// the host. The collections showed it as a warning until they read through the host.
 pub const NO_FILESYSTEM: &str = "operation not supported on this platform";
 
 /// The todo a scenario types, and what it becomes once the field is added.

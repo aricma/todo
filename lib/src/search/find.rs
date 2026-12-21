@@ -13,7 +13,7 @@ use crate::error::Error;
 /// Only todos are searched — not headings, not prose — because the result is
 /// something to jump to and act on.
 /// `read` is where a file's text comes from: the disk for a terminal, the host that keeps the
-/// files for a browser, which has none (RFC-075).
+/// files for a browser, which has none.
 pub fn find(
     files: &[Entry],
     query: &str,
@@ -24,7 +24,7 @@ pub fn find(
         let text = read(&file.path)?;
         for task in Doc::parse_at(&file.path, &text).tasks() {
             // the description is part of the todo, so its words find it too — and the best line
-            // decides the score, while the result stays the todo (RFC-066 rule 7)
+            // decides the score, while the result stays the todo
             let score = std::iter::once(task.body.as_str())
                 .chain(task.description.iter().map(String::as_str))
                 .filter_map(|line| fuzzy::score(query, line))

@@ -12,7 +12,7 @@ use crate::model::Task;
 
 /// Every task in every given file, as one OPS document.
 /// `read` is where a file's text comes from: the disk for a terminal, the host that keeps the
-/// files for a browser, which has none (RFC-075).
+/// files for a browser, which has none.
 pub fn write(
     files: &[Entry],
     format: Format,
@@ -36,8 +36,8 @@ pub fn write(
     Ok(exported)
 }
 
-/// Where a copy came from: one key, holding one pointer — `file:///abs/path/TODOs.md#L12`
-/// (RFC-041).
+/// Where a copy came from: one key, holding one pointer — `file:///abs/path/TODOs.md#L12`.
+///
 pub const ORIGIN: &str = "origin";
 
 /// One todo as one OPS document, in JSON: what `c` puts on the clipboard.
@@ -45,7 +45,7 @@ pub const ORIGIN: &str = "origin";
 /// A copied todo is structured data, not a line of text, so the todo it becomes on
 /// the other side of a paste is the todo that was copied — status, priority, tags and
 /// people included — and an OPS document from anywhere else (an export, an agent, a
-/// chat) pastes the same way (RFC-014).
+/// chat) pastes the same way.
 ///
 /// `path` is the file the todo was read from: the document says where it came from, so
 /// whoever receives it can open the todo where it lives. The task carries no `id`: it is a
@@ -61,7 +61,7 @@ pub fn one(task: &Task, path: &Path) -> Result<String, Error> {
 }
 
 /// The pointer to the line the copy came from: `file://`, the absolute path, `#L` and the
-/// 1-based line (RFC-041).
+/// 1-based line.
 fn origin(path: &Path, line: usize) -> String {
     // absolute even when the session was opened on a relative path: the document is read
     // somewhere else, where a relative one means nothing
@@ -71,7 +71,7 @@ fn origin(path: &Path, line: usize) -> String {
 
 /// The pointer itself, apart from the filesystem: a Windows path is made URI-shaped first,
 /// so `C:\work\x.md` reads `file:///C:/work/x.md`. The path is not percent-encoded, because
-/// the value is read rather than parsed (RFC-041 rule 6).
+/// the value is read rather than parsed.
 fn pointer(path: &str, line: usize) -> String {
     let path = path.replace('\\', "/");
     let path = if path.starts_with('/') {
@@ -94,7 +94,7 @@ fn ops(task: &Task, id: Option<String>) -> Option<OpsTask> {
     let title = title(task);
     let mut ops = OpsTask::new(title, status(task));
     ops.id = id;
-    // the lines under a todo travel as its notes, so a copied todo arrives whole (RFC-073)
+    // the lines under a todo travel as its notes, so a copied todo arrives whole
     ops.notes = task.notes();
     let metadata = metadata(task);
     if !metadata.is_empty() {

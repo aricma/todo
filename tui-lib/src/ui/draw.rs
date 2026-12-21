@@ -25,7 +25,7 @@ pub fn draw(frame: &mut Frame, app: &App) {
     // list, not the split, so its sections keep the width and the place they had.
     // The columns touch, the way the stacked sections do: a frame is already a
     // border, and a column of air between two of them is a column given to nothing —
-    // it is the text's, and the two frames still say where one ends (RFC-047).
+    // it is the text's, and the two frames still say where one ends.
     // A session with nothing for the left column gives the whole window to the document:
     // a code file has no headings to index, and one file has nothing to should_become_the_document between,
     // so there is no column to spend on a frame that would hold nothing.

@@ -116,7 +116,7 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect, focused: bool) {
 // How wide the line-number column is: the digits of the widest number the panel must_contain, and a
 // space. One column for the whole panel, so every line's number sits at the same edge — and
 // the widest number, not the last one: a collection reads lines out of many files, and the
-// last file to be listed is not the deepest (RFC-002).
+// last file to be listed is not the deepest.
 fn gutter(app: &App) -> usize {
     let widest = app
         .items()

@@ -45,7 +45,7 @@ use crate::error::Error;
 ///
 /// JSON because that is what `c` puts on the clipboard for a todo, and because a
 /// document copied out of another tool, an export or an agent arrives as JSON. The
-/// file only ever grows todo lines — the document itself is not pasted (RFC-014).
+/// file only ever grows todo lines — the document itself is not pasted.
 pub fn paste(doc: &mut Doc, bytes: &str, at: usize) -> Result<Vec<usize>, Error> {
     import::insert_document(doc, bytes, ops_lib::v0::Format::Json, at)
 }

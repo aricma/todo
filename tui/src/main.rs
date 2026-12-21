@@ -21,7 +21,7 @@ fn main() -> ExitCode {
     if let Err(error) = terminal::setup() {
         return terminal::fail(&error);
     }
-    // the screen names no filesystem: this is the world it is given (RFC-075)
+    // the screen names no filesystem: this is the world it is given
     let mut app = match App::open(Box::new(NativeHost), &path) {
         Ok(app) => app,
         Err(error) => return terminal::fail(&error),

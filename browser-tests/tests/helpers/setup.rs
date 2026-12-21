@@ -2,7 +2,7 @@
 //!
 //! The browser is launched per scenario, so a scenario that changed a todo cannot be seen by the
 //! next one: the page's host starts from its fixture again, because the fixture is the session's
-//! and not the browser's (RFC-075).
+//! and not the browser's.
 
 use std::path::PathBuf;
 

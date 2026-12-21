@@ -11,7 +11,7 @@ pub enum Mode {
         path: std::path::PathBuf,
     },
     /// Something that cannot happen and why, in a box any key closes: a paste with nothing to
-    /// paste, and a cut whose line can no longer be found (RFC-073).
+    /// paste, and a cut whose line can no longer be found.
     Cannot {
         title: &'static str,
         why: String,
@@ -22,7 +22,7 @@ pub enum Mode {
 
 /// The fields a todo is typed into: its title, and the description written under it. `Tab` moves
 /// between them; the description takes new lines, has no way out of its own, and is saved with the
-/// title ([RFC-066](../../docs/rfc/RFC-066-what-a-description-is.md) rule 8).
+/// title.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Form {
     pub title: Prompt,
@@ -66,7 +66,7 @@ impl Form {
 
     /// Split the title at the caret: what was typed past it becomes the first line of the
     /// description, in front of what the description already says, and the caret ends at the end
-    /// of what is left, because that is where the title now ends (RFC-070).
+    /// of what is left, because that is where the title now ends.
     pub fn split_at_caret(&mut self) -> bool {
         if self.on_description || !self.can_split() {
             return false;
@@ -86,7 +86,7 @@ impl Form {
     }
 
     /// The most the field with the keyboard may hold, in UTF-8 bytes: what OPS would accept for
-    /// what it becomes, a task's title or its notes (RFC-068).
+    /// what it becomes, a task's title or its notes.
     pub const fn limit(&self) -> usize {
         if self.on_description {
             aricma_todo_lib::limits::MAX_NOTES_BYTES

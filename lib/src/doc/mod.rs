@@ -21,7 +21,7 @@ pub use comment::Syntax;
 ///
 /// Three things in the tool hold todos — a todo document, a comment todo file, and a
 /// collection gathered from the first two — and each allows a different set of
-/// keys, because not every edit is possible in every one of them (RFC-015).
+/// keys, because not every edit is possible in every one of them.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Source {
     /// A todo document: markdown whose `- [ ]` lines are the todos.
@@ -34,7 +34,7 @@ pub enum Source {
 impl Source {
     /// What a path is: markdown is a todo document, anything else is read for its
     /// todo comments. Markdown is never read for comments — a `<!-- TODO: -->` in
-    /// a document belongs to the prose, and this tool does not hunt for it (RFC-016).
+    /// a document belongs to the prose, and this tool does not hunt for it.
     pub fn of(path: &std::path::Path) -> Self {
         if path
             .extension()
@@ -54,7 +54,7 @@ pub struct Doc {
     pub(crate) source: Source,
     /// Which markers this file's language starts a comment with. Only a comment todo
     /// file reads it, and it is `Syntax::Any` for a document and for a file whose name
-    /// a caller did not have (RFC-020).
+    /// a caller did not have.
     pub(crate) syntax: Syntax,
 }
 
@@ -72,7 +72,7 @@ impl Doc {
     /// Parse a file as what its path says it is. Every reader uses this, so a file
     /// read by the search, by a collection and by the editor is the same file — and
     /// the comment markers come from the same name the source does, which is why this
-    /// takes a path rather than a `Source` (RFC-020).
+    /// takes a path rather than a `Source`.
     pub fn parse_at(path: &std::path::Path, text: &str) -> Self {
         match Source::of(path) {
             Source::Document => Self::parse(text),

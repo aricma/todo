@@ -12,7 +12,7 @@ path = "src/lib.rs"
 [features]
 # The terminal is the default consumer: the native host, the disk, and the thread that reads a
 # folder without blocking the screen. `--no-default-features` is what a browser builds, and it
-# is the only configuration that must compile for wasm32 (RFC-075).
+# is the only configuration that must compile for wasm32.
 default = ["native"]
 native = []
 

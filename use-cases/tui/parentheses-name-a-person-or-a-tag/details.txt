@@ -19,4 +19,4 @@ colour, a field and a key in every export to say nothing the tag list does not a
 behaviour: the parentheses hold one `@person` or `#tag` and are read as one when they do;
 anything else stays where it was written, in the lead, and the line is a todo as usual. They
 are never a priority — a priority is written after the colon, where the body is. The text
-stays in the line, so nothing is rewritten. RFC-021.
+stays in the line, so nothing is rewritten. TUI-RFC-018.

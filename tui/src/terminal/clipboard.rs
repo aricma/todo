@@ -3,7 +3,7 @@
 //! A terminal has no clipboard API of its own, so the text goes out as OSC 52 — the sequence a
 //! terminal emulator reads and puts on the system clipboard — and, on a Mac with no ssh in the
 //! way, to `pbcopy` as well. Which of those a machine has is a fact about the machine, so the
-//! screen does not know it exists (RFC-075 rule 6).
+//! screen does not know it exists.
 
 use std::io::Write;
 

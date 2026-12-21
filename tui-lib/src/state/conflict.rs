@@ -4,7 +4,7 @@
 //! land, and the file on disk — and the person says which one wins. Our version is left beside the
 //! file as `<name>.new` **before** the question is asked, so whatever ends the session (a crash, an
 //! abort, a `q`) there is still something to diff and merge by hand. Both answers take the copy
-//! away: an answer is a decision, and the copy exists for the times nobody decides (RFC-065).
+//! away: an answer is a decision, and the copy exists for the times nobody decides.
 
 use std::path::PathBuf;
 

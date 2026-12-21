@@ -10,7 +10,7 @@ pub struct Hit {
     pub body: String,
     /// Whether the todo is checked. A comment todo has no checkbox in its file: it is
     /// undone until it is deleted, so it is `false` — the row draws one box for every
-    /// result (RFC-016).
+    /// result.
     pub done: bool,
     /// Higher is a better match; ties keep file order.
     pub score: u32,
