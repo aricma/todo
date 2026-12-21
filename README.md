@@ -80,6 +80,7 @@ If something is wrong or missing, open an issue
 | `testkit/` | what the suites share: run a binary, read what it said, drive a use case | a dev-dependency |
 | `use-cases/` | the use cases as data, one folder per case | how the suites are driven |
 | `tools/changelog/` | checks every `CHANGELOG.md` follows the one format; reports and checks its latest released version | a dev tool |
+| `tools/release/` | validates the release selection and prepares the selected tools, targets and notes | a dev tool |
 | `tools/screenshot/` | renders the README screenshot from the screen | a dev tool |
 
 A clone builds and tests with `cargo test`; the toolchain is pinned in
