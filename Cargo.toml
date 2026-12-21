@@ -1,7 +1,7 @@
 [workspace]
 # One project: the markdown rules in `lib/`, the two clients over them — `aricma-todo`
 # (cli) and `lazytodo` (tui) — the screen they share as `tui-lib`, the `testkit` the
-# suites use, and `tools/` for the README's screenshot and the changelog checker.
+# suites use, and `tools/` for the README's screenshot, the changelog checker and the release planner.
 members = [
     "lib",
     "cli",
@@ -10,6 +10,7 @@ members = [
     "tui-web",
     "testkit",
     "tools/changelog",
+    "tools/release",
     "tools/screenshot",
 ]
 # A browser test needs a browser: built and run on its own, not by `cargo test --workspace`.

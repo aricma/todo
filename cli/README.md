@@ -4,8 +4,18 @@ The command a pipeline runs over the same todo files: no screen, no `ratatui`, t
 same `lib/` rules underneath. It and `lazytodo` are two interfaces over one core, and
 nothing else is shared.
 
-Not released yet. There is no tag, no archive and no package, so this is a build from
-a clone:
+## Install
+
+You can look at the GitHub releases, or use our install script, which does little more
+than download the binary you need and store it in `~/.local/bin` — or wherever you
+want. We do not touch your `PATH`.
+
+```sh
+curl -fsSL https://aricma.app/install.sh | sh -s -- --bin aricma-todo
+curl -fsSL https://aricma.app/install.sh | sh -s -- --bin aricma-todo --version 0.1.0
+```
+
+For development, a clone builds it with:
 
 ```sh
 cargo install --path cli
