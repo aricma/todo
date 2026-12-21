@@ -1,12 +1,12 @@
 name: Release
 
-# By hand, one or more tools at a time. Prepare validates the form and turns it into the
-# inputs for each selected tool; each tool then runs its quality workflow first and, when
+# By hand, one or more tools at a time. Prepare validates the form and writes the release
+# plan for every selected tool; each tool then runs its quality workflow first and, when
 # that passes, the generic release workflow for its archives, checksums and release. The
 # two tools are independent, so one can fail or be skipped without stopping the other.
-# A version whose tag already exists is released from that commit; one whose tag does not
-# is tagged on the default branch's tip. Everything is written only after that tool's
-# `release` environment is approved, and `dryrun` writes nothing at all.
+# A version whose tag already exists is released from that commit; one whose tag does
+# not is tagged on the commit the workflow was dispatched from. Everything is written only
+# after that tool's `release` environment is approved, and `dryrun` writes nothing at all.
 on:
   workflow_dispatch:
     inputs:
@@ -41,23 +41,12 @@ jobs:
       contents: read
     timeout-minutes: 10
     outputs:
-      targets: ${{ steps.prepare.outputs.targets }}
-      tui_dir: ${{ steps.prepare.outputs.tui_dir }}
-      tui_cargo_package: ${{ steps.prepare.outputs.tui_cargo_package }}
-      tui_binary: ${{ steps.prepare.outputs.tui_binary }}
-      tui_version: ${{ steps.prepare.outputs.tui_version }}
-      tui_tag: ${{ steps.prepare.outputs.tui_tag }}
       tui_sha: ${{ steps.prepare.outputs.tui_sha }}
-      cli_dir: ${{ steps.prepare.outputs.cli_dir }}
-      cli_cargo_package: ${{ steps.prepare.outputs.cli_cargo_package }}
-      cli_binary: ${{ steps.prepare.outputs.cli_binary }}
-      cli_version: ${{ steps.prepare.outputs.cli_version }}
-      cli_tag: ${{ steps.prepare.outputs.cli_tag }}
       cli_sha: ${{ steps.prepare.outputs.cli_sha }}
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ github.event.repository.default_branch }}
+          ref: ${{ github.sha }}
           fetch-depth: 0
 
       - name: Install the pinned toolchain
@@ -96,8 +85,11 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         with:
-          name: changelog
-          path: notes-*.md
+          name: release-plan
+          path: |
+            notes-*.md
+            plan-*.env
+            targets.json
           if-no-files-found: error
 
   quality_tui:
@@ -114,36 +106,22 @@ jobs:
     with:
       ref: ${{ needs.prepare.outputs.cli_sha }}
 
-  # Publish jobs wait for their own tool's quality workflow and own environment. Each
-  # tool can be built, approved, skipped or retried without touching the other.
+  # Each release branch depends only on its own tool's quality workflow; the plan
+  # artifact carries everything the generic release workflow needs.
   release_tui:
-    needs: [prepare, quality_tui]
+    needs: quality_tui
     if: ${{ inputs.tui }}
     uses: ./.github/workflows/release-tool.yaml
     with:
       tool: tui
-      dir: ${{ needs.prepare.outputs.tui_dir }}
-      cargo_package: ${{ needs.prepare.outputs.tui_cargo_package }}
-      binary: ${{ needs.prepare.outputs.tui_binary }}
-      version: ${{ needs.prepare.outputs.tui_version }}
-      tag: ${{ needs.prepare.outputs.tui_tag }}
-      sha: ${{ needs.prepare.outputs.tui_sha }}
-      targets: ${{ needs.prepare.outputs.targets }}
       environment: release-tui
       dryrun: ${{ inputs.dryrun }}
 
   release_cli:
-    needs: [prepare, quality_cli]
+    needs: quality_cli
     if: ${{ inputs.cli }}
     uses: ./.github/workflows/release-tool.yaml
     with:
       tool: cli
-      dir: ${{ needs.prepare.outputs.cli_dir }}
-      cargo_package: ${{ needs.prepare.outputs.cli_cargo_package }}
-      binary: ${{ needs.prepare.outputs.cli_binary }}
-      version: ${{ needs.prepare.outputs.cli_version }}
-      tag: ${{ needs.prepare.outputs.cli_tag }}
-      sha: ${{ needs.prepare.outputs.cli_sha }}
-      targets: ${{ needs.prepare.outputs.targets }}
       environment: release-cli
       dryrun: ${{ inputs.dryrun }}

@@ -1,42 +1,14 @@
 name: Release tool
 
 # One selected tool's release, called once per tool by release.yaml after that tool's
-# quality workflow has passed. It builds its six archives, checksums and the release
-# itself. The publish job has its own environment so each selected tool can be approved
-# or skipped separately.
+# quality workflow has passed. It reads the prepared plan from the artifact, builds its
+# six archives, checksums and the release itself. The publish job has its own environment
+# so each selected tool can be approved or skipped separately.
 on:
   workflow_call:
     inputs:
       tool:
         description: The tool name, tui or cli
-        type: string
-        required: true
-      dir:
-        description: The package folder in the repository
-        type: string
-        required: true
-      cargo_package:
-        description: The Cargo package to build
-        type: string
-        required: true
-      binary:
-        description: The built binary and archive prefix
-        type: string
-        required: true
-      version:
-        description: The version being released
-        type: string
-        required: true
-      tag:
-        description: The release tag to create or update
-        type: string
-        required: true
-      sha:
-        description: The commit to build and release
-        type: string
-        required: true
-      targets:
-        description: The target matrix as JSON
         type: string
         required: true
       environment:
@@ -52,17 +24,74 @@ permissions:
   contents: read
 
 jobs:
+  meta:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      dir: ${{ steps.read.outputs.dir }}
+      cargo_package: ${{ steps.read.outputs.cargo_package }}
+      binary: ${{ steps.read.outputs.binary }}
+      version: ${{ steps.read.outputs.version }}
+      tag: ${{ steps.read.outputs.tag }}
+      sha: ${{ steps.read.outputs.sha }}
+      targets: ${{ steps.read.outputs.targets }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: release-plan
+          path: plan
+
+      - name: Read this tool's plan
+        id: read
+        shell: bash
+        env:
+          TOOL: ${{ inputs.tool }}
+        run: |
+          set -euo pipefail
+          file="plan/plan-${TOOL}.env"
+          if [ ! -f "$file" ]; then
+            echo "the release plan for $TOOL is missing: $file"
+            exit 1
+          fi
+          for key in dir cargo_package binary version tag sha; do
+            if ! grep -q "^${key}=" "$file"; then
+              echo "the release plan for $TOOL has no $key"
+              exit 1
+            fi
+          done
+          while IFS='=' read -r key value; do
+            case "$key" in
+              dir|cargo_package|binary|version|tag|sha)
+                echo "$key=$value" >> "$GITHUB_OUTPUT"
+                ;;
+            esac
+          done < "$file"
+          if [ ! -f plan/targets.json ]; then
+            echo "the release plan has no targets.json"
+            exit 1
+          fi
+          echo "targets=$(cat plan/targets.json)" >> "$GITHUB_OUTPUT"
+
   # One archive for each target, named after the machine that can run it.
   archives:
+    needs: meta
+    outputs:
+      dir: ${{ needs.meta.outputs.dir }}
+      cargo_package: ${{ needs.meta.outputs.cargo_package }}
+      binary: ${{ needs.meta.outputs.binary }}
+      version: ${{ needs.meta.outputs.version }}
+      tag: ${{ needs.meta.outputs.tag }}
+      sha: ${{ needs.meta.outputs.sha }}
+      targets: ${{ needs.meta.outputs.targets }}
     strategy:
       fail-fast: false
-      matrix: ${{ fromJSON(inputs.targets) }}
+      matrix: ${{ fromJSON(needs.meta.outputs.targets) }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ inputs.sha }}
+          ref: ${{ needs.meta.outputs.sha }}
 
       - name: Install the pinned toolchain
         run: rustup show
@@ -83,7 +112,7 @@ jobs:
         shell: bash
         env:
           TARGET: ${{ matrix.target }}
-          CARGO_PACKAGE: ${{ inputs.cargo_package }}
+          CARGO_PACKAGE: ${{ needs.meta.outputs.cargo_package }}
         run: |
           cargo build --release --locked --package "$CARGO_PACKAGE" --target "$TARGET"
           echo "built target/$TARGET/release for $TARGET, from the committed lockfile"
@@ -91,10 +120,10 @@ jobs:
       - name: Pack
         shell: bash
         env:
-          VERSION: ${{ inputs.version }}
+          VERSION: ${{ needs.meta.outputs.version }}
           TARGET: ${{ matrix.target }}
-          BINARY: ${{ inputs.binary }}
-          PACKAGE_DIR: ${{ inputs.dir }}
+          BINARY: ${{ needs.meta.outputs.binary }}
+          PACKAGE_DIR: ${{ needs.meta.outputs.dir }}
         run: |
           name="${BINARY}-v${VERSION}-${TARGET}"
           exe=""
@@ -119,7 +148,12 @@ jobs:
 
   checksums:
     needs: archives
-    if: ${{ always() && needs.archives.result == 'success' }}
+    outputs:
+      binary: ${{ needs.archives.outputs.binary }}
+      version: ${{ needs.archives.outputs.version }}
+      tag: ${{ needs.archives.outputs.tag }}
+      sha: ${{ needs.archives.outputs.sha }}
+      targets: ${{ needs.archives.outputs.targets }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -133,8 +167,8 @@ jobs:
       - name: One checksums file for every archive
         shell: bash
         env:
-          VERSION: ${{ inputs.version }}
-          BINARY: ${{ inputs.binary }}
+          VERSION: ${{ needs.archives.outputs.version }}
+          BINARY: ${{ needs.archives.outputs.binary }}
         run: |
           cd dist
           file="${BINARY}_${VERSION}_checksums.txt"
@@ -159,8 +193,8 @@ jobs:
   publish:
     permissions:
       contents: write
-    needs: [archives, checksums]
-    if: ${{ always() && !inputs.dryrun && needs.archives.result == 'success' && needs.checksums.result == 'success' }}
+    needs: checksums
+    if: ${{ always() && !inputs.dryrun && needs.checksums.result == 'success' }}
     runs-on: ubuntu-24.04
     environment: ${{ inputs.environment }}
     timeout-minutes: 15
@@ -168,7 +202,7 @@ jobs:
       - name: The release notes
         uses: actions/download-artifact@v8
         with:
-          name: changelog
+          name: release-plan
 
       - name: The archive from each target
         uses: actions/download-artifact@v8
@@ -189,11 +223,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TOOL: ${{ inputs.tool }}
-          BINARY: ${{ inputs.binary }}
-          VERSION: ${{ inputs.version }}
-          TAG: ${{ inputs.tag }}
-          SHA: ${{ inputs.sha }}
-          TARGETS: ${{ inputs.targets }}
+          BINARY: ${{ needs.checksums.outputs.binary }}
+          VERSION: ${{ needs.checksums.outputs.version }}
+          TAG: ${{ needs.checksums.outputs.tag }}
+          SHA: ${{ needs.checksums.outputs.sha }}
+          TARGETS: ${{ needs.checksums.outputs.targets }}
           DISPATCHED_BY: ${{ github.actor }}
         run: |
           set -euo pipefail
