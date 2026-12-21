@@ -1,0 +1,72 @@
+name: Library quality
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: The commit to check. Empty means the commit that called this.
+        type: string
+        required: false
+      os:
+        description: The machines to check on, as a JSON list.
+        type: string
+        required: false
+        default: '["ubuntu-24.04"]'
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    # The shared library is small, but a hung test or a cold build must fail rather than sit
+    # on the runner for GitHub's six-hour default.
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(inputs.os) }}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+
+      - name: Install the pinned toolchain
+        shell: bash
+        run: |
+          channel=$(sed -n 's/^channel = "\(.*\)"/\1/p' rust-toolchain.toml)
+          rustup toolchain install "$channel" --component rustfmt,clippy
+          echo "toolchain $channel with rustfmt and clippy is ready"
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Format
+        shell: bash
+        run: |
+          cargo fmt --check
+          echo "format: every file is already formatted"
+
+      - name: Lint
+        shell: bash
+        run: |
+          cargo clippy -p aricma-todo-lib --all-targets -- -D warnings
+          echo "lint: no warnings, with pedantic denied"
+
+      - name: Changelog
+        if: matrix.os == 'ubuntu-24.04'
+        shell: bash
+        run: |
+          cargo run --quiet --locked -p changelog -- lib/CHANGELOG.md
+          echo "changelog: lib follows the one format"
+
+      - name: Test
+        shell: bash
+        run: |
+          cargo test -p aricma-todo-lib --all-targets
+          echo "test: every library suite passed"
+
+      - name: Build
+        shell: bash
+        run: |
+          cargo build --release --locked --package aricma-todo-lib
+          echo "build: the library builds in release from the committed lockfile"
