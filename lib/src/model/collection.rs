@@ -12,7 +12,7 @@ use crate::model::Prio;
 impl Collection {
     /// Whether this names the same collection as `other`. A collection *is* its kind and its
     /// name; the counts beside it are a fact about today, and comparing them would make
-    /// `#home` stop being `#home` the moment a todo was added (RFC-005).
+    /// `#home` stop being `#home` the moment a todo was added.
     pub fn is_same_collection(&self, other: &Self) -> bool {
         self.kind == other.kind && self.name == other.name
     }

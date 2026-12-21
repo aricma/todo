@@ -61,7 +61,7 @@ pub(super) fn rows(
             number(&mut rows[first..], index, gutter);
         }
     }
-    // rows from the top: `offset.0` alone is a line number (RFC-028 rule 6)
+    // rows from the top: `offset.0` alone is a line number
     let scroll: usize = heights.iter().take(offset.0).sum::<usize>() + offset.1;
     Rendered {
         rows,

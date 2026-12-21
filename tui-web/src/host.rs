@@ -2,7 +2,7 @@
 //!
 //! The landing page keeps the same map in `localStorage`; here it starts from a fixture and is
 //! written in place, so a session in a page can be proved to read, edit and save exactly as one
-//! in a terminal does (RFC-075 rule 5).
+//! in a terminal does.
 
 use std::cell::RefCell;
 use std::collections::BTreeMap;

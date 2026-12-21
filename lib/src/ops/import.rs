@@ -18,8 +18,8 @@ pub fn append(doc: &mut Doc, bytes: &str, format: Format) -> Result<usize, Error
 /// only a valid `metadata.priority` letter is prepended back as the positional token.
 ///
 /// The lines are the only thing the file grows: the document that arrived is not
-/// copied into the file, which is what lets a person paste JSON and see todos
-/// (RFC-014).
+/// copied into the file, which is what lets a person paste JSON and see todos.
+///
 pub fn insert_document(
     doc: &mut Doc,
     bytes: &str,
@@ -59,7 +59,7 @@ fn insert(
 }
 
 /// The notes as description lines under the todo they came with: in the column the todo's own
-/// words start in, one line each, and the cursor goes below them (RFC-071, RFC-073).
+/// words start in, one line each, and the cursor goes below them.
 fn notes(
     doc: &mut Doc,
     task: &OpsTask,

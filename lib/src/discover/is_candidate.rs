@@ -2,7 +2,7 @@
 /// `README.md`. Whether the file actually holds a task is a separate question.
 /// A file named for todos: `TODOs.md`, `tasks-2026.md`. A README is read like one —
 /// someone's todos can be in prose — but it is not a file this tool tidies: its order is
-/// the author's prose, not a list (RFC-045).
+/// the author's prose, not a list.
 pub fn is_todo_document(name: &str) -> bool {
     let lower = name.to_lowercase();
     let markdown = std::path::Path::new(&lower)

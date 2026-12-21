@@ -26,8 +26,8 @@ pub fn prose(raw: &str, width: usize) -> Line<'static> {
 
 /// A description line: the todo's own words continued, so it wears the colour the todo's title
 /// wears — the default for an open todo, the note grey for a finished one. Prose stays quiet
-/// because it is not the todo's, and a reader should see at a glance which lines belong
-/// ([RFC-066](../../../docs/rfc/RFC-066-what-a-description-is.md) rule 2).
+/// because it is not the todo's, and a reader should see at a glance which lines belong.
+///
 pub fn description(raw: &str, width: usize, done: bool) -> Line<'static> {
     let line = Line::from(clip(raw.trim_end(), width));
     if done {

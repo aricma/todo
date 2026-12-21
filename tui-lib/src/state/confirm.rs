@@ -3,14 +3,13 @@ pub enum Confirm {
     Todo,
     File(Facts),
     // Tidying the file: nothing is deleted, and the history it holds cannot survive
-    // the lines moving (RFC-046).
+    // the lines moving.
     Tidy,
 }
 
 /// What a `d` on a whole file is about to remove: the size of the file and what is in it. A
 /// file goes without a guard of its own, so the question is the whole guard, and a question that
-/// names a file says only which one ([RFC-057](../../docs/rfc/RFC-057-what-takes-a-write-back.md)
-/// rule 4).
+/// names a file says only which one.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Facts {
     /// The file this question is about. It is the file named in the box and the file `Y`

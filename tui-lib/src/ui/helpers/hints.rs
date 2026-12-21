@@ -13,14 +13,14 @@ pub fn modal_keys(app: &App) -> Option<Vec<String>> {
     let keys: Vec<String> = match &app.mode {
         Mode::Normal => return None,
         // a todo is two fields, and the bar names the keys of the one with the keyboard: the
-        // description has no way out of its own, so it is not offered there (RFC-066 rule 8)
+        // description has no way out of its own, so it is not offered there
         Mode::Adding(form) | Mode::Editing(form) if form.on_description => {
             words(&[text::TAB_TITLE, text::ENTER_NEW_LINE])
         }
         Mode::Adding(form) | Mode::Editing(form) => {
             let mut keys = words(&[text::ESC_CANCEL]);
             // a split needs words on both sides of the caret: with the caret at either end the
-            // key is a letter and not an offer (RFC-070)
+            // key is a letter and not an offer
             if form.can_split() {
                 keys.push(text::B_SPLIT.to_owned());
             }
@@ -65,10 +65,10 @@ impl Where {
     pub const COLLECTION: Self = Self(1 << 4);
     pub const TYPING: Self = Self(1 << 6);
     // the open file's todos are comments: a key that needs a document is
-    // not offered at all, because there is nothing there for it to act on (RFC-015)
+    // not offered at all, because there is nothing there for it to act on
     pub const COMMENT: Self = Self(1 << 7);
     // the open file is named for todos, so its order is a list this tool may sort:
-    // a README's order is prose (RFC-045)
+    // a README's order is prose
     pub const NAMED: Self = Self(1 << 8);
     // the panel shows files of one kind, so `r` has one kind to read
     pub const KIND: Self = Self(1 << 9);
@@ -149,7 +149,7 @@ pub const BINDINGS: &[Binding] = &[
     Binding::new("←", "back out", Where::ANY, Bar::Nav),
     Binding::new("g / G", "first / last", Where::ANY, Bar::No),
     // vim's paragraph motion, over todos: a blank line ends a block, and in a collection
-    // the block is the file (RFC-049)
+    // the block is the file
     Binding::new(
         "{ / }",
         "prev / next",
@@ -214,7 +214,7 @@ pub const BINDINGS: &[Binding] = &[
         Bar::Verb,
     ),
     // moving a todo: cut it here, paste it there. The bar has no room for three more keys, so
-    // they are offered where every key is (RFC-073)
+    // they are offered where every key is
     Binding::new("m", "cut", Where::TODO, Bar::No)
         .on_something()
         .but_not(Where::COMMENT),
@@ -232,7 +232,7 @@ pub const BINDINGS: &[Binding] = &[
     )
     .only_in(Where::KIND),
     // the one action that reorders a file: only a file named for todos, whose order is
-    // a list, and never a README's prose or a code file's code (RFC-045)
+    // a list, and never a README's prose or a code file's code
     Binding::new("F", "tidy", Where::TODO, Bar::Verb).only_in(Where::NAMED),
     Binding::new("esc", "cancel", Where::TYPING, Bar::No),
     Binding::new("enter", "submit", Where::TYPING, Bar::No),

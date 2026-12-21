@@ -101,7 +101,7 @@ impl Event {
     }
 
     // Whether this event should ring the terminal's bell. Every row says no until
-    // something asks for a yes (RFC-052's open question).
+    // something asks for a yes.
     pub const fn bell(_event: &Self) -> bool {
         false
     }

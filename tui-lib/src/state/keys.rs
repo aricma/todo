@@ -25,7 +25,7 @@ fn typed(what: Typing, form: Form) -> Mode {
 }
 
 // What a description field writes: its lines, indented at the depth the field was given, with the
-// empty ones at the end dropped so an empty field writes nothing (RFC-066 rule 9).
+// empty ones at the end dropped so an empty field writes nothing.
 fn description_lines(form: &Form) -> Vec<String> {
     let mut lines: Vec<String> = form
         .description
@@ -47,7 +47,7 @@ enum Side {
 }
 
 // A field is the only thing that reads a movement: the panels keep their arrows and the other
-// modals never hear a modified one (RFC-070).
+// modals never hear a modified one.
 fn in_a_field(mode: &Mode) -> bool {
     matches!(
         mode,
@@ -57,7 +57,7 @@ fn in_a_field(mode: &Mode) -> bool {
 
 fn is_a_movement(key: KeyEvent) -> bool {
     // shift is here for the Mac keyboards that send nothing usable for ctrl+arrow: a terminal
-    // sends shift+left as its own sequence, and nothing else in this app wants it (RFC-070)
+    // sends shift+left as its own sequence, and nothing else in this app wants it
     key.modifiers
         .intersects(KeyModifiers::CONTROL | KeyModifiers::ALT | KeyModifiers::SHIFT)
         && matches!(
@@ -81,7 +81,7 @@ impl App {
     pub fn on_key(&mut self, key: KeyEvent) -> Option<Action> {
         self.last_key = Some(key);
         // every message that answers a keystroke loses one; the ones that run out go, and the
-        // ones that do not are still being said (RFC-055 rule 1)
+        // ones that do not are still being said
         self.messages.count_down();
         if self.has_a_file() {
             self.auto = false;
@@ -137,10 +137,10 @@ impl App {
 
     // A press while a popover is up: the popover's own keys and the ones that work in
     // every mode. Nothing else is passed down to the panels it covers, including the
-    // modified arrows, which are panel keys everywhere else (RFC-009).
+    // modified arrows, which are panel keys everywhere else.
     fn modal_key(&mut self, key: KeyEvent) -> Option<Action> {
         // a field takes the movements a text input has: a word at a time, and the ends of the
-        // field rather than of the line (RFC-070). It is asked first, because a word jump carries
+        // field rather than of the line. It is asked first, because a word jump carries
         // ctrl like the app keys do, and the app keys are not movements of a caret. No other
         // modal hears a modified arrow.
         if in_a_field(&self.mode) && is_a_movement(key) {
@@ -186,7 +186,7 @@ impl App {
             Mode::Help => self.keys_on_the_help_page(code),
             Mode::Confirming(confirm) => self.confirming(confirm, code),
             // a paste that cannot happen is read and closed: the key that closes it is not a key
-            // that does something else (RFC-073), and a file that is gone is the same kind of box
+            // that does something else, and a file that is gone is the same kind of box
             Mode::Gone { .. } | Mode::Cannot { .. } => {
                 self.mode = Mode::Normal;
                 None
@@ -311,7 +311,7 @@ impl App {
     // The keys of a todo being typed: a title and, under it, the description. `Tab` moves between
     // them; `esc` and `enter` are the title's alone, and in the description `esc` does nothing and
     // `enter` starts a new line — the habit a person has from a commit message, where the way out
-    // is above the message and not in it (RFC-066 rule 8).
+    // is above the message and not in it.
     fn forming(&mut self, form: Form, what: Typing, key: KeyEvent) -> Option<Action> {
         let action = self.form_key(form, what, key);
         self.say_full();
@@ -368,7 +368,7 @@ impl App {
             KeyCode::Backspace => form.field_mut().backspace(),
             KeyCode::Delete => form.field_mut().delete(),
             // a title too long is split where the caret stands, and what was past it becomes the
-            // description; with nothing on one side the key is a plain `b` and types one (RFC-070)
+            // description; with nothing on one side the key is a plain `b` and types one
             KeyCode::Char('b') if !form.on_description && form.can_split() => {
                 form.split_at_caret();
             }
@@ -452,7 +452,7 @@ impl App {
     }
 
     // The file changed and we could not place the write, so the question is a sentence and two
-    // answers (RFC-065): `M` keeps the document in memory and writes it, `T` keeps the file on disk
+    // answers: `M` keeps the document in memory and writes it, `T` keeps the file on disk
     // and writes nothing, and one letter per tool copies the command that shows the two. `q` leaves
     // without answering — which is the same file, and some would rather do that than choose.
     fn conflicted(&mut self, conflict: &Conflict, code: KeyCode) -> Option<Action> {
@@ -521,7 +521,7 @@ impl App {
                 }
             }
             // nothing is deleted: the file is tidied, and the trail that could not
-            // survive the move goes with it (RFC-046)
+            // survive the move goes with it
             Confirm::Tidy => self.tidy(),
         }
     }
@@ -563,7 +563,7 @@ impl App {
             // modifiers at all (see "Terminals that eat the modifier")
             KeyCode::Char('g') | KeyCode::Home => self.jump(false),
             KeyCode::Char('G') | KeyCode::End => self.jump(true),
-            // vim's paragraph motion: a block of todos ends at a blank line (RFC-049). Only
+            // vim's paragraph motion: a block of todos ends at a blank line. Only
             // where the cursor is on todos: the files panel and the help page have their
             // own units, and a key that moves something else is worse than no key
             KeyCode::Char(brace @ ('{' | '}')) if self.pane.todos() => self.block(brace == '}'),
@@ -574,7 +574,7 @@ impl App {
             KeyCode::Char('n') => match self.pane {
                 // the field makes a todo file, and only two tabs can show one: the overview, which
                 // shows every file, and todos. A file made from the MD, code, tags or assignments tab
-                // would not appear there, which reads as the file not having been made (RFC-059)
+                // would not appear there, which reads as the file not having been made
                 Pane::Files => {
                     let shows_what_it_makes = matches!(self.tab, Tab::Overview | Tab::Todos);
                     let somewhere_to_put_it =
@@ -601,7 +601,7 @@ impl App {
             // half-line, so this is the whole of "line height" and it costs
             // density — which is why it is a switch and not a constant
             // `y` copies — vim's yank, and the key the hands of a person who uses this
-            // screen already know. `c` is free and stays free (RFC-042)
+            // screen already know. `c` is free and stays free
             KeyCode::Char('y') => self.copy(),
             KeyCode::Char('m') => self.cut(),
             KeyCode::Char('p') => self.paste(Side::Below),
@@ -611,7 +611,7 @@ impl App {
                 None
             }
             // `[` and `]` step the files panel's tabs: another view of the same places,
-            // filtered, and nothing is hidden from the session by any of them (RFC-059).
+            // filtered, and nothing is hidden from the session by any of them.
             // The panel's key, on a file row or a collection row: it changes what the list
             // must_contain, and the list is what the right-hand panel follows
             KeyCode::Char(step @ ('[' | ']')) if self.pane == Pane::Files => {
@@ -627,7 +627,7 @@ impl App {
                 self.walk_again();
                 None
             }
-            // a number jumps to the panel whose title carries it (RFC-001), and the
+            // a number jumps to the panel whose title carries it, and the
             // panel a person works in most is `0` — the one thing lazygit and this
             // screen agree on. `0` used to clear a priority; the letter a todo already
             // carries does that, so nothing was lost
@@ -640,10 +640,10 @@ impl App {
                 self.priority(Some(prio))
             }
             // the one action that reorders a file, so it is offered only where the
-            // order is a list: a file named for todos, and never a README (RFC-045)
+            // order is a list: a file named for todos, and never a README
             KeyCode::Char('F') if self.tidiable() => self.ask_tidy(),
             KeyCode::Esc => {
-                // the scope with the keyboard, and nothing else (RFC-055 rule 3)
+                // the scope with the keyboard, and nothing else
                 let here = self.here_panel();
                 self.messages.forget_here(&here);
                 None
@@ -661,7 +661,7 @@ impl App {
     // Go to the panel whose title carries this number.
     //
     // A panel that is not on screen is not a destination: `1` in a single-file
-    // session does nothing, because the files panel is not there (RFC-001). Landing
+    // session does nothing, because the files panel is not there. Landing
     // the cursor in a panel that is not drawn would leave the screen with no focused
     // panel at all.
     fn jump_panel(&mut self, digit: char) {
@@ -712,7 +712,7 @@ impl App {
     }
 
     // `}` and `{`: the next and previous block of todos — and a block is what the view
-    // draws as one, not what the file happens to contain (RFC-049):
+    // draws as one, not what the file happens to contain:
     //
     // - a **document** breaks at a blank line, which the view draws as an empty row;
     // - a **comment todo file** breaks at a `…`, the fold the view puts between two
@@ -872,7 +872,7 @@ impl App {
     }
 
     // `F`: tidy the file, always after asking: one key rewrites the whole document and
-    // there is no undo (RFC-046, RFC-057).
+    // there is no undo.
     fn ask_tidy(&mut self) -> Option<Action> {
         self.mode = Mode::Confirming(Confirm::Tidy);
         None
@@ -884,13 +884,13 @@ impl App {
     // and a person uses them as strings. A **todo** gives an OPS document — title,
     // status, priority, tags, people — because a todo is structured data: pasted back
     // into a todos file it is drawn as a line, pasted into anything else it is the
-    // same todo, and an OPS document from elsewhere pastes the same way (RFC-043, RFC-044).
+    // same todo, and an OPS document from elsewhere pastes the same way.
     // A collection row gives the word it is — `#home`, `@sam` — for a search or a new
     // todo, which is what a collection *is*.
     fn copy(&mut self) -> Option<Action> {
         let (text, what) = match self.pane {
             // the row under the cursor is what is copied, which is not always the document on
-            // screen: a tab step moves the rows and reads nothing (RFC-061)
+            // screen: a tab step moves the rows and reads nothing
             Pane::Files => match self.selected_row() {
                 Some(Row::Collection(collection)) => {
                     let word = collection.to_string();
@@ -937,7 +937,7 @@ impl App {
 
     /// `m`: take the todo off the file and keep it, so `p` can put it somewhere else. It does not
     /// ask: unlike `d`, the line is still in hand, and a question before every move would be the
-    /// blocker the move was meant to remove (RFC-073). A todo OPS would refuse is not cut either,
+    /// blocker the move was meant to remove. A todo OPS would refuse is not cut either,
     /// because then nothing was kept.
     fn cut(&mut self) -> Option<Action> {
         if self.pane != Pane::FileView || self.is_comment_file() {
@@ -962,7 +962,7 @@ impl App {
     /// `p` and `P`: put what was yanked or cut under the todo under the cursor, or above it. The
     /// clipboard cannot be read back, so this pastes the session's own copy; a copy that is not a
     /// todo says so in a box that any key closes, because a paste that cannot happen must not look
-    /// like one that did (RFC-073).
+    /// like one that did.
     fn paste(&mut self, side: Side) -> Option<Action> {
         if self.pane != Pane::FileView || self.is_comment_file() {
             return None;
@@ -983,7 +983,7 @@ impl App {
     // sentence of a todo. Anywhere else it is a **todo** being pasted, so it is read
     // as an OPS document and written out as todo lines under the highlighted one: the
     // file gets markdown, the person gets their todos, and a document copied out of
-    // another tool needs no conversion (RFC-043).
+    // another tool needs no conversion.
     pub fn on_paste(&mut self, text: &str) -> Option<Action> {
         if self.mode != Mode::Normal {
             let mut action = None;
@@ -996,17 +996,17 @@ impl App {
         }
         // a todo is pasted with `p` or `P`, where the person says which side of the cursor it goes
         // on: the clipboard's own paste cannot say that, and it cannot be read back to be checked
-        // either (RFC-073)
+        // either
         self.notify(&Event::PasteNotHere);
         None
     }
 
     /// Put `text` in the file as todos, below the todo under the cursor or above it. The document
-    /// that arrives is never pasted, only the lines it holds (RFC-014).
+    /// that arrives is never pasted, only the lines it holds.
     fn paste_text(&mut self, text: &str, side: Side) -> Option<Action> {
         // the sides the pasted lines go between, read before the document grows them: the todo
         // above, the todo below, and the heading of the block, so a file that moved can still take
-        // them (RFC-057)
+        // them
         let above = self.current_task();
         let below = above.as_ref().and_then(|task| {
             self.tasks()
@@ -1083,7 +1083,7 @@ impl App {
     //
     // Deleting a todo asks first, because the line is gone afterwards, and it is the file
     // view's key: a collection is a reading of files, and taking a line out of one from
-    // there is a change to a file the reader cannot see (RFC-005 rule 9).
+    // there is a change to a file the reader cannot see.
     fn ask_delete(&mut self) -> Option<Action> {
         match self.pane {
             Pane::FileView => {
@@ -1098,7 +1098,7 @@ impl App {
     }
 
     // the question is the whole guard, so it says what goes: the size of the file and what is
-    // in it, read at the moment of asking (RFC-057 rule 4)
+    // in it, read at the moment of asking
     fn ask_delete_file(&mut self) -> Option<Action> {
         if self.reading() {
             self.notify(&Event::StillReading);
@@ -1111,7 +1111,7 @@ impl App {
 
     fn ask_create(&mut self) -> Option<Action> {
         // the walk owns the list until it lands: a file made now would be swept away by its result,
-        // and there is no list to check the new file against (RFC-063)
+        // and there is no list to check the new file against
         if self.reading() {
             self.notify(&Event::StillReading);
             return None;
@@ -1123,13 +1123,13 @@ impl App {
 
     fn ask_add(&mut self) -> Option<Action> {
         // a comment todo file's todo is a comment in the code: where it goes is the
-        // person's decision and the line is written by hand (RFC-016)
+        // person's decision and the line is written by hand
         if self.is_comment_file() {
             return None;
         }
         let above = self.current_task();
         // the sides the new line goes between: the todo above, the todo below, and the heading of
-        // the block it lands at the end of, so a file that moved can still place it (RFC-057)
+        // the block it lands at the end of, so a file that moved can still place it
         let below = above.as_ref().and_then(|task| {
             self.tasks()
                 .into_iter()
@@ -1156,7 +1156,7 @@ impl App {
             .position(|task| task.line == line)
             .unwrap_or(0);
         // the description of the row being typed goes in the row's own column, the column its
-        // words start in (RFC-071)
+        // words start in
         let indent = self
             .tasks()
             .into_iter()
@@ -1173,8 +1173,8 @@ impl App {
     }
 
     // The description of the todo at `line` as the field shows it: the lines with their common
-    // indent taken off, and that indent back, so a round trip writes what was read (RFC-066
-    // rule 3). A todo without one starts the field in the todo's own column (rule 9).
+    // indent taken off, and that indent back, so a round trip writes what was read. A todo
+    // without one starts the field in the todo's own column.
     fn description_field(&self, line: usize, column: usize) -> (String, usize) {
         let lines = &self.doc.lines()[self.doc.description(line)];
         let taken = lines
@@ -1206,7 +1206,7 @@ impl App {
     }
 
     // `e`: the selected todo's body, ready to edit. The file view's key: a collection
-    // must_contain lines from files that are not on screen, and a body is a line (RFC-005 rule 9).
+    // must_contain lines from files that are not on screen, and a body is a line.
     fn ask_edit(&mut self) -> Option<Action> {
         if self.pane != Pane::FileView {
             return None;
@@ -1222,7 +1222,7 @@ impl App {
         let pending = self.add.clone()?;
         self.doc.set_body(pending.line, form.title.text())?;
         let title = self.doc.line(pending.line)?.to_owned();
-        // one insert of the line and the description under it: the todo is one thing (RFC-066)
+        // one insert of the line and the description under it: the todo is one thing
         let mut lines = vec![title];
         lines.extend(description_lines(form));
         self.add = None;
@@ -1236,7 +1236,7 @@ impl App {
 
     fn move_task(&mut self, up: bool) -> Option<Action> {
         // the file view's verb: a collection's order is its files' order, and in the files
-        // panel the cursor is not on a todo at all (RFC-005 rule 9)
+        // panel the cursor is not on a todo at all
         if self.pane != Pane::FileView {
             return None;
         }
@@ -1282,7 +1282,7 @@ impl App {
 
     fn priority(&mut self, prio: Option<Prio>) -> Option<Action> {
         // a rank is the check's neighbour: both write a line the reader can see, in the
-        // file view and in a collection, and neither moves the todo anywhere (RFC-005 rule 9)
+        // file view and in a collection, and neither moves the todo anywhere
         if !matches!(self.pane, Pane::FileView | Pane::CollectionView) {
             return None;
         }

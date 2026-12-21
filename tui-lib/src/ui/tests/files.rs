@@ -30,7 +30,7 @@ behave! {
             assert_eq!(
                 files_panel(&app),
                 vec!["retry.rs  2", "TODOs.md  1/3"],
-                "the overview lists both kinds, each counted as its source allows (RFC-016)"
+ "the overview lists both kinds, each counted as its source allows "
             );
 
             // the code tab lists the same file with the same count: the rule is the file's,

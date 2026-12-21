@@ -28,7 +28,7 @@ fn is_gone(error: &Error) -> bool {
 
 #[allow(clippy::struct_excessive_bools)]
 pub struct App {
-    // what the screen asks the world: the disk in a terminal, a map in a browser (RFC-075)
+    // what the screen asks the world: the disk in a terminal, a map in a browser
     pub(crate) host: Box<dyn Host>,
     pub files: Vec<FileEntry>,
     pub rows: Vec<Row>,
@@ -36,7 +36,7 @@ pub struct App {
     pub collection: Option<Collection>,
     pub items: Vec<Item>,
     // what each tab's cursor was on when it was left: one place per tab, never a position, so a
-    // walk that inserts a file or a count that re-sorts a tag cannot move it (RFC-059 rule 12)
+    // walk that inserts a file or a count that re-sorts a tag cannot move it
     tab_cursor: BTreeMap<Tab, Here>,
     pub file_idx: usize,
     pub pane: Pane,
@@ -47,19 +47,19 @@ pub struct App {
     pub baseline: Loaded,
     pub root: PathBuf,
     pub single: bool,
-    // Which view of the places the panel must_contain; `[` and `]` step it (RFC-059).
+    // Which view of the places the panel must_contain; `[` and `]` step it.
     pub tab: Tab,
     // The tabs the strip draws: the always-present views plus the filters that have a row
-    // to show (RFC-078). Rebuilt with the rows, so what the strip says and what a bracket
+    // to show. Rebuilt with the rows, so what the strip says and what a bracket
     // reaches cannot come from two different lists.
     pub tabs: Vec<Tab>,
     pub search: Search,
     pub last_sidebar: Pane,
     pub mode: Mode,
     pub add: Option<Add>,
-    // Every message on screen, by where it belongs: the app, a panel, a row (RFC-053).
+    // Every message on screen, by where it belongs: the app, a panel, a row.
     pub messages: Messages,
-    // Whether the next frame rings the bell; nothing asks for it (RFC-052).
+    // Whether the next frame rings the bell; nothing asks for it.
     pub bell: bool,
     pub last_key: Option<KeyEvent>,
     pub roomy: bool,
@@ -77,26 +77,26 @@ pub struct App {
     // is the walk of the whole tree, which belongs to the session and is said at the top
     pub(crate) reading_in: Option<PanelKey>,
     // what the last read did, kept after it: a tab that lists nothing says both what was read
-    // and why it is empty, and the second of those outlives any keystroke (RFC-061 rule 8)
+    // and why it is empty, and the second of those outlives any keystroke
     read_what: Option<load::Counts>,
     // Whether the document is still the walk's choice: a todo document that arrives
-    // later takes it (RFC-015), and one key press ends that.
+    // later takes it, and one key press ends that.
     pub(crate) auto: bool,
     // The copy of our version left beside a file we could not write, while the question it was
     // written for is open. It is the session's and not the question's: `M` writes our version
-    // over the file, and once it lands the copy has no job left (RFC-065).
+    // over the file, and once it lands the copy has no job left.
     left_a_copy: Option<PathBuf>,
     // What `y` or `m` last put on the clipboard, kept because a terminal clipboard cannot be read
-    // back: `p` and `P` paste this, and it is the same text the system clipboard got (RFC-073).
+    // back: `p` and `P` paste this, and it is the same text the system clipboard got.
     pub yanked: Option<String>,
     // What a cut took, said only once the file has it: the line leaving the file is the answer, and
-    // a write that asks or fails must not be answered first with "cut" (RFC-073 rule 2).
+    // a write that asks or fails must not be answered first with "cut".
     pub(crate) cut_said: Option<String>,
 }
 
 /// A todo being typed: the row it waits in, the cursor to put back when it is cancelled, and the
-/// places its line goes — in the order they are tried, so a file that moved can still take it
-/// ([RFC-057](../../docs/rfc/RFC-057-what-takes-a-write-back.md)).
+/// places its line goes — in the order they are tried, so a file that moved can still take it.
+///
 #[derive(Clone, Debug)]
 pub struct Add {
     pub line: usize,
@@ -275,7 +275,7 @@ impl App {
                 everything,
             } => {
                 // the folder's warnings are the files panel's, said the way every other warning is
-                // said: one kind, one colour, one life (RFC-053 rule 4)
+                // said: one kind, one colour, one life
                 self.messages.hold_kind(
                     PanelKey::of(Panel::Files),
                     Kind::Warn,
@@ -316,7 +316,7 @@ impl App {
     }
 
     // Whether a file that just arrived should become the document. A todo document wins
-    // over a comment todo file (RFC-015), but the first to arrive opens at once so a big
+    // over a comment todo file, but the first to arrive opens at once so a big
     // tree is readable while it is still being read.
     fn should_become_the_document(&self, entry: &FileEntry) -> bool {
         if !self.auto || entry.too_long {
@@ -335,7 +335,7 @@ impl App {
     fn open_document_at(&mut self, index: usize) {
         // a session on one file promises there is something to read: a markdown file
         // is a todo document wherever it lives — it is where todos get written — and
-        // anything else has to hold at least one todo comment (RFC-015, RFC-016)
+        // anything else has to hold at least one todo comment
         if self.single {
             let entry = &self.files[index];
             if entry.source == Source::Comment && entry.stats.all == 0 {
@@ -403,12 +403,12 @@ impl App {
         let collections = collections::list(&self.files);
         self.tabs = Tab::shown(&self.files, &collections);
         // a tab whose last row is gone is not a tab any more, and the panel lands on the view
-        // a session always has: `todos` (RFC-078)
+        // a session always has: `todos`
         if !self.tabs.contains(&self.tab) {
             self.tab = Tab::Todos;
         }
         // the cursor is the tab's place, drawn again at whatever row it is at now: a file that
-        // landed above it cannot take it, and a list that grew cannot move it (RFC-059 rule 12)
+        // landed above it cannot take it, and a list that grew cannot move it
         let here = self.tab_cursor.get(&self.tab).cloned();
         self.rows = Self::rows_for(self.tab, &self.files, &collections);
         // a tab with no memory starts at the top: the row the last tab was on says nothing
@@ -460,7 +460,7 @@ impl App {
     }
 
     // Put the cursor on a place: the one door, so the tab's memory and the row it is drawn at
-    // cannot drift apart (RFC-059 rule 12).
+    // cannot drift apart.
     pub(crate) fn set_here(&mut self, here: &Here) {
         if let Some(row) = self.row_of(here) {
             self.row_idx = row;
@@ -743,7 +743,7 @@ impl App {
         }
         // the list gains one entry and nothing else is read: a folder-wide rescan to add a file we
         // just made is the whole tree parsed again, which is the difference between instant and a
-        // minute on a big folder (RFC-063)
+        // minute on a big folder
         self.keep_the_file_listed(file)
     }
 
@@ -767,7 +767,7 @@ impl App {
 
     pub fn delete_file(&mut self, path: &Path) -> Result<(), Error> {
         // a file that is already gone is news, not a failure: the same statement a read and a
-        // write reach when their file disappears (RFC-061 rule 7)
+        // write reach when their file disappears
         if let Err(error) = self.host.delete(path) {
             if !is_gone(&error) {
                 return Err(error);
@@ -884,7 +884,7 @@ impl App {
     pub fn jump_to_file(&mut self, path: &Path, line: usize) -> Result<(), Error> {
         // a shortcut is a walk that took no keys: the panel moves to the tab that lists the
         // file and its row goes under the cursor. The collection is given up first, because it
-        // is a reading of files and not a place to come back to (RFC-005 rule 7)
+        // is a reading of files and not a place to come back to
         self.collection = None;
         self.items.clear();
         if let Some(entry) = self.files.iter().find(|entry| entry.path == path) {
@@ -960,7 +960,7 @@ impl App {
     // The scan filled those fields when it read the file; a write of ours and a switch to
     // it both leave them behind. Both are free here: the document is already parsed, and
     // `Doc::stats` and `Doc::collections` are the two calls the scan itself makes, so the
-    // two paths cannot disagree about what a file holds (RFC-005).
+    // two paths cannot disagree about what a file holds.
     fn refresh_entry(&mut self) {
         if let Some(entry) = self.files.get_mut(self.file_idx) {
             entry.stats = self.doc.stats();
@@ -1010,14 +1010,14 @@ impl App {
 
     // Whether the open file is a comment one: todo comments in code, whose
     // todos can be edited, copied, priced and deleted, and nothing else. The keys
-    // that need a document are refused rather than hidden in silence (RFC-015).
+    // that need a document are refused rather than hidden in silence.
     pub fn is_comment_file(&self) -> bool {
         self.doc.source() == Source::Comment
     }
 
     // Whether the open file is one `F` may tidy: a markdown document named for todos,
     // shown in its own view. A README is prose, a collection is not a file, and a code
-    // file is somebody's code (RFC-045).
+    // file is somebody's code.
     pub fn tidiable(&self) -> bool {
         if self.pane != crate::state::action::Pane::FileView || self.collection.is_some() {
             return false;
@@ -1039,7 +1039,7 @@ impl App {
     }
 
     /// The tab a bracket reaches from here: the next one the strip draws, wrapping. A tab
-    /// with nothing to show is not in the strip and is not landed on (RFC-078).
+    /// with nothing to show is not in the strip and is not landed on.
     pub fn tab_side(&self, delta: isize) -> Tab {
         let len = self.tabs.len();
         if len == 0 {
@@ -1122,7 +1122,7 @@ impl App {
     // are keyed by the file they show, because that is what a message about them is about.
     /// The scan names the first folder that tripped a limit by its absolute path, because the
     /// library knows nothing of a session; the screen names every path from the folder it was
-    /// opened on, so the front comes off here (RFC-001).
+    /// opened on, so the front comes off here.
     fn in_the_tree(&self, warning: &str) -> String {
         let Some((summary, rest)) = warning.split_once("(first: ") else {
             return warning.to_owned();
@@ -1157,12 +1157,12 @@ impl App {
         self.reading && self.reading_in.is_none()
     }
 
-    // Say what happened, in the place the catalogue names for it (RFC-056). One call site
+    // Say what happened, in the place the catalogue names for it. One call site
     // shape for every message, so the words, the kind and the place have one home.
     pub fn notify(&mut self, event: &Event) {
         let message = event.message();
         // the catalogue's bell column: no row asks for one yet, and the day one does,
-        // this is the only line that has to change (RFC-052's open question)
+        // this is the only line that has to change
         if Event::bell(event) {
             self.bell = true;
         }
@@ -1205,8 +1205,8 @@ impl App {
     }
 
     /// A field that is as full as OPS would accept says so in the form's own footer, and stops
-    /// saying it the moment it has room again: one message per form scope, not one per keystroke
-    /// (RFC-068). Both form scopes are told, because the field of the other one is gone.
+    /// saying it the moment it has room again: one message per form scope, not one per keystroke.
+    /// Both form scopes are told, because the field of the other one is gone.
     pub fn say_full(&mut self) {
         let (here, said) = match &self.mode {
             Mode::Adding(form) => (
@@ -1233,7 +1233,7 @@ impl App {
     }
 
     // What the popover that has the keyboard has to say: its own footer, inside its own
-    // frame, never the panel's underneath (RFC-051 rule 5).
+    // frame, never the panel's underneath.
     pub fn popover_message(&self) -> Option<&Message> {
         if self.mode == Mode::Normal {
             return None;
@@ -1273,7 +1273,7 @@ impl App {
     /// The line at `line` as it reads now, which is what an anchor is made of.
     pub fn anchor_at(&self, line: usize) -> aricma_todo_lib::write::Anchor {
         // the todo as it read, description and all: the tags written under it are the todo's, so a
-        // line on its own would not recognise it again (RFC-066 rule 5)
+        // line on its own would not recognise it again
         let end = self.doc.description(line).end.max(line + 1);
         let text = self
             .doc
@@ -1285,7 +1285,7 @@ impl App {
     }
 
     /// Ask which version wins, after leaving ours beside the file: the copy is what makes the
-    /// question answerable later, by hand, whatever this session does next (RFC-065).
+    /// question answerable later, by hand, whatever this session does next.
     pub fn conflict(&mut self, theirs: &str) {
         // the cut did not land: the question is the answer, and nothing was taken off the file
         self.cut_said = None;
@@ -1297,7 +1297,7 @@ impl App {
 
     /// A cut whose line could not be found: the file changed under it, so nothing was removed. The
     /// screen shows the file as it is now, says what happened in a box any key closes, and keeps
-    /// the copy — the todo is still in hand and `p` can put it somewhere else (RFC-073).
+    /// the copy — the todo is still in hand and `p` can put it somewhere else.
     pub fn cut_did_not_land(&mut self, theirs: &str) {
         self.cut_said = None;
         let loaded = Loaded {
@@ -1339,7 +1339,7 @@ impl App {
                 self.focus_file(&open);
             }
         }
-        // nothing named for todos: the overview shows what the walk did find (RFC-059).
+        // nothing named for todos: the overview shows what the walk did find.
         let tab = self.tab;
         let nothing_for_todos = !self
             .files
@@ -1362,7 +1362,7 @@ impl App {
         self.rebuild_rows();
     }
 
-    // `r`: read again what the panel is showing, and nothing else (RFC-061 rule 3).
+    // `r`: read again what the panel is showing, and nothing else.
     pub(crate) fn read_again(&mut self) {
         let job = match self.pane {
             Pane::FileView | Pane::Outline if self.has_a_file() => {
@@ -1379,7 +1379,7 @@ impl App {
         self.start(job);
     }
 
-    // `R`: the whole tree, from any panel (RFC-061 rule 4). It belongs to the session, so
+    // `R`: the whole tree, from any panel. It belongs to the session, so
     // it is said at the top and not in whichever panel had the cursor.
     pub(crate) fn walk_again(&mut self) {
         self.start(load::Job::Everything);
@@ -1392,7 +1392,7 @@ impl App {
     }
 
     // Every read is the same: one at a time, off the loop that draws, and the screen says
-    // `[info] reading files` while it runs (RFC-061 rules 7 and 8).
+    // `[info] reading files` while it runs.
     fn start(&mut self, job: load::Job) {
         if self.reading {
             return;
@@ -1491,12 +1491,12 @@ impl App {
     }
 
     // `F`: tidy the open document — sort each chapter's todos, gather the finished ones
-    // under `## Done ✅`, and fix the blank lines between blocks (RFC-045).
+    // under `## Done ✅`, and fix the blank lines between blocks.
     //
     // It is the one action that reorders a person's file, so it drops this file's
     // history with it: every entry is anchored to a line number, and the tidy is
     // exactly the action that moves them. The question before it is asked only when
-    // there is a trail to lose (RFC-046).
+    // there is a trail to lose.
     pub fn tidy(&mut self) -> Option<Action> {
         if !self.doc.tidy() {
             self.notify(&Event::NothingToTidy);

@@ -135,7 +135,7 @@ behave! {
             press(&mut app, crate::keys::KeyCode::Char('n'));
             let text = screen(&app).join("\n");
             // the title has the way out and the way down; the description has the way back and
-            // what `enter` means there, and offers no `esc` because it has none (RFC-066 rule 8)
+            // what `enter` means there, and offers no `esc` because it has none
             must_contain(&text, "esc cancel · tab description · enter add");
             must_contain(&text, "tab title · enter new line");
 

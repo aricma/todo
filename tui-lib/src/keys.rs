@@ -3,7 +3,7 @@
 //! The terminal sends crossterm's `KeyEvent` and a browser sends its own; both become one of
 //! these before the state machine sees them. The names and variants are crossterm's on purpose:
 //! the code was written against them, so the move to a library that a browser also builds cost
-//! one import per file and nothing else (RFC-075).
+//! one import per file and nothing else.
 
 /// A key, without the modifiers held with it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]

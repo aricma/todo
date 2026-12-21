@@ -2,8 +2,8 @@
 //!
 //! A browser has one thread and a session there holds a handful of files, so the read is
 //! synchronous and its results are handed out in the call that made it. What the screen sees is
-//! the same `Arrived` a terminal's thread produces, so nothing downstream knows the difference
-//! (RFC-075 rule 4).
+//! the same `Arrived` a terminal's thread produces, so nothing downstream knows the difference.
+//!
 
 use std::path::{Path, PathBuf};
 

@@ -132,7 +132,7 @@ pub fn scan_scope_with(
     }
     // the tree's own `.gitignore` files decide what is left out, which is what keeps
     // `node_modules`, `dist` and a vendored copy from being read, counted and shown as
-    // todos (RFC-017). They are read here, as the walk meets them, and never from a folder
+    // todos. They are read here, as the walk meets them, and never from a folder
     // above the one a session was opened on.
     let mut rules = Rules::default();
     rules.read(path, path);
@@ -653,7 +653,7 @@ mod tests {
     }
 
     /// A screenshot is not a notes file, however its bytes happen to read: the extension is
-    /// not one the tool knows, so it is never opened and never listed (RFC-074).
+    /// not one the tool knows, so it is never opened and never listed.
     #[test]
     fn a_screenshot_holding_text_is_still_not_a_todo_file() {
         let tmp = tempfile::tempdir().unwrap();

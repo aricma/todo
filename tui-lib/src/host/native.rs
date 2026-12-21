@@ -12,7 +12,7 @@ use crate::disk;
 /// A session's world on this machine: the filesystem, and nothing kept in memory.
 ///
 /// It holds no state, so a second one is as good as the first: the loader keeps its own, and the
-/// screen keeps its own, and they are both right (RFC-075 rule 5).
+/// screen keeps its own, and they are both right.
 #[derive(Debug, Default, Clone, Copy)]
 pub struct NativeHost;
 

@@ -553,7 +553,7 @@ behave! {
             let (_tmp, app) = single_named("retry.rs", source);
             let text = texts(&app);
             // the file itself, not a list of its notes: the line above the note, the three
-            // below it, and one `…` for the rest (RFC-018)
+            // below it, and one `…` for the rest
             must_contain(&text, "[0] retry.rs");
             assert!(text.contains("fn d() {}"), "the line above: {text}");
             assert!(text.contains("fn g() {}"), "the third line below: {text}");
@@ -760,7 +760,7 @@ behave! {
             assert_eq!(plain.fg, PRIO_B);
             assert_ne!(plain.bg, PRIO_B, "the colour is the text, not a box");
 
-            // the weight is the second signal: A is bold on the screen, B is not (RFC-040)
+            // the weight is the second signal: A is bold on the screen, B is not
             let bold = |letter: &str| {
                 cell(letter)
                     .modifier

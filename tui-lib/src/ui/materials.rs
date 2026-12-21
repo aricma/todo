@@ -27,7 +27,7 @@ pub fn of(app: &App, of: Panel) -> (Vec<Material>, Vec<Material>) {
     } else if of == Panel::Files && app.rows.is_empty() {
         // two rows, because one of them reads as "there is nothing here at all": what the
         // walk read, then why none of it is on this tab. Both are the panel's situation, so
-        // both outlive a keystroke (RFC-059 rule 11).
+        // both outlive a keystroke.
         if let Some(counts) = app.read_what() {
             standing.push(Material {
                 text: text::read(counts),

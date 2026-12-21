@@ -168,7 +168,7 @@ pub fn styled(
             let mut style = spans::style(role, &span.content, selected);
             // a finished todo's words go the grey of a note. Its priority, tags and people
             // keep their colours: what the todo is about is still worth reading, and the
-            // checkbox is what says the work is over (RFC-058)
+            // checkbox is what says the work is over
             if done && matches!(role, Segment::Title) && !selected {
                 style = style.fg(consts::NOTE);
             }

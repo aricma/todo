@@ -22,7 +22,7 @@ pub enum Written {
     /// A **delete** whose todo can no longer be found: the file changed under it, so nothing was
     /// removed and there is nothing to ask about — our version of the line and theirs are not two
     /// halves of one write, and taking either would be a guess. `theirs` is the file as it is now,
-    /// which the screen shows instead of the version it held (RFC-073).
+    /// which the screen shows instead of the version it held.
     NotThere { theirs: String },
 }
 

@@ -11,7 +11,7 @@ use crate::doc::{headings, parse, Doc};
 use crate::message::Message;
 use crate::model::Task;
 
-/// The lines that are a todo's description, and so not held to the todo rules (RFC-067).
+/// The lines that are a todo's description, and so not held to the todo rules.
 fn described(doc: &Doc) -> Vec<bool> {
     let mut flags = vec![false; doc.lines().len()];
     for task in doc.tasks() {
@@ -213,7 +213,7 @@ impl Verifier for DescriptionColumn {
             }
             let right = task.description_indent();
             // one row per block, not one per line: the columns its description is indented at are
-            // the detail, and a person fixes the block where it stands (RFC-071 rule 2)
+            // the detail, and a person fixes the block where it stands
             let mut wrong: Vec<usize> = Vec::new();
             for (offset, line) in task.description.iter().enumerate() {
                 let at = task.line + 1 + offset;

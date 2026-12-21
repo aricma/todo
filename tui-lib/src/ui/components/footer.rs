@@ -17,7 +17,7 @@ pub struct Material {
 }
 
 /// How many rows a panel may give to its footer: at least one, at most half of it, and never
-/// so many that the list loses its floor (RFC-053 rule 7).
+/// so many that the list loses its floor.
 pub fn room(inner: Rect) -> u16 {
     (inner.height / 2)
         .min(inner.height.saturating_sub(MIN_LIST_ROWS))
@@ -27,8 +27,8 @@ pub fn room(inner: Rect) -> u16 {
 
 /// The panel's footer, bottom-anchored: what the panel is doing comes first and is never
 /// given up, then the messages from the oldest, then the facts about the folder. When the
-/// rows run out the oldest goes whole, because half a sentence is worse than none
-/// (RFC-053 rule 3); the last one left is cut and says so, because a panel that can only
+/// rows run out the oldest goes whole, because half a sentence is worse than none;
+/// the last one left is cut and says so, because a panel that can only
 /// say part of its worst news must not look like it said all of it.
 pub fn fitted(
     standing: &[Material],

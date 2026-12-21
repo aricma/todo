@@ -164,7 +164,7 @@ pub fn sort_key(task: &Task) -> String {
 }
 
 /// The chapter's todos as one cluster, sorted, at the place the first of them was: the prose
-/// around them keeps the order it was written in (RFC-012).
+/// around them keeps the order it was written in.
 pub fn cluster(blocks: Vec<Block>) -> Vec<Block> {
     let mut todos: Vec<Block> = Vec::new();
     let mut rest: Vec<Block> = Vec::with_capacity(blocks.len());

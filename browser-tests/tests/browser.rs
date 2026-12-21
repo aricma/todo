@@ -3,7 +3,7 @@
 //! Each scenario opens `tui-web/www/index.html`, a page built from the same crate the terminal is
 //! built from, and checks one thing a person would check: the screen arrives, a key changes a
 //! todo, and a typed todo reaches the host's file. What a scenario reads is the page's own
-//! `window.lazytodo`, so nothing here knows how a cell is drawn (RFC-075).
+//! `window.lazytodo`, so nothing here knows how a cell is drawn.
 //!
 //! Before they run, the page has to exist, and a browser has to be installed:
 //!

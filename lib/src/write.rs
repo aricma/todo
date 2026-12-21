@@ -39,7 +39,7 @@ impl Anchor {
 ///
 /// An insertion point has more than one side: the todo it follows, the one it precedes, the block
 /// it ends. A patch carries them in the order they are tried, so one neighbour surviving is enough
-/// to place the lines, and only a file where every side is gone becomes a question (RFC-057).
+/// to place the lines, and only a file where every side is gone becomes a question.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Placement {
     /// The first line of the file: no anchor to find, and none to lose.
@@ -71,7 +71,7 @@ pub enum Patch {
     /// Write `body` into the anchored todo and `description` under it, whatever both read now.
     ///
     /// One patch and one write, because a person editing a todo changes the line and the lines
-    /// under it together ([RFC-066](../../docs/rfc/RFC-066-what-a-description-is.md) rule 8).
+    /// under it together.
     Todo {
         anchor: Anchor,
         body: String,
@@ -202,7 +202,7 @@ fn placed(fresh: &Doc, at: &Placement) -> Option<usize> {
         Placement::Top => Some(0),
         Placement::End => Some(fresh.lines().len()),
         // after the whole todo: a line put between a todo and its description would be part of
-        // that description (RFC-066)
+        // that description
         Placement::After(anchor) => {
             locate(fresh, anchor).map(|task| fresh.description(task.line).end)
         }
@@ -513,7 +513,7 @@ mod tests {
     }
 
     // The insertion point is written down as the neighbours it sits between, so a file that moved
-    // under it can still place the lines: one neighbour surviving is enough (RFC-057).
+    // under it can still place the lines: one neighbour surviving is enough.
     fn between(above: Anchor, below: Anchor, line: &str) -> Patch {
         Patch::Insert {
             at: vec![Placement::After(above), Placement::Before(below)],
@@ -775,7 +775,7 @@ mod description_tests {
     }
 
     // The identity of the todo is its own line's words: a tag written in the description belongs to
-    // the todo, so the anchor carries the whole block and finds it again (RFC-066 rule 5).
+    // the todo, so the anchor carries the whole block and finds it again.
     #[test]
     fn a_todo_whose_description_carries_a_tag_is_still_found_by_its_block() {
         let mut fresh = Doc::parse("- [ ] mine #home\n  and #work too\n");

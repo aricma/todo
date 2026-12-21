@@ -61,7 +61,7 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect, focused: bool) {
         // the index is an index: one row a heading, so the shape of the document is what
         // the panel must_contain. The one the cursor is on is the one being read, so it wraps —
         // under its own text, the hashes and the indent staying on the first row — while
-        // the rest end in an `…` (RFC-002's wrap, one row's worth of it)
+        // the rest end in an `…`
         let chunks: Vec<String> = if selected {
             wrap::lines(&heading.text, room.max(NARROWEST_WRAP_COLUMNS))
         } else {

@@ -3,11 +3,11 @@
 /// Four words, from the oldest comment convention there is: `TODO` is a thing to do,
 /// `FIXME` is a thing that is wrong, `HACK` is a thing done knowingly, `XXX` is a thing
 /// to look at again. They are all todos to this tool — a line it tracks and can edit —
-/// and the word is kept so the line still says which kind it is (RFC-020).
+/// and the word is kept so the line still says which kind it is.
 ///
 /// The words are matched **in capitals only**. A lowercase `fixme:` is a sentence that
-/// talks about one, and the rule that reads these lines guesses narrow on purpose
-/// (RFC-019).
+/// talks about one, and the rule that reads these lines guesses narrow on purpose.
+///
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Severity {
     Todo,

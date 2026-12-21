@@ -14,7 +14,7 @@ pub const ABOUT: &str = concat!(
 
 // The tick a done todo's box is drawn with. The file keeps `[x]`, because that is what
 // markdown reads; the tick is one cell, so the box stays three cells wide and nothing on a row
-// shifts (RFC-060 rule 5).
+// shifts.
 pub const TICK: &str = "✔";
 
 pub const CHECKED: &str = "[✔]";
@@ -24,7 +24,7 @@ pub const INDEX: &str = "index";
 pub const TODOS: &str = "todos";
 
 // A panel with nothing in it *yet*: the tree is being read, and saying so is the
-// difference between "still coming" and "there is none" (RFC-032). The bracketed word
+// difference between "still coming" and "there is none". The bracketed word
 // is the shape a warning already uses — a line from the program about itself.
 pub const READING: &str = "reading";
 
@@ -43,7 +43,7 @@ pub fn reading(kind: Option<aricma_todo_lib::discover::Wanted>) -> String {
 }
 
 // What a tab says when it lists nothing: a finding, so an info like `no todo matches`, and the
-// footer draws its mark like any other line of log (RFC-052 rule 3, RFC-059 rule 11).
+// footer draws its mark like any other line of log.
 pub fn nothing_here(what: &str, where_it_is: &str) -> String {
     format!("{what} in {where_it_is}")
 }
@@ -69,7 +69,7 @@ pub fn tidied() -> String {
 }
 
 // a statement, not a question: any key is the acknowledgement, and the key says what it does
-// rather than that it is allowed (RFC-061 rule 7).
+// rather than that it is allowed.
 pub const GONE: &str = "gone";
 pub fn gone_what(path: &str) -> String {
     format!("{path} is not there any more, so nothing was done")
@@ -218,13 +218,13 @@ pub const HELP: &str = "help";
 pub const DELETE_TODO: &str = "delete todo";
 pub const DELETE_FILE: &str = "delete file";
 // What a deleted file costs, in the same shape the tidy's question uses: the cost, then
-// nothing to reassure (RFC-046, RFC-057 rule 4).
+// nothing to reassure.
 pub const DELETE_LOSE: &str = "The whole file goes, and there is no undo.";
 pub const TIDY_FILE: &str = "tidy";
 // What the tidy is, in the words the question uses: the reassurance first, then the
-// one thing it costs, then the ask (RFC-046).
+// one thing it costs, then the ask.
 // What it rebuilds is the list a person is agreeing to: the order, the blank lines, and the column
-// a description sits in (RFC-071 rule 6).
+// a description sits in.
 pub const TIDY_WHAT: &str =
     "Tidying is not destructive: every todo stays, and the order, blank lines and indentation are rebuilt.";
 pub const TIDY_LOSE: &str = "The whole file is rewritten in place, though, and there is no undo.";
@@ -233,7 +233,7 @@ pub const TIDY_ASK: &str = "Confirm to proceed.";
 pub const CANCEL_ADD: &str = " esc cancel · enter add ";
 // A todo is typed into two fields: the title, and the description under it. The title's frame says
 // how to reach the description and how to save; the description's says the way back and what
-// `enter` means there, and offers no `esc` because it has none (RFC-066 rule 8).
+// `enter` means there, and offers no `esc` because it has none.
 pub const TITLE_ADD: &str = " esc cancel · tab description · enter add ";
 pub const TITLE_EDIT: &str = " esc cancel · tab description · enter save ";
 pub const DESCRIPTION_KEYS: &str = " tab title · enter new line ";
@@ -251,7 +251,7 @@ pub const TAB_DESCRIPTION: &str = "tab description";
 pub const TAB_TITLE: &str = "tab title";
 /// The title's own split: what was typed past the caret becomes the description. Offered only
 /// while there are words on both sides of the caret, because that is the only time it does
-/// anything (RFC-070).
+/// anything.
 pub const B_SPLIT: &str = "b split";
 pub const ENTER_NEW_LINE: &str = "enter new line";
 pub const ENTER_CREATE: &str = "enter create";
@@ -283,7 +283,7 @@ pub fn new_file(folder: &str) -> String {
         return String::new();
     }
     // a new file is a tidy file: the title, the two chapters every file has, and the sentences
-    // that say what belongs in them (RFC-076)
+    // that say what belongs in them
     let inbox = aricma_todo_lib::format::INBOX;
     let done = aricma_todo_lib::format::DONE;
     let inbox_text = aricma_todo_lib::format::INBOX_TEXT;
@@ -295,7 +295,7 @@ pub const NEEDS_A_HEADING: &str = "a heading needs a title";
 
 pub const NEEDS_A_TITLE: &str = "a todo needs a title";
 
-// What a delete takes besides the todo: the description under it is the todo's (RFC-066).
+// What a delete takes besides the todo: the description under it is the todo's.
 pub fn delete_under(count: usize) -> String {
     match count {
         1 => "and the description line under it".to_owned(),
@@ -368,7 +368,7 @@ pub const COLLECTION_KEYS_NOTE: [&str; 2] = ["the keys above, but", "no n, e, d 
 //
 // Fixed numbers, not reading order: the layout changes between a folder session and
 // a single-file one, and a number that moved with the layout would be a different key
-// in each (RFC-001).
+// in each.
 pub fn titled(number: u8, name: &str) -> String {
     format!("[{number}] {name}")
 }

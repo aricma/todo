@@ -228,7 +228,7 @@ pub(super) fn painted(app: &crate::state::App, width: u16, height: u16) -> Strin
                 _ => '?', // no symbol: widen the table, not the test
             };
             // the chrome — keys, gutter, borders, the dimmed backdrop — is one grey whatever its
-            // ink, and it is the one thing that is never a colour of its own (RFC-048, RFC-072)
+            // ink, and it is the one thing that is never a colour of its own
             if cell.modifier.contains(Modifier::DIM) && !behind {
                 symbol = 'd';
             }
@@ -249,7 +249,7 @@ pub(super) fn painted(app: &crate::state::App, width: u16, height: u16) -> Strin
 }
 
 // The warnings the files panel is holding, as words: a walk's warnings are the panel's messages
-// now, so a test reads them the way it reads any other (RFC-053 rule 4).
+// now, so a test reads them the way it reads any other.
 pub(super) fn warnings(app: &crate::state::App) -> Vec<String> {
     use crate::state::message::{Kind, Panel, PanelKey};
 

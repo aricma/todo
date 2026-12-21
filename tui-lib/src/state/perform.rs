@@ -4,7 +4,7 @@
 //! It lives here rather than in the terminal because it is not terminal-specific — it mutates
 //! the screen. The clipboard is the exception: a terminal writes an escape sequence to its own
 //! stdout and a browser calls `navigator.clipboard`, so `Copy` comes back to the caller instead
-//! of being performed here (RFC-075 rule 6).
+//! of being performed here.
 
 use aricma_todo_lib::error::Error;
 use aricma_todo_lib::store::Written;

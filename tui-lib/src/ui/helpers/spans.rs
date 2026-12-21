@@ -15,7 +15,7 @@ pub fn style(segment: Segment, text: &str, highlighted: bool) -> Style {
             let letter = prio_letter(text);
             let style = name_style(prio_colour(letter), highlighted);
             // the first value is the only bold letter on a row, so a terminal with no colour
-            // at all still must_contain which todo is the urgent one (RFC-040)
+            // at all still must_contain which todo is the urgent one
             if letter == Some('A') {
                 style.add_modifier(Modifier::BOLD)
             } else {
@@ -34,7 +34,7 @@ fn prio_letter(text: &str) -> Option<char> {
         .map(|letter| letter.to_ascii_uppercase())
 }
 
-// The colour of a priority, from its letter: A red, B orange, C blue, D grey (RFC-039). A token
+// The colour of a priority, from its letter: A red, B orange, C blue, D grey. A token
 // with no letter in it is grey, which is what D is.
 fn prio_colour(letter: Option<char>) -> Color {
     match letter {
@@ -51,7 +51,7 @@ fn prio_colour(letter: Option<char>) -> Color {
 //
 // The one place a name is rendered: a tag in a todo, a tag on a file row, a collection's
 // own name and the tally in a panel's border all go through here, so they cannot disagree
-// about what a tag looks like (RFC-001).
+// about what a tag looks like.
 /// A rank on a chapter row: the letter in the colour that rank means, and how many todos
 /// under the heading carry it. On the row under the cursor the colour goes behind the
 /// letter, like every other name.
@@ -81,14 +81,13 @@ pub fn name_style(colour: Color, highlighted: bool) -> Style {
 
 // A comment todo's lead as spans: the code around the note, and the name its
 // parenthesis carries — `// FIXME(@alice): `, `# FIXME(#542): ` — in the colour a name
-// has. The parenthesis is read once, where the note is recognised (RFC-021), so the lead
+// has. The parenthesis is read once, where the note is recognised, so the lead
 // is the only place the name survives as text.
 pub fn lead(text: &str, highlighted: bool, done: bool) -> Vec<Span<'static>> {
     // a finished todo's checkbox is the one part of the lead that says the line is done, so
     // it wears the green a done thing wears and the bullet in front of it goes quiet with the
     // body — the row reads at a glance as one that is over. The box is drawn as a check
     // whatever the file wrote, `x` or `X`: the file keeps markdown, the screen must_contain a tick
-    // (RFC-013 rule 6)
     if done {
         if let Some(at) = box_at(text) {
             let (bullet, checkbox) = text.split_at(at);
@@ -119,8 +118,7 @@ fn box_at(text: &str) -> Option<usize> {
 }
 
 // A finished todo's box, as the screen draws it: `[✔]` with the brackets the grey of the rest
-// of a finished line and the tick alone in the green a done thing wears (RFC-013 rule 9,
-// RFC-058 rule 1).
+// of a finished line and the tick alone in the green a done thing wears.
 //
 // On the row the cursor is on the box is one block — the green behind all three cells and the
 // band's dark text on top — because a green tick on a light band is a tick nobody finds, and
@@ -323,5 +321,5 @@ mod tests {
     }
 
     // Only the first value is bold, and the other three are not: with no colour at all, the
-    // one bold letter on a screen is still the urgent one (RFC-040).
+    // one bold letter on a screen is still the urgent one.
 }

@@ -27,7 +27,7 @@ impl Tab {
 
     // The tab's mark: the one-cell sign that fits a panel too narrow for a word, and the sign
     // a wide panel teaches beside that word, so a person who has read it once reads it
-    // everywhere (RFC-059). `todos` wears the tick a finished todo does: one mark for "this
+    // everywhere. `todos` wears the tick a finished todo does: one mark for "this
     // is a todo", drawn wherever a todo is drawn or listed.
     pub const fn symbol(self) -> &'static str {
         match self {
@@ -73,7 +73,7 @@ impl Tab {
     /// The tabs this session has to offer, in the strip's order: `overview` and `todos` are
     /// the two views a person can always open — a todo file is made from both — and `MD`,
     /// `code`, `#` and `@` are filters, there only when the walk found a place for them: an
-    /// empty filter is a tab that can only say there is nothing under it (RFC-078).
+    /// empty filter is a tab that can only say there is nothing under it.
     pub fn shown(files: &[FileEntry], collections: &[Collection]) -> Vec<Self> {
         Self::ALL
             .iter()
@@ -109,7 +109,7 @@ impl Tab {
     }
 
     /// The tab that lists this file: every file is in exactly one of the three, and a place
-    /// a person is sent to is a place they can see the cursor on (RFC-059).
+    /// a person is sent to is a place they can see the cursor on.
     pub fn showing(entry: &FileEntry) -> Self {
         // the one place each file appears, in the same three cases `holds_file` answers
         if named_for_todos(entry) {
@@ -133,7 +133,7 @@ impl Tab {
 
 // Whether a file's name is one the convention looks at: `TODO*`, `TASK*` or a
 // `README.md`. A README is read like a todo file but is not tidied, so the tab that
-// lists the convention's files takes the wider of the two names (RFC-015, RFC-045).
+// lists the convention's files takes the wider of the two names.
 fn named_for_todos(entry: &FileEntry) -> bool {
     entry
         .path

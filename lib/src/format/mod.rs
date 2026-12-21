@@ -1,7 +1,7 @@
 //! The format: the rules a todo document is verified and rewritten by, as one list.
 //!
 //! The rules are two sets, because a rule may be able to say what is wrong without being able
-//! to write it right (RFC-076):
+//! to write it right:
 //!
 //! - the **[`Verifier`]s** read the document as it is and return a [`Report`]: a sentence and the
 //!   lines it is about, and the sentences that are about the file rather than a line;

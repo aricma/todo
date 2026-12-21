@@ -137,7 +137,7 @@ impl Doc {
     ///
     /// The line exists before the person types, so the row being typed is the row
     /// the todo will occupy — the file view, the counts and the highlight all show
-    /// it, and cancelling takes it out again (RFC-014).
+    /// it, and cancelling takes it out again.
     pub fn add_placeholder(&mut self, after: Option<usize>) -> Option<usize> {
         let (at, indent, marker) = match after.and_then(|line| self.task_at(line)) {
             // under the whole todo, description and all: a new todo between a todo and its own
@@ -179,7 +179,7 @@ impl Doc {
             return None;
         }
         // the box is written as it will read: a nested line is description and cannot be checked
-        // afterwards, so a done child has to arrive done (RFC-067)
+        // afterwards, so a done child has to arrive done
         let boxed = if done { "[x]" } else { "[ ]" };
         let text = format!("{}- {boxed} {body}", " ".repeat(indent));
         self.lines.insert(at, text.clone());
@@ -188,8 +188,8 @@ impl Doc {
 
     /// The lines under a todo that are its description: every line deeper than it, up to the first
     /// non-blank line at or left of its own indent. A blank line between them is theirs; a blank line
-    /// before something at the todo's indent ends it. A heading ends it too, whatever its indent
-    /// ([RFC-066](../../docs/rfc/RFC-066-what-a-description-is.md) rule 1).
+    /// before something at the todo's indent ends it. A heading ends it too, whatever its indent.
+    ///
     pub fn description(&self, line: usize) -> std::ops::Range<usize> {
         let Some(task) = self.task_at(line) else {
             return line..line;
@@ -226,8 +226,8 @@ impl Doc {
     }
 
     /// The todo at `line` with its description: one run of lines, because a todo and what is
-    /// written under it are one thing to move, delete and undo
-    /// ([RFC-066](../../docs/rfc/RFC-066-what-a-description-is.md) rule 2).
+    /// written under it are one thing to move, delete and undo.
+    ///
     fn block(&self, line: usize) -> std::ops::Range<usize> {
         line..self.description(line).end
     }
@@ -427,8 +427,8 @@ impl Doc {
     /// share at the top and at the bottom are left out, so the run is as small as the edit was.
     ///
     /// A todo and its description are one run, so moving one, deleting one and writing a
-    /// description are all "these lines became those"
-    /// ([RFC-066](../../docs/rfc/RFC-066-what-a-description-is.md) rule 2).
+    /// description are all "these lines became those".
+    ///
     fn changed_into(before: &[String], after: &[String]) -> Option<Inverse> {
         if before == after {
             return None;
@@ -666,7 +666,7 @@ mod tests {
         assert_eq!(
             box_lines.description(0),
             1..2,
-            "an indented checkbox is a description line for now (RFC-067)"
+            "an indented checkbox is a description line for now"
         );
     }
 

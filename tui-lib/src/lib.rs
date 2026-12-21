@@ -2,7 +2,7 @@
 //!
 //! This crate is what a session *is*: the panels, the rows, the messages, the key map and the
 //! drawing, with `std::fs` and `std::thread` named nowhere. The terminal binary answers the
-//! [`Host`] with the disk; a browser answers it with a map and draws into a page (RFC-075).
+//! [`Host`] with the disk; a browser answers it with a map and draws into a page.
 //!
 //! `--no-default-features` is a browser build: it names no filesystem, no process and no
 //! thread, and `wasm32-unknown-unknown` compiles it. That is the entire contract, and CI checks
