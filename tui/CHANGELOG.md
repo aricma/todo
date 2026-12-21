@@ -303,6 +303,8 @@ biggest first, so the busy ones are already at the top of the list and a name is
 
 ## 0.1.1
 
+### Added
+
 The first release of `lazytodo` anyone can get: a todo client as a terminal UI, inspired
 by `lazygit`, reading the todos in your markdown files and in the comments inside your
 source. The number is 0.1.1 because 0.1.0 was published and pulled back again; the

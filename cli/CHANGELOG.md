@@ -12,6 +12,8 @@ that is not the newest section here or in `cli/Cargo.toml`.
 
 The first release. Everything below is new, so nothing here is a fix.
 
+### Added
+
 `check` reports every rule finding with its rule id and a hint, exits 1 on errors and
 0 on warnings, and never writes.
 
