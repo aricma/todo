@@ -111,6 +111,7 @@ dependencies = [
  "aricma-todo-lib",
  "clap",
  "datatest-stable",
+ "serde_json",
  "tempfile",
  "testkit",
 ]
