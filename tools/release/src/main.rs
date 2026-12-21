@@ -69,18 +69,18 @@ fn main() -> ExitCode {
         return usage_error("missing --github-output");
     };
 
-    let plan = match plan(&repo, &input) {
+    let release_plan = match plan(&repo, &input) {
         Ok(plan) => plan,
         Err(error) => {
             eprintln!("{error}");
             return ExitCode::FAILURE;
         }
     };
-    if let Err(error) = write_outputs(&plan, &out, &github_output) {
+    if let Err(error) = write_outputs(&release_plan, &out, &github_output) {
         eprintln!("{error}");
         return ExitCode::FAILURE;
     }
-    for tool in &plan.tools {
+    for tool in &release_plan.tools {
         if tool.tag_existed {
             println!(
                 "tag {} already exists and points at {}: releasing that commit",

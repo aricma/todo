@@ -102,16 +102,8 @@ fn existing_tags_keep_their_commit_and_missing_tags_use_head() {
     assert!(!cli.tag_existed);
     assert_eq!(cli.notes, "### Added\n\nA cli change.\n");
 
-    assert_eq!(plan.sha_of("tui"), Some(first.as_str()));
-    assert_eq!(plan.sha_of("cli"), Some(second.as_str()));
     assert_eq!(targets_json().matches("\"target\":").count(), 6);
     assert!(targets_json().contains("\"target\":\"x86_64-pc-windows-msvc\""));
-    assert!(plan.tools_json().contains(
-        "\"tool\":\"cli\",\"dir\":\"cli\",\"cargo_package\":\"aricma-todo-cli\",\"binary\":\"aricma-todo\""
-    ));
-    assert!(plan
-        .tools_json()
-        .contains("\"tag\":\"aricma-todo-cli-v0.1.0\""));
 }
 
 #[test]
@@ -184,7 +176,7 @@ fn changelog_must_be_valid_and_name_the_requested_version() {
 }
 
 #[test]
-fn the_command_writes_notes_tools_and_github_outputs() {
+fn the_command_writes_notes_and_github_outputs() {
     let repository = repository();
     commit(repository.path(), "first");
     let work = tempfile::tempdir().unwrap();
@@ -223,7 +215,6 @@ fn the_command_writes_notes_tools_and_github_outputs() {
     );
     let outputs = fs::read_to_string(github_output).unwrap();
     assert!(outputs.contains("targets={\"include\":["));
-    assert!(outputs.contains("tools={\"include\":["));
     for expected in [
         "tui_dir=tui",
         "tui_cargo_package=lazytodo",
@@ -256,7 +247,6 @@ fn write_outputs_appends_to_an_existing_github_output_file() {
     let outputs = fs::read_to_string(github_output).unwrap();
     assert!(outputs.starts_with("existing=1\n"));
     assert!(outputs.contains("targets={\"include\":["));
-    assert!(outputs.contains("tools={\"include\":["));
     assert!(outputs.contains("tui_dir=tui"));
     assert!(outputs.contains("tui_sha="));
 }

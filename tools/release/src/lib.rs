@@ -92,29 +92,6 @@ pub struct Plan {
     pub tools: Vec<PlannedTool>,
 }
 
-impl Plan {
-    pub fn tools_json(&self) -> String {
-        let mut output = String::from("{\"include\":[");
-        let mut first = true;
-        for tool in &self.tools {
-            if !first {
-                output.push(',');
-            }
-            first = false;
-            write!(output, "{{\"tool\":\"{}\",\"dir\":\"{}\",\"cargo_package\":\"{}\",\"binary\":\"{}\",\"version\":\"{}\",\"tag\":\"{}\",\"sha\":\"{}\"}}", tool.tool, tool.dir, tool.cargo_package, tool.binary, tool.version, tool.tag, tool.sha).expect("writing to a string cannot fail");
-        }
-        output.push_str("]}");
-        output
-    }
-
-    pub fn sha_of(&self, tool: &str) -> Option<&str> {
-        self.tools
-            .iter()
-            .find(|planned| planned.tool == tool)
-            .map(|planned| planned.sha.as_str())
-    }
-}
-
 pub fn targets_json() -> String {
     let mut output = String::from("{\"include\":[");
     let mut first = true;
@@ -171,8 +148,7 @@ fn write_github_outputs(plan: &Plan, output: &mut impl Write) -> std::io::Result
             writeln!(output, "{}_{key}={value}", tool.tool)?;
         }
     }
-    writeln!(output, "targets={}", targets_json())?;
-    writeln!(output, "tools={}", plan.tools_json())
+    writeln!(output, "targets={}", targets_json())
 }
 
 fn validate_selection(input: &Input) -> Result<Vec<(&'static ToolSpec, &str)>, String> {
