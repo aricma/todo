@@ -8,7 +8,7 @@ publish = false
 
 [dependencies]
 ab_glyph = "0.2"
-lazytodo-lib = { path = "../tui-lib" }
+lazytodo-lib = { path = "../../tui-lib" }
 png = "0.17"
 ratatui = "0.30"
 unicode-width = "0.2"

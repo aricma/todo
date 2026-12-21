@@ -70,6 +70,7 @@ const WHITE: [u8; 3] = [210, 210, 210];
 fn main() -> Result<(), Box<dyn Error>> {
     let repo = Path::new(env!("CARGO_MANIFEST_DIR"))
         .parent()
+        .and_then(Path::parent)
         .ok_or("the crate is not inside the repository")?;
     let out: PathBuf = std::env::args()
         .nth(1)
