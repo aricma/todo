@@ -1,0 +1,20 @@
+[package]
+name = "release"
+version = "0.1.0"
+publish = false
+edition.workspace = true
+license.workspace = true
+description = "Validate release inputs and prepare the selected tools, targets and notes"
+
+[[bin]]
+name = "release"
+path = "src/main.rs"
+
+[dependencies]
+changelog = { path = "../changelog" }
+
+[dev-dependencies]
+tempfile = "3"
+
+[lints]
+workspace = true
