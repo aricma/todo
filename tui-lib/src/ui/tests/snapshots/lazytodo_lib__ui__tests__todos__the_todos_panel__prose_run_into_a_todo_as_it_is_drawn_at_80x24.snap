@@ -11,8 +11,8 @@ expression: "masked(&app, &screen(&app).join(\"\\n\"))"
 │                            ││               text under it                    │
 │                            ││4 some prose straight under it                  │
 │                            ││5 - [ ] two                                     │
-│                            ││                                                │
-│                            ││                                                │
+│                            ││        [warn] no blank line between it and the │
+│                            ││               paragraph above                  │
 │                            ││                                                │
 │                            ││                                                │
 │                            ││                                                │

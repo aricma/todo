@@ -288,7 +288,7 @@ pub fn new_file(folder: &str) -> String {
     let done = aricma_todo_lib::format::DONE;
     let inbox_text = aricma_todo_lib::format::INBOX_TEXT;
     let done_text = aricma_todo_lib::format::DONE_TEXT;
-    format!("# {folder} todos\n\n## {inbox}\n\n{inbox_text}\n\n\n## {done}\n\n{done_text}\n")
+    format!("# {folder} todos\n\n## {inbox}\n\n{inbox_text}\n\n## {done}\n\n{done_text}\n")
 }
 
 pub const NEEDS_A_HEADING: &str = "a heading needs a title";
