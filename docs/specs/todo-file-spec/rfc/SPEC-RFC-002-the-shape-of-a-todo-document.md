@@ -40,8 +40,8 @@ one syntax for a todo line.
    todo's words' column ([SPEC-RFC-009](SPEC-RFC-009-description-column.md)). Tags and people written in
    a description count as the todo's.
 6. **Fenced code blocks.** A line whose first non-space text (at most three leading spaces)
-   opens ```` ``` ```` or `~~~` starts a fence, closed by a line whose first non-space text
-   opens the same marker. The fence lines and every line between them are opaque: no heading,
+   is three backticks or three tildes starts a fence, closed by a line whose first non-space text
+   is the same three backticks or tildes. The fence lines and every line between them are opaque: no heading,
    todo, blank-line or trailing-whitespace rule reads or rewrites them.
 7. **Chapter clusters.** A chapter's todos are one contiguous block, placed after the chapter's
    introduction at the position of its first todo, and sorted under

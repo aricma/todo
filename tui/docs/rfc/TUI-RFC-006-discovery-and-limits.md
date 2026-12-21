@@ -49,12 +49,12 @@ walks the same tree and the two must never disagree about what "the files" means
 9. The header **MUST** name the **resolved** root, not the argument, so two sessions on
    two checkouts can be told apart.
 10. A **session opened on a file** — not a folder — **MUST** refuse a file it cannot read
-   as one of the three sources: a `.md` file is a todo document wherever it lives, and any
-   other file **MUST** hold at least one `TODO:` comment (TUI-RFC-013, TUI-RFC-016). Otherwise the
-   session **MUST** fail with a sentence naming the file and what is missing — *neither a
-   markdown todo file nor a file with a TODO comment* — rather than open a screen with an
-   empty panel and nothing to type into. Being **shown** in a listing (rule 7) and being
-   **opened as a session** are two different promises, and only the second is broken here.
+    as one of the three sources: a `.md` file is a todo document wherever it lives, and any
+    other file **MUST** hold at least one `TODO:` comment (TUI-RFC-013, TUI-RFC-016). Otherwise the
+    session **MUST** fail with a sentence naming the file and what is missing — *neither a
+    markdown todo file nor a file with a TODO comment* — rather than open a screen with an
+    empty panel and nothing to type into. Being **shown** in a listing (rule 7) and being
+    **opened as a session** are two different promises, and only the second is broken here.
 
 11. The walk **MUST** run after the first frame, not in front of it: opening a path
     settles only what the argument says, and the files arrive while the screen is up

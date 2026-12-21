@@ -40,21 +40,21 @@ of the file are put on disk, side by side, and looking at them is the shell's jo
    because a person who does not want to decide should not have to pick a side to get out. The copy
    stays for the same reason it stays on `T`.
 10. **Each tool MUST have its own key, and the box MUST spell out the command it copies**: `d` for
-   `diff -u`, `g` for `git diff --no-index`, `v` for `vim -d`, each with both paths quoted for the
-   shell and the file on disk first. One key that copied three lines would paste three commands into
-   a shell, and a command nobody can read before pasting it is a command nobody trusts. The box is
-   as wide as its longest command, so a command is read once and not wrapped in two.
+    `diff -u`, `g` for `git diff --no-index`, `v` for `vim -d`, each with both paths quoted for the
+    shell and the file on disk first. One key that copied three lines would paste three commands into
+    a shell, and a command nobody can read before pasting it is a command nobody trusts. The box is
+    as wide as its longest command, so a command is read once and not wrapped in two.
 11. **The command's own text MUST be drawn in the success green, and nothing around it.** The key
-   that copies it and the quotes that mark it are plain, so the colour covers exactly the characters
-   the clipboard gets. Every other line in the question is a sentence to read; this one is a thing to
-   run, and the green is what the app already says works. The quotes are the drawing's, never the
-   clipboard's: a quoted command is one word to a shell and would not run.
+    that copies it and the quotes that mark it are plain, so the colour covers exactly the characters
+    the clipboard gets. Every other line in the question is a sentence to read; this one is a thing to
+    run, and the green is what the app already says works. The quotes are the drawing's, never the
+    clipboard's: a quoted command is one word to a shell and would not run.
 12. **All three tools MUST be offered, and no key MUST answer the question.** The box does not look
-   at `$PATH`: what a machine has installed is its owner's business, and a box that silently drops a
-   line teaches nobody what their machine can do. The command keys are only there when the copy is,
-   because without it there is nothing to compare.
+    at `$PATH`: what a machine has installed is its owner's business, and a box that silently drops a
+    line teaches nobody what their machine can do. The command keys are only there when the copy is,
+    because without it there is nothing to compare.
 13. **A box MUST draw a border and its words, and no rule between them**: no other question has one,
-   and a line across the inside of a box is a second border in a place a reader does not read as one.
+    and a line across the inside of a box is a second border in a place a reader does not read as one.
 14. **The choice MUST NOT be applied to anything but the text.** No record of which side won,
     no note afterwards: a file that reads right is the whole of the outcome
     ([TUI-RFC-050](TUI-RFC-050-what-takes-a-write-back.md) rule 1).

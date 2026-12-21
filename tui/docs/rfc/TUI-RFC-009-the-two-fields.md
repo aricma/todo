@@ -38,10 +38,10 @@ floats in the middle, because nothing on screen is the folder it will land in.
    document and the highlight are exactly what they were. Nothing is written to disk
    before `enter`, so an add that is cancelled or abandoned by quitting is not a line on
    anyone's file.
-4a. The prepared row **MUST** be a task the document already holds: counted in the
+   4a. The prepared row **MUST** be a task the document already holds: counted in the
    file's own numbering, listed in the view, and parsed like any other line. It is an
    empty todo while it waits, which `--check` reports as `no title` (TUI-RFC-010).
-4b. A new todo **MUST** reach the file in one write: the row and the lines under it
+   4b. A new todo **MUST** reach the file in one write: the row and the lines under it
    arrive together, so a cancel is the only state and there is no half-typed row on disk.
 5. A field that knows its own refusal **MUST** say so above its controls and **MUST**
    block `enter`. The new-file field refuses a path with `..` (nothing outside the root)

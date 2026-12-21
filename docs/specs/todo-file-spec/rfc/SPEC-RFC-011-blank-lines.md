@@ -54,7 +54,6 @@ words
 - [ ] a
 ```
 
-
 ## Recommendation
 
 Run `aricma-todo format`. The fix rebuilds the blank lines over the whole document from the

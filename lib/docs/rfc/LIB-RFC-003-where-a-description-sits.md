@@ -16,7 +16,7 @@ normatively as [SPEC-RFC-009](../../../docs/specs/todo-file-spec/rfc/SPEC-RFC-00
 ## Rules
 
 1. **A description line MUST start in the column the todo's own words start in**: the width of the
-   todo's lead — the indent, the bullet and ` [ ] `.
+   todo's lead — its indentation, its list marker, a space, the three-character checkbox and a space.
 2. **A block whose description is indented anywhere else MUST be one finding**, naming the column
    it belongs in and, while that stays readable, the columns it was indented at — **up to three of
    them, in the order they are read**; past three the row says how many *ways* it is indented

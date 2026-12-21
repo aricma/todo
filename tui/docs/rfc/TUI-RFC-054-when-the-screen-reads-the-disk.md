@@ -35,12 +35,12 @@ So this is a decision about speed: which of the two a todo tool spends on being 
    - **the overview, the tags tab and the assignments tab**: nothing. A tab reads its own
      kind, and these three show every kind or none of them, so the read they would ask for is
      `R`.
-   A tab reads its own kind because that is what it shows: re-reading three kinds from the todos
-   tab would spend two thirds of the read on rows the panel is not drawing, and the counts
-   ([TUI-RFC-052](TUI-RFC-052-what-the-files-panel-lists.md)) are corrected where they are read. A
-   collection panel answers neither key: its rows are gathered from the walk
-   ([TUI-RFC-052](TUI-RFC-052-what-the-files-panel-lists.md)), and there is no file in front of the
-   cursor to read.
+     A tab reads its own kind because that is what it shows: re-reading three kinds from the todos
+     tab would spend two thirds of the read on rows the panel is not drawing, and the counts
+     ([TUI-RFC-052](TUI-RFC-052-what-the-files-panel-lists.md)) are corrected where they are read. A
+     collection panel answers neither key: its rows are gathered from the walk
+     ([TUI-RFC-052](TUI-RFC-052-what-the-files-panel-lists.md)), and there is no file in front of the
+     cursor to read.
 4. **`R` MUST walk the tree and read every file it may read, and MUST be the same key in every
    panel.** The tree is the session's, not the cursor's, so the walk is offered where nothing
    else is: from a todo, from a collection, from the index. It is the only read that can find a

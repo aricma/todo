@@ -23,9 +23,9 @@ curl -fsSL https://dprint.dev/install.sh | sh -s -- 0.67.1 || exit 1
 
 **OPTIONS**
 
--   fix
-    -   flags: -f --fix
-    -   desc: Rewrite files instead of only checking them
+- fix
+  - flags: -f --fix
+  - desc: Rewrite files instead of only checking them
 
 ```sh
 export PATH="$MASKFILE_DIR/tmp/bin:$PATH"
@@ -36,9 +36,11 @@ if [ ! -x "$MASKFILE_DIR/tmp/bin/dprint" ] && [ ! -x "$MASKFILE_DIR/tmp/bin/dpri
 fi
 config="$MASKFILE_DIR/configs/dprint/config.json"
 if [ "${fix:-}" = "true" ]; then
-    cargo fmt
+    cargo fmt || exit 1
+    dprint fmt -c "$config"
 else
-    cargo fmt --check
+    cargo fmt --check || exit 1
+    dprint check -c "$config"
 fi
 ```
 
@@ -169,9 +171,9 @@ cargo run --release -p lazytodo-screenshot || exit 1
 
 **OPTIONS**
 
--   fix
-    -   flags: -f --fix
-    -   desc: Auto-fix formatting and lint instead of only checking them
+- fix
+  - flags: -f --fix
+  - desc: Auto-fix formatting and lint instead of only checking them
 
 ```sh
 set --

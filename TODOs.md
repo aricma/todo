@@ -27,7 +27,6 @@
 - [ ] add CI step to check basic release pipeline interface like files paths references etc.
 - [ ] add git-cliff to fromat --check the changelog in CI
 
-
 ## Done ✅
 
 - [x] (A) need to fix the CI

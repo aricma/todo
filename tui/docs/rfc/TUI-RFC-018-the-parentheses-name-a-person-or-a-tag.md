@@ -44,7 +44,7 @@ where it was written: a parenthesis nobody recognises is not a reason to throw t
    priority is written after the colon, where the body is (TUI-RFC-013 rule 4), so
    `TODO(@alice): (A) pay rent` is a person and a priority.
 5. The text of the parentheses **MUST** be preserved in the line's lead and the tool **MUST
-   NOT** rewrite it: the lead is `    // FIXME(@alice): ` (TUI-RFC-013 rule 3). The name
+   NOT** rewrite it: the lead is four spaces and `// FIXME(@alice): ` (TUI-RFC-013 rule 3). The name
    inside it **MUST** be drawn as the name it is — the tag's cyan, the person's magenta,
    behind the text when the row carries the band (TUI-RFC-001) — because in a comment the
    parenthesis is the only place that name survives as text: the body does not carry a

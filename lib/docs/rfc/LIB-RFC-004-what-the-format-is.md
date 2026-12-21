@@ -24,11 +24,11 @@ that chapter, and a priority sorted it to the top, where everyone could see it.
      wrong, with the lines it is about (in line order), and the sentences that are about the file
      rather than a line — the panel message list;
    - a **formatter** rewrites the whole file and gives back every line of it.
-   Every rule has a verifier; a rule MAY have no formatter (a line that is not a task, a priority
-   letter outside A–D, a todo with no title). A formatter that cannot write anything does not
-   exist, and **a formatter MUST NOT exist without the verifier that reports its violation**.
-   The normative text of the rules is the Todo File Spec,
-   [`docs/specs/todo-file-spec/`](../../../docs/specs/todo-file-spec/README.md).
+     Every rule has a verifier; a rule MAY have no formatter (a line that is not a task, a priority
+     letter outside A–D, a todo with no title). A formatter that cannot write anything does not
+     exist, and **a formatter MUST NOT exist without the verifier that reports its violation**.
+     The normative text of the rules is the Todo File Spec,
+     [`docs/specs/todo-file-spec/`](../../../docs/specs/todo-file-spec/README.md).
 3. **The verifiers MUST all read the document as it is**, and their reports MUST be merged with
    the duplicates dropped: one sentence and one line is one entry, and one sentence about the
    file is said once.

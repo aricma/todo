@@ -47,17 +47,17 @@ would have opened (TUI-RFC-012), and the limits are the same (TUI-RFC-006).
    within one rank the earlier path wins. Until the reader presses a key the choice is
    the walk's; after it, it is theirs, and a file that arrives later never takes the
    screen from under the cursor.
-10. **A failure that can only be known late MUST be a failure.** If the walk finds
-    nothing to open, the screen comes down and the message the argument would have
-    printed is printed instead, with the same exit code.
-11. **The words are the screen's**: `[info] reading` where a panel has no content yet,
+9. **A failure that can only be known late MUST be a failure.** If the walk finds
+   nothing to open, the screen comes down and the message the argument would have
+   printed is printed instead, with the same exit code.
+10. **The words are the screen's**: `[info] reading` where a panel has no content yet,
     and `[info] reading files` in the files panel's footer. Every one of them is a
     **footer line**, the last row of a panel, never a row of the list it is about — and
     never the body of a document that is not read yet. They wear the same shape and the
     same weight as a warning's `[warn]`, in a light blue instead of the warning's orange:
     the program saying something about itself is one kind of line, whether it is a limit
     it hit or a tree it is still reading.
-12. **The note MUST NOT move.** No spinner, no ellipsis that grows: a glyph that changes
+11. **The note MUST NOT move.** No spinner, no ellipsis that grows: a glyph that changes
     says "this is moving" and then lies about how fast, while a word that stays says the
     same thing for nothing, on a terminal that would otherwise sleep.
 

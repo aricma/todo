@@ -106,4 +106,3 @@ the benefit is mostly duplicate of something the user already has.
   being special cases with their own rules.
 - What the window gains is the third section's rows; what the code gains is a panel and a model fewer
   to keep correct.
-

@@ -49,12 +49,12 @@ not the thing the paste reads.
 9. **`p` and `P` MUST be keys of a todo file**: a paste writes a file, and the other panels are
    readings of files. Nowhere else does the key exist, and nowhere else may it say anything.
 10. **A paste with nothing to paste MUST say so in a box, not in a footer**: nothing yanked, or text
-   that is not a todo — the same box, one reason each, **closed by any key**. A paste that cannot
-   happen must not look like one that did.
+    that is not a todo — the same box, one reason each, **closed by any key**. A paste that cannot
+    happen must not look like one that did.
 11. **The clipboard MUST NOT be read.** A terminal clipboard is write-only, and reading one takes a
-   program outside this app on every press. What `p` pastes is the session's own copy of what it last
-   yanked or cut, and reading a document that arrived from somewhere else is its own decision and
-   its own `[D]` item.
+    program outside this app on every press. What `p` pastes is the session's own copy of what it last
+    yanked or cut, and reading a document that arrived from somewhere else is its own decision and
+    its own `[D]` item.
 
 ## Why the session's copy and not the clipboard
 

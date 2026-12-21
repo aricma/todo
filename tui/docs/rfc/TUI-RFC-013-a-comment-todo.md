@@ -30,7 +30,7 @@ This RFC is about the *grammar* of what a hit contains.
    todo waits; a comment has no such row.)
 3. Everything in front of the body **MUST** be preserved byte for byte, and **MUST** be
    shown as the todo's lead: the indentation, the comment marker, the severity word, and
-   whatever the language puts there — `    // TODO: `, `# FIXME: `, `/* HACK: `. The tool
+   whatever the language puts there — four spaces before `// TODO: `, `# FIXME: `, `/* HACK: `. The tool
    does not own the comment syntax and never rewrites it.
 4. The body is the text after the severity word, its colon, and the one space that follows.
    It is read by the same rules as a todo document's body, and **MUST** be: a priority token

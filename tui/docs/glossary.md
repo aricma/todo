@@ -13,8 +13,7 @@ list is right and the code is the bug.
 | **header** | the top line: `✅ lazytodo · /where/it/was/opened`, and the right-hand end of it, where a **success message** appears |
 | **status bar** | the bottom line: the keys that work where the cursor is, and a **failure** or a rule explained |
 | **panel** | one framed box in the body of the screen. A panel draws one thing, has one title, and the title's number (`[1] files`) is the key that jumps to it (TUI-RFC-001) |
-| **tab** | one view of the files panel's places — the plural in the bar, against the `Tab`
-key that moves between panels; `overview`, `todos`, `MD`, `code`, `#` (tags) or `@` (assignments). `[` and `]` step it, the strip sits on the panel's top border beside its title, and `MD`, `code`, `#` and `@` are drawn only when they list something ([TUI-RFC-052](rfc/TUI-RFC-052-what-the-files-panel-lists.md), [TUI-RFC-069](rfc/TUI-RFC-069-what-the-files-panel-offers.md)) |
+| **tab** | one view of the files panel's places — the plural in the bar, against the `Tab` key that moves between panels; `overview`, `todos`, `MD`, `code`, `#` (tags) or `@` (assignments). `[` and `]` step it, the strip sits on the panel's top border beside its title, and `MD`, `code`, `#` and `@` are drawn only when they list something ([TUI-RFC-052](rfc/TUI-RFC-052-what-the-files-panel-lists.md), [TUI-RFC-069](rfc/TUI-RFC-069-what-the-files-panel-offers.md)) |
 | **thumb** | the `▐` (U+2590) bar on a panel's right border, when its rows do not fit — no track, no column of text given up, and none at all when they do fit (TUI-RFC-021) |
 | **track** | the rows a bar can move over: the height of the rows it is drawn beside, never the panel's (TUI-RFC-022) |
 | **travel** | the track less the thumb: the rows a thumb can move, so a bar with no travel is a bar that says the list fits (TUI-RFC-023) |
