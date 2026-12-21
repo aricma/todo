@@ -332,6 +332,16 @@ Finished todos are moved here from every chapter.
         expected: "# t\n\n## Inbox\n\nwords\n\n- [ ] a\n      the description\n\n## Done ✅\n\nwords\n",
     },
     Written {
+        what: "wrapped prose lines stay one paragraph without blank lines between them",
+        given: "# t\n\n## Inbox\n\nfirst line\nsecond line\nthird line\n\n- [ ] a\n\n## Done ✅\n\nwords\n",
+        expected: "# t\n\n## Inbox\n\nfirst line\nsecond line\nthird line\n\n- [ ] a\n\n## Done ✅\n\nwords\n",
+    },
+    Written {
+        what: "two prose paragraphs keep one blank line between them",
+        given: "# t\n\n## Inbox\n\nfirst paragraph\nstill first\n\n\nsecond paragraph\nstill second\n\n- [ ] a\n\n## Done ✅\n\nwords\n",
+        expected: "# t\n\n## Inbox\n\nfirst paragraph\nstill first\n\nsecond paragraph\nstill second\n\n- [ ] a\n\n## Done ✅\n\nwords\n",
+    },
+    Written {
         what: "a fenced block keeps its own trailing whitespace",
         given: "# t\n\n## Inbox\n\nwords\n\n- [ ] a\n\n```sh\necho hi   \n```\n\n## Done ✅\n\nwords\n",
         expected: "# t\n\n## Inbox\n\nwords\n\n- [ ] a\n\n```sh\necho hi   \n```\n\n## Done ✅\n\nwords\n",
@@ -398,6 +408,11 @@ pub const VERIFY_CASES: &[Verified] = &[
     Verified {
         what: "a file that already reads the way the rules say has nothing to report",
         given: "# t\n\n## Inbox\n\nwords\n\n- [ ] a\n\n## Done ✅\n\nwords\n\n- [x] b\n",
+        expected: "",
+    },
+    Verified {
+        what: "wrapped prose lines are one paragraph and have no blank-line finding",
+        given: "# t\n\n## Inbox\n\nfirst line\nsecond line\nthird line\n\n- [ ] a\n\n## Done ✅\n\nwords\n",
         expected: "",
     },
     Verified {

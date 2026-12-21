@@ -112,6 +112,7 @@ dependencies = [
  "clap",
  "datatest-stable",
  "serde_json",
+ "similar",
  "tempfile",
  "testkit",
 ]

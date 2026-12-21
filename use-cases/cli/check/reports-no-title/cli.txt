@@ -1,3 +1,4 @@
 check {input}
 exit: 1
-stdout: error[empty-title]: no title
+stdout: error  empty-title
+stdout: no title

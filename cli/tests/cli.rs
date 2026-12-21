@@ -1,10 +1,28 @@
 //! What the binary does, as a script sees it: stdout, stderr and the exit code.
 
 use std::fs;
+use std::process::{Command, Output, Stdio};
 
-use testkit::{file, run, stderr, stdout};
+use testkit::{file, stderr, stdout};
 
 const BIN: &str = env!("CARGO_BIN_EXE_aricma-todo");
+
+fn run(binary: &str, arguments: &[&str]) -> Output {
+    run_env(binary, arguments, &[("CI", "true")])
+}
+
+fn run_env(binary: &str, arguments: &[&str], envs: &[(&str, &str)]) -> Output {
+    let mut command = Command::new(binary);
+    command.args(arguments).stdin(Stdio::null());
+    for (key, value) in envs {
+        if value.is_empty() {
+            command.env_remove(key);
+        } else {
+            command.env(key, value);
+        }
+    }
+    command.output().expect("the binary runs")
+}
 
 /// A file that already reads the way the format rules say: nothing to check, nothing to write.
 const CLEAN: &str = "# t\n\n## Inbox\n\nwords\n\n- [ ] a\n\n## Done ✅\n\nwords\n\n- [x] b\n";
@@ -23,20 +41,18 @@ fn check_reports_a_rule_violation_and_exits_one() {
     let path = file(tmp.path(), "TODOs.md", "# t\n- [ ]no space\n");
     let output = run(BIN, &["check", &path]);
     assert_eq!(output.status.code(), Some(1));
-    assert!(
-        stdout(&output).contains(":2: error[malformed-task]: malformed task line"),
-        "{}",
-        stdout(&output)
-    );
+    let text = stdout(&output);
+    assert!(text.contains("  2  error  malformed-task"), "{text}");
+    assert!(text.contains("malformed task line"), "{text}");
 }
 
 #[test]
-fn check_is_quiet_and_zero_on_a_valid_file() {
+fn check_reports_a_clean_file_and_exits_zero() {
     let tmp = tempfile::tempdir().unwrap();
     let path = file(tmp.path(), "TODOs.md", CLEAN);
     let output = run(BIN, &["check", &path]);
     assert_eq!(output.status.code(), Some(0));
-    assert_eq!(stdout(&output), "");
+    assert_eq!(stdout(&output), "✔ no findings in 1 file\n");
 }
 
 #[test]
@@ -45,8 +61,18 @@ fn a_readme_is_never_verified_or_formatted() {
     let path = file(tmp.path(), "README.md", "- [ ]no space  \n");
     let out = run(BIN, &["check", &path]);
     assert_eq!(out.status.code(), Some(0));
-    assert_eq!(stdout(&out), "");
-    assert_eq!(run(BIN, &["format", &path]).status.code(), Some(0));
+    assert!(
+        stdout(&out).contains("no todo files found"),
+        "{}",
+        stdout(&out)
+    );
+    let formatted = run(BIN, &["format", &path]);
+    assert_eq!(formatted.status.code(), Some(0));
+    assert!(
+        stdout(&formatted).contains("no todo files found"),
+        "{}",
+        stdout(&formatted)
+    );
     assert_eq!(fs::read_to_string(&path).unwrap(), "- [ ]no space  \n");
 }
 
@@ -74,16 +100,17 @@ fn check_walks_a_directory() {
     let output = run(BIN, &["check", tmp.path().to_str().unwrap()]);
     assert_eq!(output.status.code(), Some(1));
     let text = stdout(&output);
-    assert!(
-        text.lines()
-            .filter(|line| !line.starts_with("  hint:"))
-            .all(|line| line.starts_with(&tmp.path().join("deep").display().to_string())),
+    let headers: Vec<&str> = text
+        .lines()
+        .filter(|line| !line.starts_with(' ') && !line.is_empty() && !line.starts_with('✖'))
+        .collect();
+    assert_eq!(
+        headers,
+        vec![tmp.path().join("deep/TASKS.md").display().to_string()],
         "only the malformed file is reported: {text}"
     );
-    assert!(
-        text.contains(":1: error[malformed-task]: malformed task line"),
-        "{text}"
-    );
+    assert!(text.contains("  1  error  malformed-task"), "{text}");
+    assert!(text.contains("malformed task line"), "{text}");
 }
 
 #[test]
@@ -105,19 +132,49 @@ fn format_leaves_a_clean_file_alone() {
     let source = CLEAN;
     let path = file(tmp.path(), "TODOs.md", source);
     let before = fs::metadata(&path).unwrap().modified().unwrap();
-    assert_eq!(run(BIN, &["format", &path]).status.code(), Some(0));
+    let out = run(BIN, &["format", &path]);
+    assert_eq!(out.status.code(), Some(0));
+    assert_eq!(stdout(&out), "✔ no changes; 1 file already clean\n");
     assert_eq!(fs::read_to_string(&path).unwrap(), source);
     assert_eq!(fs::metadata(&path).unwrap().modified().unwrap(), before);
 }
 
 #[test]
-fn help_exits_zero_and_lists_export_and_import() {
+fn rule_warn_is_only_offered_by_check() {
+    let check = stdout(&run(BIN, &["check", "--help"]));
+    assert!(check.contains("--rule-warn"), "{check}");
+    assert!(check.contains("--rule-disable"), "{check}");
+    let format = stdout(&run(BIN, &["format", "--help"]));
+    assert!(!format.contains("--rule-warn"), "{format}");
+    assert!(format.contains("--rule-disable"), "{format}");
+    let rejected = run(BIN, &["format", ".", "--rule-warn", "trailing-whitespace"]);
+    assert_eq!(rejected.status.code(), Some(2));
+}
+
+#[test]
+fn dry_run_is_only_offered_by_format() {
+    let format = stdout(&run(BIN, &["format", "--help"]));
+    assert!(format.contains("--dry-run"), "{format}");
+    let check = stdout(&run(BIN, &["check", "--help"]));
+    assert!(!check.contains("--dry-run"), "{check}");
+}
+
+#[test]
+fn help_exits_zero_and_lists_check_and_format() {
     let output = run(BIN, &["--help"]);
     assert_eq!(output.status.code(), Some(0));
     let text = stdout(&output);
-    for verb in ["check", "format", "export", "import"] {
+    for verb in ["check", "format"] {
         assert!(text.contains(verb), "{verb} missing from help:\n{text}");
     }
+    assert!(
+        !text.contains("export"),
+        "export is hidden for now:\n{text}"
+    );
+    assert!(
+        !text.contains("import"),
+        "import is hidden for now:\n{text}"
+    );
 }
 
 #[test]
@@ -125,9 +182,13 @@ fn no_subcommand_is_a_usage_error() {
     let output = run(BIN, &[]);
     assert_eq!(output.status.code(), Some(2));
     let text = format!("{}{}", stdout(&output), stderr(&output));
-    for verb in ["check", "format", "export", "import"] {
+    for verb in ["check", "format"] {
         assert!(text.contains(verb), "{verb} missing from usage:\n{text}");
     }
+    assert!(
+        !text.contains("export"),
+        "export is hidden for now:\n{text}"
+    );
 }
 
 #[test]
@@ -150,12 +211,10 @@ fn check_names_the_rule_and_a_hint() {
     let out = run(BIN, &["check", &path]);
     assert_eq!(out.status.code(), Some(1));
     let text = stdout(&out);
+    assert!(text.contains("  2  error  malformed-task"), "{text}");
+    assert!(text.contains("malformed task line"), "{text}");
     assert!(
-        text.contains(":2: error[malformed-task]: malformed task line"),
-        "{text}"
-    );
-    assert!(
-        text.contains("  hint: Rewrite the line as a todo"),
+        text.contains("hint: not auto-fixable; Rewrite the line as a todo"),
         "{text}"
     );
 }
@@ -250,6 +309,128 @@ fn out_writes_the_report_to_a_file_and_leaves_stdout_empty() {
 }
 
 #[test]
+fn format_dry_run_lays_out_the_changes_and_writes_nothing() {
+    let tmp = tempfile::tempdir().unwrap();
+    let source = "- [X] (b) a  #x  \n";
+    let path = file(tmp.path(), "TODOs.md", source);
+    let out = run(BIN, &["format", &path, "--dry-run"]);
+    assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
+    assert_eq!(
+        fs::read_to_string(&path).unwrap(),
+        source,
+        "the file is untouched"
+    );
+    let text = stdout(&out);
+    assert!(
+        text.contains("⚠ dry run; changes are shown but no files are written"),
+        "{text}"
+    );
+    assert!(text.contains("would fix:"), "{text}");
+    assert_eq!(text.matches("---").count(), 2, "{text}");
+    assert!(text.contains("1 - - [X] (b) a  #x"), "{text}");
+    assert!(text.contains("1 + ## Inbox"), "{text}");
+    assert!(text.contains("⚠ dry run: 1 file would change"), "{text}");
+}
+
+#[test]
+fn format_dry_run_diffs_line_by_line_with_context_and_hunks() {
+    let tmp = tempfile::tempdir().unwrap();
+    let source = "# t\n\n## Inbox\n\nwords\n\n- [ ] a  \n\n## Later\n\nwords\n\n- [ ] b  \n\n## Done ✅\n\nwords\n\n- [x] c\n";
+    let path = file(tmp.path(), "TODOs.md", source);
+    let out = run(BIN, &["format", &path, "--dry-run"]);
+    assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
+    let text = stdout(&out);
+    assert!(text.contains(" 7 - - [ ] a  "), "{text}");
+    assert!(text.contains(" 7 + - [ ] a"), "{text}");
+    assert!(text.contains("\n...\n"), "{text}");
+    assert!(text.contains("13 - - [ ] b  "), "{text}");
+    assert!(text.contains("13 + - [ ] b"), "{text}");
+    assert!(text.contains(" 8   "), "context line 8 is shown: {text}");
+}
+
+#[test]
+fn format_dry_run_json_marks_the_run_and_writes_nothing() {
+    let tmp = tempfile::tempdir().unwrap();
+    let source = "- [X] (b) a  #x  \n";
+    let path = file(tmp.path(), "TODOs.md", source);
+    let out = run(BIN, &["format", &path, "--dry-run", "--json"]);
+    assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
+    assert_eq!(fs::read_to_string(&path).unwrap(), source);
+    let line: serde_json::Value = serde_json::from_str(stdout(&out).trim()).unwrap();
+    assert_eq!(line["changed"], true);
+    assert_eq!(line["dry_run"], true);
+}
+
+#[test]
+fn text_output_wears_the_palette_and_ci_or_json_turns_colour_off() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dirty = file(
+        tmp.path(),
+        "TODOs.md",
+        "# t\n\n## Inbox\n\nwords\n\n- [ ] (E) x  \n\n## Done ✅\n\nw\n",
+    );
+    let coloured = run_env(
+        BIN,
+        &["check", &dirty, "--rule-warn", "trailing-whitespace"],
+        &[("CI", ""), ("NO_COLOR", "")],
+    );
+    let text = stdout(&coloured);
+    assert_eq!(
+        text.lines().next().unwrap(),
+        dirty,
+        "the file path is plain text"
+    );
+    for code in [
+        "1;38;2;255;65;65",
+        "1;38;2;255;165;0",
+        "1;38;2;130;200;255",
+        "38;2;140;140;140",
+    ] {
+        assert!(text.contains(code), "{code} missing from {text:?}");
+    }
+    let clean = file(tmp.path(), "TASKS.md", CLEAN);
+    let success = run_env(BIN, &["check", &clean], &[("CI", ""), ("NO_COLOR", "")]);
+    assert!(stdout(&success).contains("1;38;2;80;200;120"));
+    let dry = run_env(
+        BIN,
+        &["format", &dirty, "--dry-run"],
+        &[("CI", ""), ("NO_COLOR", "")],
+    );
+    assert!(
+        stdout(&dry).contains("1;38;2;255;165;0m⚠ dry run"),
+        "{}",
+        stdout(&dry)
+    );
+
+    let plain = run_env(
+        BIN,
+        &["check", &dirty, "--rule-warn", "trailing-whitespace"],
+        &[("CI", "true"), ("NO_COLOR", "")],
+    );
+    assert!(!stdout(&plain).contains('\x1b'));
+    let json = run_env(
+        BIN,
+        &["check", &dirty, "--json"],
+        &[("CI", ""), ("NO_COLOR", "")],
+    );
+    assert!(!stdout(&json).contains('\x1b'));
+    let report = tmp.path().join("report.txt");
+    let _ = run_env(
+        BIN,
+        &[
+            "check",
+            &dirty,
+            "--rule-warn",
+            "trailing-whitespace",
+            "-o",
+            report.to_str().unwrap(),
+        ],
+        &[("CI", ""), ("NO_COLOR", "")],
+    );
+    assert!(!fs::read_to_string(&report).unwrap().contains('\x1b'));
+}
+
+#[test]
 fn format_json_names_the_rules_that_changed_a_file() {
     let tmp = tempfile::tempdir().unwrap();
     let path = file(tmp.path(), "TODOs.md", "- [X] (b) a  #x  \n");
@@ -265,35 +446,4 @@ fn format_json_names_the_rules_that_changed_a_file() {
         .collect();
     assert!(rules.contains(&"checkbox-case") && rules.contains(&"priority-case"));
     assert!(!rules.contains(&"malformed-task"));
-}
-
-#[test]
-fn export_writes_ops_json_and_import_brings_the_line_back() {
-    let tmp = tempfile::tempdir().unwrap();
-    let path = file(tmp.path(), "TODOs.md", "- [ ] (A) @dave fix you #bug\n");
-    let exported = run(BIN, &["export", &path, "--as", "json"]);
-    assert_eq!(exported.status.code(), Some(0), "{}", stderr(&exported));
-    let json = stdout(&exported);
-    assert!(json.contains("\"@dave fix you #bug\""), "{json}");
-    assert!(json.contains("\"priority\": \"A\""), "{json}");
-
-    let target = file(tmp.path(), "TASKS.md", "");
-    let document = tmp.path().join("export.json");
-    fs::write(&document, &json).unwrap();
-    let imported = run(
-        BIN,
-        &[
-            "import",
-            document.to_str().unwrap(),
-            "--into",
-            &target,
-            "--as",
-            "json",
-        ],
-    );
-    assert_eq!(imported.status.code(), Some(0), "{}", stderr(&imported));
-    assert_eq!(
-        fs::read_to_string(&target).unwrap(),
-        "- [ ] (A) @dave fix you #bug\n"
-    );
 }

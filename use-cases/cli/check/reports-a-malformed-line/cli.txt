@@ -1,3 +1,4 @@
 check {input}
 exit: 1
-stdout: error[malformed-task]: malformed task line
+stdout: error  malformed-task
+stdout: malformed task line

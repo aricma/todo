@@ -1,2 +1,4 @@
 format {input}
 exit: 0
+stdout: fixed:
+stdout: formatted 1 file

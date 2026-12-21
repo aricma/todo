@@ -15,10 +15,12 @@ The first release. Everything below is new, so nothing here is a fix.
 - `check` reports every rule finding with its rule id and a hint, exits 1 on
   errors and 0 on warnings, and never writes.
 - `format` applies every enabled formatter, including the chapter, sorting and
-  spacing rules, and can report the changed rules as JSONL.
-- `--json`, `-o/--out`, repeatable or comma-separated `--rule-warn` and
-  `--rule-disable` work on `check` and `format`; an unknown rule id exits 2.
-- `export` writes every todo as a single OPS document.
-- `import` appends the todos of an OPS document to a file.
+  spacing rules, and can report the changed rules as JSONL. `--dry-run` lays out
+  the proposed `-`/`+` changes and writes nothing.
+- Text reports are grouped by file with a summary and the screen's error, warning,
+  success, info and note colours; `CI=true`, `NO_COLOR`, `--json` and `-o` print
+  plain text.
+- `--json`, `-o/--out` and repeatable or comma-separated `--rule-disable` work on
+  `check` and `format`; `--rule-warn` is on `check` only. An unknown rule id exits 2.
 - The same rules the screen uses, from the same library, so a pipeline and a person
   cannot disagree about what a line means.

@@ -127,6 +127,7 @@ pub(super) fn gaps(doc: &Doc) -> Vec<Gap> {
             }
             (Kind::Todo(_), Kind::Prose) if indent(&lines[next]) == 0 => (Owner::ProseGap, 1),
             (Kind::Prose, Kind::Todo(_)) if indent(&lines[prev]) == 0 => (Owner::ProseGap, 1),
+            (Kind::Prose, Kind::Prose) if blanks.is_empty() => (Owner::Opaque, 0),
             _ => (Owner::BlankLines, 1),
         };
         gaps.push(Gap {
