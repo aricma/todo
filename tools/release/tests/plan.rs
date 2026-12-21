@@ -213,25 +213,25 @@ fn the_command_writes_notes_and_github_outputs() {
         fs::read_to_string(out.join("notes-cli.md")).unwrap(),
         "### Added\n\nA cli change.\n"
     );
+    let head = git(repository.path(), &["rev-parse", "HEAD"]);
+    assert_eq!(
+        fs::read_to_string(out.join("plan-tui.env")).unwrap(),
+        format!(
+            "dir=tui\ncargo_package=lazytodo\nbinary=lazytodo\nversion=0.2.1\ntag=lazytodo-v0.2.1\nsha={head}\n"
+        )
+    );
+    assert_eq!(
+        fs::read_to_string(out.join("plan-cli.env")).unwrap(),
+        format!(
+            "dir=cli\ncargo_package=aricma-todo-cli\nbinary=aricma-todo\nversion=0.1.0\ntag=aricma-todo-cli-v0.1.0\nsha={head}\n"
+        )
+    );
+    assert_eq!(
+        fs::read_to_string(out.join("targets.json")).unwrap(),
+        targets_json()
+    );
     let outputs = fs::read_to_string(github_output).unwrap();
-    assert!(outputs.contains("targets={\"include\":["));
-    for expected in [
-        "tui_dir=tui",
-        "tui_cargo_package=lazytodo",
-        "tui_binary=lazytodo",
-        "tui_version=0.2.1",
-        "tui_tag=lazytodo-v0.2.1",
-        "cli_dir=cli",
-        "cli_cargo_package=aricma-todo-cli",
-        "cli_binary=aricma-todo",
-        "cli_version=0.1.0",
-        "cli_tag=aricma-todo-cli-v0.1.0",
-    ] {
-        assert!(
-            outputs.contains(expected),
-            "{expected} missing from {outputs}"
-        );
-    }
+    assert_eq!(outputs, format!("tui_sha={head}\ncli_sha={head}\n"));
 }
 
 #[test]
@@ -244,9 +244,9 @@ fn write_outputs_appends_to_an_existing_github_output_file() {
     let github_output = work.path().join("github-output");
     fs::write(&github_output, "existing=1\n").unwrap();
     write_outputs(&plan, &out, &github_output).unwrap();
+    let head = git(repository.path(), &["rev-parse", "HEAD"]);
     let outputs = fs::read_to_string(github_output).unwrap();
-    assert!(outputs.starts_with("existing=1\n"));
-    assert!(outputs.contains("targets={\"include\":["));
-    assert!(outputs.contains("tui_dir=tui"));
-    assert!(outputs.contains("tui_sha="));
+    assert_eq!(outputs, format!("existing=1\ntui_sha={head}\n"));
+    assert!(out.join("plan-tui.env").is_file());
+    assert!(out.join("targets.json").is_file());
 }

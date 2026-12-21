@@ -123,32 +123,30 @@ pub fn plan(repo: &Path, input: &Input) -> Result<Plan, String> {
 pub fn write_outputs(plan: &Plan, out: &Path, github_output: &Path) -> Result<(), String> {
     fs::create_dir_all(out).map_err(|error| format!("{}: {error}", out.display()))?;
     for tool in &plan.tools {
-        let path = out.join(format!("notes-{}.md", tool.tool));
-        fs::write(&path, &tool.notes).map_err(|error| format!("{}: {error}", path.display()))?;
+        let notes_path = out.join(format!("notes-{}.md", tool.tool));
+        fs::write(&notes_path, &tool.notes)
+            .map_err(|error| format!("{}: {error}", notes_path.display()))?;
+        let plan_path = out.join(format!("plan-{}.env", tool.tool));
+        let plan_text = format!(
+            "dir={}\ncargo_package={}\nbinary={}\nversion={}\ntag={}\nsha={}\n",
+            tool.dir, tool.cargo_package, tool.binary, tool.version, tool.tag, tool.sha
+        );
+        fs::write(&plan_path, plan_text)
+            .map_err(|error| format!("{}: {error}", plan_path.display()))?;
     }
+    let targets_path = out.join("targets.json");
+    fs::write(&targets_path, targets_json())
+        .map_err(|error| format!("{}: {error}", targets_path.display()))?;
     let mut output = OpenOptions::new()
         .create(true)
         .append(true)
         .open(github_output)
         .map_err(|error| format!("{}: {error}", github_output.display()))?;
-    write_github_outputs(plan, &mut output)
-        .map_err(|error| format!("{}: {error}", github_output.display()))
-}
-
-fn write_github_outputs(plan: &Plan, output: &mut impl Write) -> std::io::Result<()> {
     for tool in &plan.tools {
-        for (key, value) in [
-            ("dir", tool.dir.as_str()),
-            ("cargo_package", tool.cargo_package.as_str()),
-            ("binary", tool.binary.as_str()),
-            ("version", tool.version.as_str()),
-            ("tag", tool.tag.as_str()),
-            ("sha", tool.sha.as_str()),
-        ] {
-            writeln!(output, "{}_{key}={value}", tool.tool)?;
-        }
+        writeln!(output, "{}_sha={}", tool.tool, tool.sha)
+            .map_err(|error| format!("{}: {error}", github_output.display()))?;
     }
-    writeln!(output, "targets={}", targets_json())
+    Ok(())
 }
 
 fn validate_selection(input: &Input) -> Result<Vec<(&'static ToolSpec, &str)>, String> {
