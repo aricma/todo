@@ -1,7 +1,7 @@
 # Undone in done
 
 - **Rule id:** `undone-in-done`
-- **Auto-fix:** yes — `aricma-todo format` reports it before the fix and moves the todo to the inbox
+- **Auto-fix:** yes — `aricma-todo-cli format` reports it before the fix and moves the todo to the inbox
 - **Default severity:** error
 
 ## Rule
@@ -31,7 +31,7 @@ The open todo is moved to the inbox with its description.
 
 ## Recommendation
 
-Run `aricma-todo format`. The fix moves the open todo, with its description, to the inbox,
+Run `aricma-todo-cli format`. The fix moves the open todo, with its description, to the inbox,
 where it is sorted with the rest of the inbox
 ([SPEC-RFC-018](SPEC-RFC-018-sorted-clusters.md)). If the rule is disabled, move it to the chapter it
 belongs to by hand.

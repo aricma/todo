@@ -1,7 +1,7 @@
 # Blank lines
 
 - **Rule id:** `blank-lines`
-- **Auto-fix:** yes — `aricma-todo format` reports it before the fix and rebuilds the blank lines
+- **Auto-fix:** yes — `aricma-todo-cli format` reports it before the fix and rebuilds the blank lines
 - **Default severity:** error
 
 ## Rule
@@ -56,7 +56,7 @@ words
 
 ## Recommendation
 
-Run `aricma-todo format`. The fix rebuilds the blank lines over the whole document from the
+Run `aricma-todo-cli format`. The fix rebuilds the blank lines over the whole document from the
 blocks as they are; non-blank lines, their order and every fenced block stay untouched (other
 rules move lines for their own reasons). If the rule is disabled, adjust the blank lines by
 hand: one around every heading, one between blocks, none between todos, never two in a row.

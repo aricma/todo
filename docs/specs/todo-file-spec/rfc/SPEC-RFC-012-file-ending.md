@@ -1,7 +1,7 @@
 # File ending
 
 - **Rule id:** `file-ending`
-- **Auto-fix:** yes — `aricma-todo format` reports it before the fix and ends the file at its last line
+- **Auto-fix:** yes — `aricma-todo-cli format` reports it before the fix and ends the file at its last line
 - **Default severity:** error
 
 ## Rule
@@ -39,6 +39,6 @@ ends with two empty lines; it becomes
 
 ## Recommendation
 
-Run `aricma-todo format`. The fix removes the empty lines after the last line and writes one
+Run `aricma-todo-cli format`. The fix removes the empty lines after the last line and writes one
 final newline, leaving the rest of the file as it is. If the rule is disabled, delete the
 trailing empty lines by hand.

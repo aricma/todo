@@ -6,7 +6,7 @@ license.workspace = true
 description = "Check and format todo lines in markdown files"
 
 [[bin]]
-name = "aricma-todo"
+name = "aricma-todo-cli"
 path = "src/main.rs"
 
 [lints]

@@ -1,7 +1,7 @@
 # Trailing whitespace
 
 - **Rule id:** `trailing-whitespace`
-- **Auto-fix:** yes — `aricma-todo format` reports it before the fix and cuts the whitespace
+- **Auto-fix:** yes — `aricma-todo-cli format` reports it before the fix and cuts the whitespace
 - **Default severity:** error
 
 ## Rule
@@ -38,5 +38,5 @@ becomes
 
 ## Recommendation
 
-Run `aricma-todo format`. The fix removes the spaces and tabs at the end of each line outside a
+Run `aricma-todo-cli format`. The fix removes the spaces and tabs at the end of each line outside a
 fence and changes nothing else. If the rule is disabled, delete them by hand.

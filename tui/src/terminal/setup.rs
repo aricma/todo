@@ -7,7 +7,7 @@ pub fn setup() -> Result<(), Error> {
 
     if !std::io::stdin().is_terminal() || !std::io::stdout().is_terminal() {
         return Err(Error::Ops(
-            "the TUI needs a terminal; use aricma-todo for check, format, export or import"
+            "the TUI needs a terminal; use aricma-todo-cli for check, format, export or import"
                 .to_owned(),
         ));
     }

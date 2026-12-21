@@ -1,6 +1,6 @@
 # Changelog
 
-What changed in `aricma-todo`, the command a pipeline runs. This package has its own
+What changed in `aricma-todo-cli`, the command a pipeline runs. This package has its own
 version and its own tag (`aricma-todo-cli-v<version>`), independent of the other
 packages here.
 

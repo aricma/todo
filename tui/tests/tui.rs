@@ -35,7 +35,7 @@ fn the_tui_refuses_to_start_without_a_terminal() {
         stderr(&output)
     );
     assert!(
-        stderr(&output).contains("use aricma-todo "),
+        stderr(&output).contains("use aricma-todo-cli "),
         "it names the CLI binary: {}",
         stderr(&output)
     );

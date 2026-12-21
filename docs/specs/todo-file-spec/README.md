@@ -1,10 +1,10 @@
 # Todo File Spec
 
-The standard for a todo file: the Markdown documents `aricma-todo` and `lazytodo` read, verify
+The standard for a todo file: the Markdown documents `aricma-todo-cli` and `lazytodo` read, verify
 and rewrite — `TODOs.md`, `Tasks.md`, and the files named after them.
 
 Every rule is its own RFC under [`rfc/`](rfc/README.md). An RFC states one rule, gives it an
-id the command line uses, and says whether `aricma-todo format` fixes it or a person (or an
+id the command line uses, and says whether `aricma-todo-cli format` fixes it or a person (or an
 agent) must. Two RFCs — [SPEC-RFC-001](rfc/SPEC-RFC-001-what-a-todo-file-is.md) and
 [SPEC-RFC-002](rfc/SPEC-RFC-002-the-shape-of-a-todo-document.md) — define what a todo file is and how it is
 laid out; sixteen ([SPEC-RFC-003](rfc/SPEC-RFC-003-malformed-task.md)–[SPEC-RFC-018](rfc/SPEC-RFC-018-sorted-clusters.md))
@@ -81,7 +81,7 @@ meant as a todo at all. Each RFC's **Recommendation** is what the CLI prints as 
 
 ## Checking and formatting
 
-`aricma-todo check` verifies; `aricma-todo format` formats. Rule flags loosen the default
+`aricma-todo-cli check` verifies; `aricma-todo-cli format` formats. Rule flags loosen the default
 error strictness without editing the file:
 
 - `--rule-warn <id>` keeps the rule on and reports it as a warning; warnings alone do not

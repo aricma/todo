@@ -19,11 +19,11 @@ on:
         type: string
         required: false
       cli:
-        description: Release aricma-todo (cli)
+        description: Release aricma-todo-cli (cli)
         type: boolean
         default: false
       cli_version:
-        description: The aricma-todo version to release, for example 0.1.0 (required when cli is checked)
+        description: The aricma-todo-cli version to release, for example 0.1.0 (required when cli is checked)
         type: string
         required: false
       dryrun:

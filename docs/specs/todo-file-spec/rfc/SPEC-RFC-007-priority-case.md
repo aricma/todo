@@ -1,7 +1,7 @@
 # Priority case
 
 - **Rule id:** `priority-case`
-- **Auto-fix:** yes — `aricma-todo format` reports it before the fix and writes the capital
+- **Auto-fix:** yes — `aricma-todo-cli format` reports it before the fix and writes the capital
 - **Default severity:** error
 
 ## Rule
@@ -30,5 +30,5 @@ becomes
 
 ## Recommendation
 
-Run `aricma-todo format`. The fix changes only the letter inside the token and keeps every
+Run `aricma-todo-cli format`. The fix changes only the letter inside the token and keeps every
 other byte of the line. If the rule is disabled, change the letter to uppercase by hand.

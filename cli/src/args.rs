@@ -6,7 +6,7 @@ use clap::{ArgAction, Args as ClapArgs, Parser, Subcommand};
 
 /// Check and format todo lines in markdown files.
 #[derive(Debug, Parser)]
-#[command(name = "aricma-todo", version, about, disable_version_flag = true)]
+#[command(name = "aricma-todo-cli", version, about, disable_version_flag = true)]
 pub struct Args {
     #[command(subcommand)]
     pub command: Command,

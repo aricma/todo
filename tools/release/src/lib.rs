@@ -29,7 +29,7 @@ pub const TOOLS: [ToolSpec; 2] = [
         name: "cli",
         dir: "cli",
         cargo_package: "aricma-todo-cli",
-        binary: "aricma-todo",
+        binary: "aricma-todo-cli",
         tag_prefix: "aricma-todo-cli-v",
     },
 ];
@@ -423,11 +423,11 @@ mod tests {
     #[test]
     fn a_manifest_exposes_the_package_and_the_first_binary_name() {
         let manifest = parse_manifest(
-            "[package]\nname = \"aricma-todo-cli\"\nversion = \"0.1.0\"\n\n[[bin]]\nname = \"aricma-todo\"\npath = \"src/main.rs\"\n",
+            "[package]\nname = \"aricma-todo-cli\"\nversion = \"0.1.0\"\n\n[[bin]]\nname = \"aricma-todo-cli\"\npath = \"src/main.rs\"\n",
         );
         assert_eq!(manifest.name.as_deref(), Some("aricma-todo-cli"));
         assert_eq!(manifest.version.as_deref(), Some("0.1.0"));
-        assert_eq!(manifest.bin.as_deref(), Some("aricma-todo"));
+        assert_eq!(manifest.bin.as_deref(), Some("aricma-todo-cli"));
         assert_eq!(TARGETS.len(), 6);
     }
 }

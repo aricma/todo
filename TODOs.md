@@ -4,9 +4,6 @@
 
 - [ ] (B) add a achore/grant pipeline so that we do not use anything that our license does not allow for, we want to stay open source and do not violate any other closed licesnes
 - [ ] (B) add tui+cli to <clitui.com>
-- [ ] (B) the pipeline releases `tui` only, and the input is a bare version
-      so another package needs its own workflow: `cli` and `lib` have versions and
-      changelogs already, but nothing builds or tags them
 - [ ] (B) add [package.metadata.binstall] to cargo toml
       so user can to cargo bininstll the tui and cli
 - [ ] (B) submit tui + cli for <contact@awesome-rust.com>
@@ -24,12 +21,15 @@
       secret. A `cargo publish --dry-run` step belongs back in the release pipeline once it can
       pass, so the dry run is what proves the order before anything is published #feat #release
 - [ ] (C) add a config file for the CLI rules and options #config #feat
-- [ ] (C) update the `todo-files` skill to install the released `aricma-todo` binary with the aricma.app install script (`curl -fsSL https://aricma.app/install.sh | sh -s -- --bin aricma-todo`) once the CLI has a release archive, instead of building it from a GitHub checkout #skill #release #feat
+- [ ] (C) verify the `todo-files` skill installs the published `aricma-todo-cli` binary with the aricma.app install script once the v0.1.0 release archive exists #skill #release #feat
 - [ ] add a PR comment for every PR we check if changelog needs to be written during CI
 - [ ] add CI step to check basic release pipeline interface like files paths references etc.
 
 ## Done ✅
 
+- [x] (B) the pipeline releases `tui` and `cli` independently, with per-tool quality
+      runs, releases, archives, checksums and approval environments; `tools/release` validates
+      the selection, tag, manifest and changelog, and each tool is tagged per package
 - [x] (A) need to fix the CI
 - [x] (B) add a release pipeline
 - [x] (B) install.sh: written, tested against a real release, and moved to the `_aricma`

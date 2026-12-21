@@ -1,7 +1,7 @@
 # Description column
 
 - **Rule id:** `description-column`
-- **Auto-fix:** yes — `aricma-todo format` reports it before the fix and moves the lines
+- **Auto-fix:** yes — `aricma-todo-cli format` reports it before the fix and moves the lines
 - **Default severity:** error
 
 ## Rule
@@ -43,7 +43,7 @@ is reported once for the description column (it sits at 2; the words start at 6)
 
 ## Recommendation
 
-Run `aricma-todo format`. The fix sets every non-blank description line of the block to the
+Run `aricma-todo-cli format`. The fix sets every non-blank description line of the block to the
 column, keeping its words; a deeper sub-todo is description and lands in the same column. Lines
 inside a fence are left alone. If the rule is disabled, indent the description lines to the
 todo's words' column by hand.

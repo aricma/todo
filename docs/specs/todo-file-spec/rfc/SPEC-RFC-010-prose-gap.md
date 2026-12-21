@@ -1,7 +1,7 @@
 # Prose gap
 
 - **Rule id:** `prose-gap`
-- **Auto-fix:** yes — `aricma-todo format` reports it before the fix and inserts the blank line
+- **Auto-fix:** yes — `aricma-todo-cli format` reports it before the fix and inserts the blank line
 - **Default severity:** error
 
 ## Rule
@@ -58,6 +58,6 @@ some prose
 
 ## Recommendation
 
-Run `aricma-todo format`. The fix inserts one blank line at the boundary and moves no words. If
+Run `aricma-todo-cli format`. The fix inserts one blank line at the boundary and moves no words. If
 the prose was meant to be the todo's description, indent it into the todo's column instead
 ([SPEC-RFC-009](SPEC-RFC-009-description-column.md)). If the rule is disabled, add the blank line by hand.
