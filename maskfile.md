@@ -2,12 +2,24 @@
 
 One project, four parts: `lib/` (the markdown todo rules), `cli/` (the
 `aricma-todo` binary a pipeline installs), `tui/` (the `lazytodo` screen) and
-`testkit/` (what the suites share). Every action here is a plain `cargo` command;
-`mask` is only shorthand for it.
+`testkit/` (what the suites share). Every action here is a plain command; `mask` is only
+shorthand for it.
+
+## setup
+
+> Install the tools the actions need into tmp/bin.
+
+Installs dprint, the Markdown formatter, into `tmp/bin` with its official install script.
+
+```sh
+export DPRINT_INSTALL="$MASKFILE_DIR/tmp"
+curl -fsSL https://dprint.dev/install.sh | sh -s -- 0.67.1 || exit 1
+"$MASKFILE_DIR/tmp/bin/dprint" --version || exit 1
+```
 
 ## format
 
-> Check rustfmt across the workspace.
+> Check rustfmt across the workspace and the Markdown files with dprint.
 
 **OPTIONS**
 
@@ -16,6 +28,13 @@ One project, four parts: `lib/` (the markdown todo rules), `cli/` (the
     -   desc: Rewrite files instead of only checking them
 
 ```sh
+export PATH="$MASKFILE_DIR/tmp/bin:$PATH"
+export DPRINT_CACHE_DIR="${DPRINT_CACHE_DIR:-$MASKFILE_DIR/tmp/cache/dprint}"
+if [ ! -x "$MASKFILE_DIR/tmp/bin/dprint" ] && [ ! -x "$MASKFILE_DIR/tmp/bin/dprint.exe" ]; then
+    echo "dprint is not installed: run mask setup first" >&2
+    exit 1
+fi
+config="$MASKFILE_DIR/configs/dprint/config.json"
 if [ "${fix:-}" = "true" ]; then
     cargo fmt
 else

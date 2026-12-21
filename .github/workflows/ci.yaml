@@ -19,6 +19,21 @@ permissions:
   contents: read
 
 jobs:
+  # Markdown is the repository's own format, not one client's: one check covers the whole tree,
+  # once, however many packages or platforms the rest of the run asks for.
+  markdown:
+    if: inputs.only != 'browser'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      # dprint/check v2.7, pinned to its commit; the action verifies dprint's build provenance.
+      - uses: dprint/check@84bad67496489d795764b52b60d0667746b2961f
+        with:
+          dprint-version: 0.67.1
+          config-path: configs/dprint/config.json
+          cache: true
+
   # The checks are asked for in two calls so the browser can wait for one of them: a job that
   # calls a reusable workflow takes every machine it was given, and nothing can depend on a
   # single leg of a matrix.
