@@ -44,6 +44,14 @@ else
 fi
 ```
 
+## changelog
+
+> Check every `CHANGELOG.md` follows the one format: prose paragraphs, version headings newest first, a `###` or deeper heading for each version's changes, and no bullet points. `changelog latest FILE` prints the newest released version and `changelog check-latest VERSION FILE` checks the format and that the version is the newest during release preparation.
+
+```sh
+cargo run --quiet --locked -p changelog -- "$MASKFILE_DIR" || exit 1
+```
+
 ## lint
 
 > Clippy over the workspace, denying warnings.
