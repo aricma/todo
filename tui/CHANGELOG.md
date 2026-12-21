@@ -10,6 +10,10 @@ rename is part of cutting the release.
 
 ## Unreleased
 
+### Changed
+
+`--version` answers to the capital `-V` again, in both binaries, following the GNU and clap convention where `-V` is version and `-v` is verbose. The lowercase `-v` no longer prints the version.
+
 ## 0.2.1
 
 ### Changed
