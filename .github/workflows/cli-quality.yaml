@@ -1,0 +1,83 @@
+name: CLI quality
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: The commit to check. Empty means the commit that called this.
+        type: string
+        required: false
+      os:
+        description: The machines to check on, as a JSON list.
+        type: string
+        required: false
+        default: '["ubuntu-24.04","macos-latest","windows-latest"]'
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    # The CLI is small, but a hung test or a cold build must fail rather than sit on the
+    # runner for GitHub's six-hour default.
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(inputs.os) }}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+
+      - name: Install the pinned toolchain
+        shell: bash
+        run: |
+          channel=$(sed -n 's/^channel = "\(.*\)"/\1/p' rust-toolchain.toml)
+          rustup toolchain install "$channel" --component rustfmt,clippy
+          echo "toolchain $channel with rustfmt and clippy is ready"
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Format
+        shell: bash
+        run: |
+          cargo fmt --check
+          echo "format: every file is already formatted"
+
+      - name: Lint
+        shell: bash
+        run: |
+          cargo clippy -p aricma-todo-cli --all-targets -- -D warnings
+          echo "lint: no warnings, with pedantic denied"
+
+      - name: Changelog
+        if: matrix.os == 'ubuntu-24.04'
+        shell: bash
+        run: |
+          cargo run --quiet --locked -p changelog -- cli/CHANGELOG.md
+          echo "changelog: cli follows the one format"
+
+      - name: Test
+        shell: bash
+        run: |
+          cargo test -p aricma-todo-cli --all-targets
+          echo "test: every CLI suite passed"
+
+      - name: Build
+        shell: bash
+        run: |
+          cargo build --release --locked --package aricma-todo-cli
+          echo "build: target/release/aricma-todo, from the committed lockfile"
+
+      - name: Use
+        shell: bash
+        run: |
+          bin="target/release/aricma-todo"
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            bin="$bin.exe"
+          fi
+          "$bin" --version
+          "$bin" --help >/dev/null
+          echo "use: it starts and answers --help"

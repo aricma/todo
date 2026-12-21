@@ -18,9 +18,8 @@ use lazytodo_lib::text;
     // the tagline is what the help opens with; the pitch is the paragraph under it, and
     // PITCH is the same words the landing page uses
     about = text::ABOUT,
-    // the short spelling is `-v`, which the built-in flag does not offer, so it is
-    // switched off here and declared below — one place for `--version`, `-v` and
-    // their help
+    // the short spelling is `-V`, the GNU and clap convention, declared below so
+    // `--version`, `-V` and their help all answer from one place
     disable_version_flag = true,
     // `--version` is one number asked for by name; `--help` is read by someone who
     // does not know yet which number they have, so it opens with it too
@@ -33,7 +32,7 @@ pub struct Args {
     given: Option<PathBuf>,
 
     // Print the version and exit.
-    #[arg(short = 'v', long, action = ArgAction::Version, value_parser = clap::value_parser!(bool))]
+    #[arg(short = 'V', long, action = ArgAction::Version, value_parser = clap::value_parser!(bool))]
     version: (),
 }
 

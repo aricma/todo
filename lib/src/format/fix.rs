@@ -1,9 +1,10 @@
 //! The formatters: what a todo document's lines are rewritten into.
 //!
 //! Each formatter does one thing to the whole file and hands back every line of it: the next
-//! formatter reads what this one wrote. They run in the order [`super::FORMATTERS`] lists them.
+//! formatter reads what this one wrote. They run in the order `super::FORMAT_ORDER` lists them.
 
 use super::chapter::{self, Block, Chapter};
+use super::spacing::{self, Owner};
 use super::Formatter;
 use crate::doc::Doc;
 
@@ -244,11 +245,29 @@ pub struct SortedClusters;
 impl Formatter for SortedClusters {
     fn format(&self, doc: &Doc) -> Option<Vec<String>> {
         let mut chapters = chapter::chapters(chapter::blocks(doc));
+        let before = block_signature(&chapters);
         for chapter in &mut chapters {
             chapter.blocks = chapter::cluster(std::mem::take(&mut chapter.blocks));
         }
-        Some(chapter::flatten(chapters))
+        if block_signature(&chapters) == before {
+            return None;
+        }
+        let lines = chapter::flatten(chapters);
+        (lines != doc.lines()).then_some(lines)
     }
+}
+
+fn block_signature(chapters: &[Chapter]) -> Vec<Vec<Vec<String>>> {
+    chapters
+        .iter()
+        .map(|chapter| {
+            chapter
+                .blocks
+                .iter()
+                .map(|block| block.lines().to_vec())
+                .collect()
+        })
+        .collect()
 }
 
 /// A line does not end in whitespace: the spaces and tabs at its end are cut. A fenced block is
@@ -300,13 +319,73 @@ impl Formatter for DescriptionColumn {
     }
 }
 
-/// The blank lines between blocks: two before a heading, one between any other two blocks, none
-/// between todos, one for a heading under a heading, and nothing above the first line.
+/// The blank lines between blocks: one around headings and between other blocks, none between
+/// two todos, and nothing above the first line. Prose gaps and the trailing gap belong to their
+/// own rules, so this rule only trims excess blanks in a prose gap.
 pub struct BlankLines;
 
 impl Formatter for BlankLines {
     fn format(&self, doc: &Doc) -> Option<Vec<String>> {
-        let lines = chapter::emit(chapter::chapters(chapter::blocks(doc)));
+        let lines = doc.lines();
+        let gaps = spacing::gaps(doc);
+        let nonblank: Vec<usize> = lines
+            .iter()
+            .enumerate()
+            .filter(|(_, line)| !line.trim().is_empty())
+            .map(|(at, _)| at)
+            .collect();
+        let mut out = Vec::new();
+        for &at in &nonblank {
+            out.push(lines[at].clone());
+            let Some(gap) = gaps.iter().find(|gap| gap.prev == Some(at)) else {
+                continue;
+            };
+            let keep = match gap.owner {
+                Owner::BlankLines => gap.expected,
+                Owner::ProseGap if gap.blanks.len() > 1 => 1,
+                Owner::ProseGap | Owner::Opaque | Owner::FileEnding => gap.blanks.len(),
+            };
+            if matches!(
+                gap.owner,
+                Owner::Opaque | Owner::FileEnding | Owner::ProseGap
+            ) && !(gap.owner == Owner::ProseGap && gap.blanks.len() > 1)
+            {
+                out.extend(gap.blanks.iter().map(|&blank| lines[blank].clone()));
+            } else {
+                out.extend(std::iter::repeat_n(String::new(), keep));
+            }
+        }
+        (out != lines).then_some(out)
+    }
+}
+
+/// Prose or a fence adjacent to a todo gets one blank line between them.
+pub struct ProseGap;
+
+impl Formatter for ProseGap {
+    fn format(&self, doc: &Doc) -> Option<Vec<String>> {
+        let mut lines = doc.lines().to_vec();
+        let inserts: Vec<usize> = spacing::gaps(doc)
+            .into_iter()
+            .filter(|gap| gap.owner == Owner::ProseGap && gap.blanks.is_empty())
+            .filter_map(|gap| gap.next)
+            .collect();
+        for next in inserts.into_iter().rev() {
+            lines.insert(next, String::new());
+        }
+        (lines != doc.lines()).then_some(lines)
+    }
+}
+
+/// Remove the empty lines after the last line of content.
+pub struct FileEnding;
+
+impl Formatter for FileEnding {
+    fn format(&self, doc: &Doc) -> Option<Vec<String>> {
+        let mut lines = doc.lines().to_vec();
+        while lines.last().is_some_and(|line| line.trim().is_empty()) {
+            lines.pop();
+        }
         (lines != doc.lines()).then_some(lines)
     }
 }

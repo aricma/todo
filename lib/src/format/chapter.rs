@@ -227,52 +227,6 @@ pub fn flatten(chapters: Vec<Chapter>) -> Vec<String> {
     out
 }
 
-/// The lines of a document spaced by the rule: two blank lines before a heading, one between
-/// the other blocks, none between todos, and nothing above the first line. A heading under a
-/// deeper one takes one line: a title and its first section are one block of text, and the
-/// two lines that separate chapters would cut it in two.
-pub fn emit(chapters: Vec<Chapter>) -> Vec<String> {
-    let mut out: Vec<String> = Vec::new();
-    let mut previous: Option<Block> = None;
-    for chapter in chapters {
-        if let Some(heading) = chapter.heading {
-            // a heading *under* a heading — a title, then its first section — is one block
-            // of text: one line between them, not the two that separate chapters. A
-            // heading beside one of the same level is two chapters and keeps its two
-            let under = match &previous {
-                Some(Block::Heading(before)) => level(&heading) > level(before),
-                _ => false,
-            };
-            blanks(&mut out, if under { 1 } else { 2 });
-            out.push(heading.clone());
-            previous = Some(Block::Heading(heading));
-        }
-        for block in chapter.blocks {
-            let touching = previous.as_ref().is_some_and(Block::is_todo) && block.is_todo();
-            blanks(&mut out, usize::from(!touching));
-            out.extend(block.lines().iter().cloned());
-            previous = Some(block);
-        }
-    }
-    out
-}
-
-/// Add blank lines until there are `count` of them at the end, and never above the first
-/// line of the file.
-fn blanks(out: &mut Vec<String>, count: usize) {
-    if out.is_empty() {
-        return;
-    }
-    let have = out
-        .iter()
-        .rev()
-        .take_while(|line| line.trim().is_empty())
-        .count();
-    for _ in have..count {
-        out.push(String::new());
-    }
-}
-
 /// Whether a line is a fence marker, by the rule the parser uses.
 pub fn fence(line: &str) -> bool {
     let trimmed = line.trim_start_matches(' ');

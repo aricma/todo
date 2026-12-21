@@ -65,7 +65,7 @@ is open.
 | word | what it is |
 | --- | --- |
 | **collection** | a tag or an assignee: the todos across every file that carry it, grouped by file. It has no line numbers of its own, because its lines are other files' lines |
-| **candidate file** | in the named scan, a file the walk reads: `TODO*`, `TASK*` or `README.md` ending in `.md`, or another text file, which is read for todo comments (TUI-RFC-013). Text is decided by name, before the file is opened: markdown, a file with no extension, a `.txt`, or an extension the tool knows a comment marker for (TUI-RFC-066) |
+| **candidate file** | in the named scan, a file the walk reads: any `.md` — the todo files `todos*` and `tasks*`, and other markdown such as `README.md` — or another text file, which is read for todo comments (TUI-RFC-013). Text is decided by name, before the file is opened: markdown, a file with no extension, a `.txt`, or an extension the tool knows a comment marker for (TUI-RFC-066) |
 | **listed file** | a candidate file that is worth a row: it holds a todo, a line that meant to be one, or nothing but headings |
 | **root** | the folder (or the one file) the session was opened on. The header shows it resolved |
 | **single-file session** | a session opened on one file. No files panel; the file itself is the right-hand column, and the index is there only when the file is markdown |

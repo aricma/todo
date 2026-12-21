@@ -6,6 +6,7 @@
 use super::chapter::{self, Block};
 use super::fix::{DONE, INBOX};
 use super::report::Report;
+use super::spacing::{self, Owner};
 use super::Verifier;
 use crate::doc::{headings, parse, Doc};
 use crate::message::Message;
@@ -264,10 +265,10 @@ impl Verifier for TrailingWhitespace {
     }
 }
 
-/// An empty line at the end of the file: the file ends at its last line.
-pub struct TrailingBlank;
+/// The file ends at its last line, with one or more blank lines after it or no final newline.
+pub struct FileEnding;
 
-impl Verifier for TrailingBlank {
+impl Verifier for FileEnding {
     fn verify(&self, doc: &Doc) -> Report {
         let mut report = Report::default();
         let last = doc.lines().iter().rposition(|line| !line.trim().is_empty());
@@ -275,58 +276,91 @@ impl Verifier for TrailingBlank {
         for at in from..doc.lines().len() {
             report.line("the file ends with an empty line", at);
         }
+        if !doc.lines().is_empty() && !doc.ends_with_newline() {
+            report.line(
+                "the file does not end with a newline",
+                doc.lines().len() - 1,
+            );
+        }
         report
     }
 }
 
-/// A paragraph run into the todo beside it, with no blank line between them.
-pub struct ParagraphGap;
+/// Prose or a fence run into the todo beside it, with no blank line between them.
+pub struct ProseGap;
 
-impl Verifier for ParagraphGap {
+impl Verifier for ProseGap {
     fn verify(&self, doc: &Doc) -> Report {
-        let fenced = parse::fenced(doc.lines());
-        let tasks = doc.tasks();
         let mut report = Report::default();
-        let indent_of = |text: &str| text.len() - text.trim_start_matches(' ').len();
-        for task in &tasks {
-            // a paragraph run straight onto the line under a todo, with no indent, is a block of
-            // its own: what it is missing is the blank line that says so, not an indent
-            let after = task.line + 1 + task.description.len();
-            if doc.lines().get(after).is_some_and(|line| {
-                !line.trim().is_empty()
-                    && !fenced.get(after).copied().unwrap_or(false)
-                    && headings::heading(line, after).is_none()
-                    && parse::parse_line(line, after).is_none()
-                    && indent_of(line) == 0
-            }) {
-                report.line(
-                    "no blank line between it and the text under it",
-                    task.line + task.description.len(),
-                );
+        for gap in spacing::gaps(doc) {
+            if gap.owner != Owner::ProseGap || !gap.blanks.is_empty() {
+                continue;
+            }
+            let (Some(prev), Some(next)) = (gap.prev, gap.next) else {
+                continue;
+            };
+            if parse::parse_line(&doc.lines()[next], next).is_some() {
+                report.line("no blank line between it and the paragraph above", next);
+            } else {
+                report.line("no blank line between it and the text under it", prev);
             }
         }
-        // a paragraph and the todo under it are two blocks, so they need the blank line between
-        for task in &tasks {
-            if task.title.trim().is_empty() || task.line < 2 {
-                continue;
-            }
-            let above = &doc.lines()[task.line - 1];
-            let above_blank = |text: &str| text.trim().is_empty();
-            if above_blank(above)
-                || fenced.get(task.line - 1).copied().unwrap_or(false)
-                || headings::heading(above, task.line - 1).is_some()
-                || parse::parse_line(above, task.line - 1).is_some()
-            {
-                continue;
-            }
-            // a real paragraph, not the line a todo above could not claim: that one is the note
-            // of the todo above, and this would be the same thing said twice
-            let start = &doc.lines()[task.line - 2];
-            if above_blank(start) || headings::heading(start, task.line - 2).is_some() {
-                report.line(
-                    "no blank line between it and the paragraph above",
-                    task.line,
-                );
+        report
+    }
+}
+
+/// The blank lines between blocks: one around headings, one between other blocks, none
+/// between two todos, and nothing above the first line.
+pub struct BlankLines;
+
+impl Verifier for BlankLines {
+    fn verify(&self, doc: &Doc) -> Report {
+        let mut report = Report::default();
+        let lines = doc.lines();
+        for gap in spacing::gaps(doc) {
+            match gap.owner {
+                Owner::Opaque | Owner::FileEnding => {}
+                Owner::ProseGap => {
+                    for at in gap.blanks.iter().skip(1) {
+                        report.line("two blank lines in a row", *at);
+                    }
+                }
+                Owner::BlankLines => {
+                    if gap.prev.is_none() {
+                        for at in &gap.blanks {
+                            report.line("the file starts with an empty line", *at);
+                        }
+                        continue;
+                    }
+                    let (Some(prev), Some(next)) = (gap.prev, gap.next) else {
+                        continue;
+                    };
+                    if gap.blanks.len() < gap.expected {
+                        let message = if headings::heading(&lines[next], next).is_some() {
+                            "no blank line before the heading"
+                        } else if headings::heading(&lines[prev], prev).is_some() {
+                            "no blank line after the heading"
+                        } else {
+                            "no blank line between these blocks"
+                        };
+                        let at = if message == "no blank line after the heading" {
+                            prev
+                        } else {
+                            next
+                        };
+                        report.line(message, at);
+                    } else if gap.blanks.len() > gap.expected {
+                        if gap.expected == 0 {
+                            for at in &gap.blanks {
+                                report.line("a blank line between two todos", *at);
+                            }
+                        } else {
+                            for at in gap.blanks.iter().skip(gap.expected) {
+                                report.line("two blank lines in a row", *at);
+                            }
+                        }
+                    }
+                }
             }
         }
         report
@@ -451,6 +485,16 @@ impl Verifier for SortedClusters {
             for pair in in_chapter.windows(2) {
                 if chapter::sort_key(pair[0]) > chapter::sort_key(pair[1]) {
                     report.line("the chapter's todos are out of order", pair[1].line);
+                }
+                let end = pair[0].line + 1 + pair[0].description.len();
+                if doc
+                    .lines()
+                    .iter()
+                    .take(pair[1].line)
+                    .skip(end)
+                    .any(|line| !line.trim().is_empty())
+                {
+                    report.line("the chapter's todos are not one cluster", pair[1].line);
                 }
             }
         }

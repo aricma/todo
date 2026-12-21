@@ -809,7 +809,7 @@ behave! {
         }
 
         "nothing to tidy is a note under the document" {
-            let (_tmp, mut app) = app(&[("TODOs.md", "# a\n\n## Inbox\n\nwords\n\n- [ ] (A) a\n\n\n## Done ✅\n\nwords\n")]);
+            let (_tmp, mut app) = app(&[("TODOs.md", "# a\n\n## Inbox\n\nwords\n\n- [ ] (A) a\n\n## Done ✅\n\nwords\n")]);
             app.pane = crate::state::action::Pane::FileView;
             press(&mut app, crate::keys::KeyCode::Char('F'));
             press(&mut app, crate::keys::KeyCode::Char('Y'));

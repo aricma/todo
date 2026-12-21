@@ -4,9 +4,14 @@
 mod args;
 mod check;
 mod exit;
+#[allow(dead_code)]
 mod export;
 mod format;
+#[allow(dead_code)]
 mod import;
+mod output;
+mod rules;
+mod style;
 
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -18,7 +23,8 @@ fn main() -> ExitCode {
     match run(args::Args::parse()) {
         Ok(code) => code,
         Err(error) => {
-            eprintln!("aricma-todo: {error}");
+            let ink = style::Ink::new(style::Ink::enabled(false, None));
+            eprintln!("aricma-todo: {}: {error}", ink.error("error"));
             ExitCode::from(exit::USAGE)
         }
     }
@@ -26,10 +32,14 @@ fn main() -> ExitCode {
 
 fn run(arguments: args::Args) -> Result<ExitCode, Error> {
     match arguments.command {
-        args::Command::Check(target) => check::run(&or_current(target.path)),
-        args::Command::Format(target) => format::run(&or_current(target.path)),
-        args::Command::Export(export) => export::run(&or_current(export.from.clone()), export),
-        args::Command::Import(import) => import::run(&import),
+        args::Command::Check(check) => {
+            let path = or_current(check.target.path.clone());
+            check::run(&path, &check.target, &check.rule_warn, &check.rule_disable)
+        }
+        args::Command::Format(format) => {
+            let path = or_current(format.target.path.clone());
+            format::run(&path, &format.target, format.dry_run, &format.rule_disable)
+        }
     }
 }
 

@@ -12,10 +12,12 @@ impl Doc {
     /// Split a file into lines. CRLF loses its `\r`, a BOM is dropped, and the
     /// trailing newline is not a line of its own.
     pub fn parse(source: &str) -> Self {
+        let (lines, ends_with_newline) = lines(source);
         Self {
-            lines: lines(source),
+            lines,
             source: Source::Document,
             syntax: Syntax::Any,
+            ends_with_newline,
         }
     }
 
@@ -32,10 +34,12 @@ impl Doc {
 
     /// The same, with the markers of a known language.
     pub fn parse_comment_in(syntax: Syntax, source: &str) -> Self {
+        let (lines, ends_with_newline) = lines(source);
         Self {
-            lines: lines(source),
+            lines,
             source: Source::Comment,
             syntax,
+            ends_with_newline,
         }
     }
 
@@ -48,8 +52,9 @@ impl Doc {
     }
 }
 
-fn lines(source: &str) -> Vec<String> {
+fn lines(source: &str) -> (Vec<String>, bool) {
     let source = source.strip_prefix('\u{feff}').unwrap_or(source);
+    let ends_with_newline = source.is_empty() || source.ends_with('\n');
     let mut lines: Vec<String> = source
         .split('\n')
         .map(|line| line.strip_suffix('\r').unwrap_or(line).to_owned())
@@ -57,7 +62,7 @@ fn lines(source: &str) -> Vec<String> {
     if source.ends_with('\n') || source.is_empty() {
         lines.pop();
     }
-    lines
+    (lines, ends_with_newline)
 }
 
 /// Walk the lines of a code file and collect its todo comments.
@@ -405,6 +410,18 @@ pub(crate) fn bullet(rest: &str) -> Option<(String, &str)> {
 mod tests {
     use super::Doc;
     use crate::model::{Prio, Severity};
+
+    #[test]
+    fn parse_remembers_whether_the_text_ended_in_a_newline() {
+        assert!(Doc::parse("- [ ] a\n").ends_with_newline());
+        assert!(!Doc::parse("- [ ] a").ends_with_newline());
+        assert!(
+            Doc::parse("").ends_with_newline(),
+            "an empty file is not missing a line"
+        );
+        assert!(!Doc::parse("\u{feff}- [ ] a").ends_with_newline());
+        assert!(!Doc::parse("- [ ] a\r\n- [ ] b\r").ends_with_newline());
+    }
 
     #[test]
     fn a_comment_todo_file_finds_its_todo_comments_and_nothing_else() {
