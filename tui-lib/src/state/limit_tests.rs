@@ -25,18 +25,18 @@ behave! {
     "the limits of a scan" {
         "a blocked file is stepped over not stopped on" {
             let tmp = crate::state::limit_tests::folder(&[
-                ("README.md", 1),
+                ("tasks-0.md", 1),
                 ("TASKS.md", MAX_LINES + 1),
                 ("TODOs.md", 1),
             ]);
             let mut app = App::loaded(tmp.path()).unwrap();
-            assert_eq!(crate::state::limit_tests::shown(&app), "README.md");
+            assert_eq!(crate::state::limit_tests::shown(&app), "tasks-0.md");
 
             app.select_file(1).unwrap();
             assert_eq!(crate::state::limit_tests::shown(&app), "TODOs.md", "down walked over the blocked file");
 
             app.select_file(-1).unwrap();
-            assert_eq!(crate::state::limit_tests::shown(&app), "README.md", "and up walks back over it");
+            assert_eq!(crate::state::limit_tests::shown(&app), "tasks-0.md", "and up walks back over it");
         }
 
         "the `end` of the list that is blocked says why" {

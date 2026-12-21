@@ -1829,7 +1829,7 @@ behave! {
         "a heading added at the end leaves nothing to tidy" {
             let (tmp, mut app) = app(&[(
                 "TODOs.md",
-                "# a\n\n## Inbox\n\nwords\n\n- [ ] one\n\n\n## Done ✅\n\nwords\n",
+                "# a\n\n## Inbox\n\nwords\n\n- [ ] one\n\n## Done ✅\n\nwords\n",
             )]);
             app.pane = Pane::Outline;
             press(&mut app, KeyCode::Char('n'));
@@ -1838,7 +1838,7 @@ behave! {
             crate::testing::act(&mut app, action);
             assert_eq!(
                 std::fs::read_to_string(tmp.path().join("TODOs.md")).unwrap(),
-                "# a\n\n## Inbox\n\nwords\n\n- [ ] one\n\n\n## later\n\n\n## Done ✅\n\nwords\n",
+                "# a\n\n## Inbox\n\nwords\n\n- [ ] one\n\n## later\n\n## Done ✅\n\nwords\n",
                 "the heading lands in front of the done chapter, which is last"
             );
 
@@ -2368,7 +2368,7 @@ behave! {
 
             assert_eq!(
                 std::fs::read_to_string(&path).unwrap(),
-                "## Inbox\n\nOpen todos that are not filed under a chapter of their own are moved here.\n\n- [ ] a\n      little\n      right\n      much\n\n\n## Done ✅\n\nFinished todos are moved here from every chapter.\n",
+                "## Inbox\n\nOpen todos that are not filed under a chapter of their own are moved here.\n\n- [ ] a\n      little\n      right\n      much\n\n## Done ✅\n\nFinished todos are moved here from every chapter.\n",
                 "too little and too much both end in the column the todo's words start in"
             );
         }
@@ -2384,7 +2384,7 @@ behave! {
 
             assert_eq!(
                 std::fs::read_to_string(&path).unwrap(),
-                "prose straight under it\n\n\n## Inbox\n\nOpen todos that are not filed under a chapter of their own are moved here.\n\n- [ ] a\n\n\n## Done ✅\n\nFinished todos are moved here from every chapter.\n"
+                "prose straight under it\n\n## Inbox\n\nOpen todos that are not filed under a chapter of their own are moved here.\n\n- [ ] a\n\n## Done ✅\n\nFinished todos are moved here from every chapter.\n"
             );
         }
 
@@ -3600,7 +3600,7 @@ behave! {
             };
             assert_eq!(
                 text,
-                "# a\n\n## Inbox\n\nOpen todos that are not filed under a chapter of their own are moved here.\n\n- [ ] (A) a\n- [ ] (B) b\n\n\n## Done ✅\n\nFinished todos are moved here from every chapter.\n"
+                "# a\n\n## Inbox\n\nOpen todos that are not filed under a chapter of their own are moved here.\n\n- [ ] (A) a\n- [ ] (B) b\n\n## Done ✅\n\nFinished todos are moved here from every chapter.\n"
             );
             assert_eq!(app.mode, Mode::Normal);
         }
@@ -3614,7 +3614,7 @@ behave! {
             code.pane = Pane::FileView;
             assert_eq!(press(&mut code, KeyCode::Char('F')), None, "a code file");
 
-            let (_tidy, mut tidy) = app(&[("TODOs.md", "# a\n\n## Inbox\n\nwords\n\n- [ ] (A) a\n\n\n## Done ✅\n\nwords\n")]);
+            let (_tidy, mut tidy) = app(&[("TODOs.md", "# a\n\n## Inbox\n\nwords\n\n- [ ] (A) a\n\n## Done ✅\n\nwords\n")]);
             tidy.pane = Pane::FileView;
             assert_eq!(press(&mut tidy, KeyCode::Char('F')), None, "the question");
             assert_eq!(press(&mut tidy, KeyCode::Char('Y')), None, "nothing to do");
@@ -3889,7 +3889,7 @@ mod probe {
     fn why_tidy_said_tidied() {
         let (_tmp, mut app) = app(&[(
             "TODOs.md",
-            "# a\n\n## Inbox\n\nwords\n\n- [ ] (A) one\n- [ ] (B) two\n\n\n## Done ✅\n\nwords\n",
+            "# a\n\n## Inbox\n\nwords\n\n- [ ] (A) one\n- [ ] (B) two\n\n## Done ✅\n\nwords\n",
         )]);
         app.pane = Pane::FileView;
         let before = app.doc.render();

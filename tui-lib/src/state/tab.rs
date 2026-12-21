@@ -131,12 +131,11 @@ impl Tab {
     }
 }
 
-// Whether a file's name is one the convention looks at: `TODO*`, `TASK*` or a
-// `README.md`. A README is read like a todo file but is not tidied, so the tab that
-// lists the convention's files takes the wider of the two names.
+// Whether a file is named for todos: `todos*` or `tasks*` markdown. A README and
+// other markdown belong to the markdown tab.
 fn named_for_todos(entry: &FileEntry) -> bool {
     entry
         .path
         .file_name()
-        .is_some_and(|name| aricma_todo_lib::discover::is_candidate(&name.to_string_lossy()))
+        .is_some_and(|name| aricma_todo_lib::discover::is_todo_document(&name.to_string_lossy()))
 }

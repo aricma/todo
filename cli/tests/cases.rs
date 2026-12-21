@@ -31,6 +31,7 @@ fn run(driver: &Path) -> CaseResult {
     let output = Command::new(env!("CARGO_BIN_EXE_aricma-todo"))
         .args(&arguments)
         .current_dir(case.scratch.path())
+        .env("CI", "true")
         .output()?;
 
     let stdout = String::from_utf8_lossy(&output.stdout).into_owned();

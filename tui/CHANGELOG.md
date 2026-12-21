@@ -10,6 +10,10 @@ rename is part of cutting the release.
 
 ## Unreleased
 
+### Changed
+
+`--version` answers to the capital `-V` again, in both binaries, following the GNU and clap convention where `-V` is version and `-v` is verbose. The lowercase `-v` no longer prints the version.
+
 ## 0.2.1
 
 ### Changed
@@ -298,6 +302,8 @@ biggest first, so the busy ones are already at the top of the list and a name is
 `f` away. Every collection is listed, and no key is spent on hiding some.
 
 ## 0.1.1
+
+### Added
 
 The first release of `lazytodo` anyone can get: a todo client as a terminal UI, inspired
 by `lazygit`, reading the todos in your markdown files and in the comments inside your

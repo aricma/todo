@@ -56,12 +56,19 @@ pub struct Doc {
     /// file reads it, and it is `Syntax::Any` for a document and for a file whose name
     /// a caller did not have.
     pub(crate) syntax: Syntax,
+    /// Whether the parsed text ended in a newline (or was empty).
+    pub(crate) ends_with_newline: bool,
 }
 
 impl Doc {
     /// The raw lines, for a view that renders the file as it is.
     pub fn lines(&self) -> &[String] {
         &self.lines
+    }
+
+    /// Whether the file ends in a newline after its last line.
+    pub fn ends_with_newline(&self) -> bool {
+        self.ends_with_newline
     }
 
     /// Which kind of file this is: what its todos are, and what may be done to them.
@@ -87,6 +94,7 @@ impl Doc {
             lines: Vec::new(),
             source,
             syntax: Syntax::Any,
+            ends_with_newline: true,
         }
     }
 }

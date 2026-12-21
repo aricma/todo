@@ -32,7 +32,7 @@ behave! {
         }
 
         "a message about a panel is that panels footer" {
-            let (_tmp, mut app) = app(&[("TODOs.md", "# a\n\n## Inbox\n\nwords\n\n- [ ] (A) one\n- [ ] (B) two\n\n\n## Done ✅\n\nwords\n")]);
+            let (_tmp, mut app) = app(&[("TODOs.md", "# a\n\n## Inbox\n\nwords\n\n- [ ] (A) one\n- [ ] (B) two\n\n## Done ✅\n\nwords\n")]);
             app.pane = Pane::FileView;
             press(&mut app, KeyCode::Char('F'));
             press(&mut app, KeyCode::Char('Y'));
@@ -81,7 +81,7 @@ behave! {
         }
 
         "a note answers the key that asked and is gone on the next" {
-            let (_tmp, mut app) = app(&[("TODOs.md", "# a\n\n## Inbox\n\nwords\n\n- [ ] (A) one\n- [ ] (B) two\n\n\n## Done ✅\n\nwords\n")]);
+            let (_tmp, mut app) = app(&[("TODOs.md", "# a\n\n## Inbox\n\nwords\n\n- [ ] (A) one\n- [ ] (B) two\n\n## Done ✅\n\nwords\n")]);
             app.pane = Pane::FileView;
             press(&mut app, KeyCode::Char('F'));
             press(&mut app, KeyCode::Char('Y'));
@@ -94,7 +94,7 @@ behave! {
         "two messages stack in the panel, the newest on the row above the border" {
             let (_tmp, mut app) = app(&[(
                 "TODOs.md",
-                "# a\n\n## Inbox\n\nwords\n\n- [ ] (A) one\n\n\n## Done ✅\n\nwords\n\n- [x] b\n",
+                "# a\n\n## Inbox\n\nwords\n\n- [ ] (A) one\n\n## Done ✅\n\nwords\n\n- [x] b\n",
             )]);
             app.pane = Pane::FileView;
             // a warning stays (nothing below the last todo to swap with) and a note answers one
@@ -170,7 +170,7 @@ behave! {
 
             let (_tmp, mut app) = app(&[(
                 "TODOs.md",
-                "# a\n\n## Inbox\n\nwords\n\n- [ ] one\n\n\n## Done ✅\n\nwords\n",
+                "# a\n\n## Inbox\n\nwords\n\n- [ ] one\n\n## Done ✅\n\nwords\n",
             )]);
             app.pane = Pane::FileView;
             press(&mut app, KeyCode::Char('F'));

@@ -4,7 +4,7 @@ use std::path::PathBuf;
 
 use clap::{ArgAction, Args as ClapArgs, Parser, Subcommand};
 
-/// Check, format, export and import todo lines in markdown files.
+/// Check and format todo lines in markdown files.
 #[derive(Debug, Parser)]
 #[command(name = "aricma-todo", version, about, disable_version_flag = true)]
 pub struct Args {
@@ -12,28 +12,62 @@ pub struct Args {
     pub command: Command,
 
     /// Print the version and exit.
-    #[arg(short = 'v', long, action = ArgAction::Version, value_parser = clap::value_parser!(bool))]
+    #[arg(short = 'V', long, action = ArgAction::Version, value_parser = clap::value_parser!(bool))]
     version: (),
 }
 
 #[derive(Debug, Subcommand)]
 pub enum Command {
     /// Report todo-rule violations and exit 1. Never writes.
-    Check(Target),
+    Check(CheckArgs),
     /// Fix the checkbox case and the priority letter case.
-    Format(Target),
-    /// Write every todo as one OPS document.
-    Export(Export),
-    /// Append the todos of an OPS document.
-    Import(Import),
+    Format(FormatArgs),
 }
 
-/// A file or a directory, defaulting to the current directory.
+#[derive(Debug, ClapArgs)]
+pub struct CheckArgs {
+    #[command(flatten)]
+    pub target: Target,
+
+    /// Report these rules as warnings instead of errors.
+    #[arg(long = "rule-warn", value_name = "ID", value_delimiter = ',', action = ArgAction::Append)]
+    pub rule_warn: Vec<String>,
+
+    /// Turn these rules off, both reporting and fixing.
+    #[arg(long = "rule-disable", value_name = "ID", value_delimiter = ',', action = ArgAction::Append)]
+    pub rule_disable: Vec<String>,
+}
+
+#[derive(Debug, ClapArgs)]
+pub struct FormatArgs {
+    #[command(flatten)]
+    pub target: Target,
+
+    /// Show the changes that would be made without writing any file.
+    #[arg(long)]
+    pub dry_run: bool,
+
+    /// Turn these rules off, both reporting and fixing.
+    #[arg(long = "rule-disable", value_name = "ID", value_delimiter = ',', action = ArgAction::Append)]
+    pub rule_disable: Vec<String>,
+}
+
+/// A file or a directory, defaulting to the current directory, and the report options.
 #[derive(Debug, ClapArgs)]
 pub struct Target {
     pub path: Option<PathBuf>,
+
+    /// Write findings or changed files as JSONL.
+    #[arg(long)]
+    pub json: bool,
+
+    /// Write the report here instead of stdout.
+    #[arg(short = 'o', long)]
+    pub out: Option<PathBuf>,
 }
 
+/// Kept for the CLI release that offers `export` again.
+#[allow(dead_code)]
 #[derive(Debug, ClapArgs)]
 pub struct Export {
     /// The file or directory to read. Defaults to the current directory.
@@ -44,10 +78,11 @@ pub struct Export {
     pub r#as: String,
 
     /// Write here instead of stdout.
-    #[arg(long)]
+    #[arg(short = 'o', long)]
     pub out: Option<PathBuf>,
 }
 
+#[allow(dead_code)]
 #[derive(Debug, ClapArgs)]
 pub struct Import {
     /// The OPS document to read.

@@ -54,8 +54,8 @@ behave! {
                     "a/TODOs.md  0/1",
                     "b/deep/Tasks.md  0/1",
                     "b/TODOs.md  0/1",
-                    "README.md  0/1",
-                ]
+                ],
+                "a README is markdown, not a todo file"
             );
         }
 
@@ -73,12 +73,11 @@ behave! {
                     "crates/lib/TODOs.md  0/1",
                     "web/src/TODOs.md  0/1",
                     "web/Tasks.md  0/1",
-                    "README.md  0/1",
                 ]
             );
 
             let mut walked = Vec::new();
-            for _ in 0..app.files.len() {
+            for _ in 0..app.rows.len() {
                 walked.push(app.display(&app.current().path));
                 press(&mut app, crate::keys::KeyCode::Down);
             }
@@ -88,9 +87,19 @@ behave! {
                     "crates/lib/TODOs.md",
                     "web/src/TODOs.md",
                     "web/Tasks.md",
-                    "README.md",
                 ]
             );
+        }
+
+        "a readme is on the markdown tab, not the todos tab" {
+            let (_tmp, mut app) = app(&[
+                ("TODOs.md", "- [ ] one\n"),
+                ("README.md", "# readme\n\n- [ ] two\n"),
+            ]);
+            app.pane = crate::state::action::Pane::Files;
+            assert_eq!(files_panel(&app), vec!["TODOs.md  0/1"]);
+            press(&mut app, crate::keys::KeyCode::Char(']'));
+            assert_eq!(files_panel(&app), vec!["README.md  0/1"]);
         }
 
         "a tab with nothing in it says which files are missing and where" {
