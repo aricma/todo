@@ -27,7 +27,6 @@
 - [ ] (C) update the `todo-files` skill to install the released `aricma-todo` binary with the aricma.app install script (`curl -fsSL https://aricma.app/install.sh | sh -s -- --bin aricma-todo`) once the CLI has a release archive, instead of building it from a GitHub checkout #skill #release #feat
 - [ ] add a PR comment for every PR we check if changelog needs to be written during CI
 - [ ] add CI step to check basic release pipeline interface like files paths references etc.
-- [ ] add git-cliff to fromat --check the changelog in CI
 
 ## Done ✅
 
