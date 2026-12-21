@@ -76,7 +76,7 @@ If something is wrong or missing, open an issue
 | part | what it is | state |
 | --- | --- | --- |
 | `lib/` | the markdown todo rules: parse, edit, check, format, OPS export | the core `lazytodo` is drawn over, not released |
-| `cli/` | `aricma-todo` — check and format; no screen | written, not released |
+| `cli/` | `aricma-todo` — check and format; no screen | binaries on GitHub, not on crates.io |
 | `testkit/` | what the suites share: run a binary, read what it said, drive a use case | a dev-dependency |
 | `use-cases/` | the use cases as data, one folder per case | how the suites are driven |
 | `tools/changelog/` | checks every `CHANGELOG.md` follows the one format; reports and checks its latest released version | a dev tool |
