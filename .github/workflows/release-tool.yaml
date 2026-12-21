@@ -1,0 +1,225 @@
+name: Release tool
+
+# One selected tool's release, called once per tool by release.yaml after that tool's
+# quality workflow has passed. It builds its six archives, checksums and the release
+# itself. The publish job has its own environment so each selected tool can be approved
+# or skipped separately.
+on:
+  workflow_call:
+    inputs:
+      tool:
+        description: The tool name, tui or cli
+        type: string
+        required: true
+      dir:
+        description: The package folder in the repository
+        type: string
+        required: true
+      cargo_package:
+        description: The Cargo package to build
+        type: string
+        required: true
+      binary:
+        description: The built binary and archive prefix
+        type: string
+        required: true
+      version:
+        description: The version being released
+        type: string
+        required: true
+      tag:
+        description: The release tag to create or update
+        type: string
+        required: true
+      sha:
+        description: The commit to build and release
+        type: string
+        required: true
+      targets:
+        description: The target matrix as JSON
+        type: string
+        required: true
+      environment:
+        description: The approval environment for this tool's publish job
+        type: string
+        required: true
+      dryrun:
+        description: Build and validate everything, publish nothing
+        type: boolean
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  # One archive for each target, named after the machine that can run it.
+  archives:
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(inputs.targets) }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.sha }}
+
+      - name: Install the pinned toolchain
+        run: rustup show
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ inputs.tool }}-${{ matrix.target }}
+
+      - name: Add the target
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          rustup target add "$TARGET"
+          echo "$TARGET is part of the pinned toolchain"
+
+      - name: Build
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+          CARGO_PACKAGE: ${{ inputs.cargo_package }}
+        run: |
+          cargo build --release --locked --package "$CARGO_PACKAGE" --target "$TARGET"
+          echo "built target/$TARGET/release for $TARGET, from the committed lockfile"
+
+      - name: Pack
+        shell: bash
+        env:
+          VERSION: ${{ inputs.version }}
+          TARGET: ${{ matrix.target }}
+          BINARY: ${{ inputs.binary }}
+          PACKAGE_DIR: ${{ inputs.dir }}
+        run: |
+          name="${BINARY}-v${VERSION}-${TARGET}"
+          exe=""
+          if [[ "$TARGET" == *windows* ]]; then
+            exe=".exe"
+          fi
+          mkdir -p "dist/$name"
+          cp "target/${TARGET}/release/${BINARY}${exe}" "dist/$name/"
+          cp "$PACKAGE_DIR/README.md" "$PACKAGE_DIR/CHANGELOG.md" LICENSE "dist/$name/"
+          if [ -d "$PACKAGE_DIR/docs" ]; then
+            cp -R "$PACKAGE_DIR/docs" "dist/$name/docs"
+          fi
+          tar -czf "dist/$name.tar.gz" -C dist "$name"
+          rm -rf "dist/$name"
+          echo "packed dist/$name.tar.gz, $(wc -c < "dist/$name.tar.gz" | tr -d ' ') bytes"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: archive-${{ inputs.tool }}-${{ matrix.target }}
+          path: dist/*.tar.gz
+          if-no-files-found: error
+
+  checksums:
+    needs: archives
+    if: ${{ always() && needs.archives.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          # Every archive carries the tool's name, so this picks out all six and nothing else.
+          pattern: "archive-${{ inputs.tool }}-*"
+          merge-multiple: true
+          path: dist
+
+      - name: One checksums file for every archive
+        shell: bash
+        env:
+          VERSION: ${{ inputs.version }}
+          BINARY: ${{ inputs.binary }}
+        run: |
+          cd dist
+          file="${BINARY}_${VERSION}_checksums.txt"
+          {
+            echo "# sha256 of every archive in the $BINARY $VERSION release, one line each."
+            echo "# Check the ones you downloaded, in the folder that holds them:"
+            echo "#   sha256sum -c $file --ignore-missing"
+            echo "# On macOS the command is shasum -a 256 -c, with the same arguments."
+          } > "$file"
+          sha256sum ./*.tar.gz | sed 's|  \./|  |' >> "$file"
+          echo "wrote $file, and this is all of it:"
+          cat "$file"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: checksums-${{ inputs.tool }}
+          path: dist/*_checksums.txt
+          if-no-files-found: error
+
+  # This tool's only writing job. Its environment is separate from the other tool's,
+  # so one release can be approved while the other is skipped.
+  publish:
+    permissions:
+      contents: write
+    needs: [archives, checksums]
+    if: ${{ always() && !inputs.dryrun && needs.archives.result == 'success' && needs.checksums.result == 'success' }}
+    runs-on: ubuntu-24.04
+    environment: ${{ inputs.environment }}
+    timeout-minutes: 15
+    steps:
+      - name: The release notes
+        uses: actions/download-artifact@v8
+        with:
+          name: changelog
+
+      - name: The archive from each target
+        uses: actions/download-artifact@v8
+        with:
+          pattern: "archive-${{ inputs.tool }}-*"
+          merge-multiple: true
+          path: dist
+
+      - name: The checksums
+        uses: actions/download-artifact@v8
+        with:
+          name: checksums-${{ inputs.tool }}
+          path: dist
+
+      - name: Release the notes and the archives
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TOOL: ${{ inputs.tool }}
+          BINARY: ${{ inputs.binary }}
+          VERSION: ${{ inputs.version }}
+          TAG: ${{ inputs.tag }}
+          SHA: ${{ inputs.sha }}
+          TARGETS: ${{ inputs.targets }}
+          DISPATCHED_BY: ${{ github.actor }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          notes="notes-${TOOL}.md"
+          if [ ! -s "$notes" ]; then
+            echo "missing release notes for $TOOL: $notes"
+            exit 1
+          fi
+          files=(dist/"${BINARY}-v${VERSION}-"*.tar.gz dist/"${BINARY}_${VERSION}_checksums.txt")
+          target_count=$(grep -o '"target":' <<< "$TARGETS" | wc -l | tr -d ' ')
+          expected=$((target_count + 1))
+          if [ "${#files[@]}" -ne "$expected" ]; then
+            echo "expected $target_count archives and one checksums file for $BINARY $VERSION, found ${#files[@]}:"
+            printf '  %s\n' "${files[@]}"
+            exit 1
+          fi
+          (cd dist && sha256sum -c "${BINARY}_${VERSION}_checksums.txt")
+          title="${BINARY} v${VERSION}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" --title "$title" --notes-file "$notes"
+            gh release upload "$TAG" "${files[@]}" --clobber
+            echo "updated the existing release $TAG, titled $title, with ${#files[@]} files, dispatched by $DISPATCHED_BY"
+          else
+            # The tag is made by this call, not by a push: GITHUB_TOKEN cannot push a
+            # commit that touches .github/workflows, and a release often does.
+            gh release create "$TAG" --title "$title" --target "$SHA" --notes-file "$notes" "${files[@]}"
+            echo "opened $TAG, titled $title, on $SHA with its notes and ${#files[@]} files, dispatched by $DISPATCHED_BY"
+          fi

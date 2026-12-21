@@ -1,16 +1,31 @@
 name: Release
 
-# By hand, one `lazytodo` version at a time. A version whose tag already exists is
-# released from that commit; one whose tag does not is tagged on the default branch's tip.
-# Everything is written only after the `release` environment is approved, and `dryrun`
-# writes nothing at all.
+# By hand, one or more tools at a time. Prepare validates the form and turns it into the
+# inputs for each selected tool; each tool then runs its quality workflow first and, when
+# that passes, the generic release workflow for its archives, checksums and release. The
+# two tools are independent, so one can fail or be skipped without stopping the other.
+# A version whose tag already exists is released from that commit; one whose tag does not
+# is tagged on the default branch's tip. Everything is written only after that tool's
+# `release` environment is approved, and `dryrun` writes nothing at all.
 on:
   workflow_dispatch:
     inputs:
-      version:
-        description: The tui version to release, for example 0.1.0. No discovery.
+      tui:
+        description: Release lazytodo (tui)
+        type: boolean
+        default: false
+      tui_version:
+        description: The lazytodo version to release, for example 0.2.2 (required when tui is checked)
         type: string
-        required: true
+        required: false
+      cli:
+        description: Release aricma-todo (cli)
+        type: boolean
+        default: false
+      cli_version:
+        description: The aricma-todo version to release, for example 0.1.0 (required when cli is checked)
+        type: string
+        required: false
       dryrun:
         description: Build and validate everything, publish nothing
         type: boolean
@@ -19,306 +34,116 @@ on:
 permissions:
   contents: write
 
-env:
-  # The package is the folder and the tag namespace; the binary is what the archives hold.
-  PACKAGE: tui
-  BINARY: lazytodo
-
 jobs:
   prepare:
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
     timeout-minutes: 10
     outputs:
-      tag: ${{ steps.version.outputs.tag }}
-      version: ${{ steps.version.outputs.version }}
-      sha: ${{ steps.commit.outputs.sha }}
+      targets: ${{ steps.prepare.outputs.targets }}
+      tui_dir: ${{ steps.prepare.outputs.tui_dir }}
+      tui_cargo_package: ${{ steps.prepare.outputs.tui_cargo_package }}
+      tui_binary: ${{ steps.prepare.outputs.tui_binary }}
+      tui_version: ${{ steps.prepare.outputs.tui_version }}
+      tui_tag: ${{ steps.prepare.outputs.tui_tag }}
+      tui_sha: ${{ steps.prepare.outputs.tui_sha }}
+      cli_dir: ${{ steps.prepare.outputs.cli_dir }}
+      cli_cargo_package: ${{ steps.prepare.outputs.cli_cargo_package }}
+      cli_binary: ${{ steps.prepare.outputs.cli_binary }}
+      cli_version: ${{ steps.prepare.outputs.cli_version }}
+      cli_tag: ${{ steps.prepare.outputs.cli_tag }}
+      cli_sha: ${{ steps.prepare.outputs.cli_sha }}
     steps:
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.repository.default_branch }}
           fetch-depth: 0
 
-      - name: Turn the version into a tag
-        id: version
-        shell: bash
-        env:
-          VERSION: ${{ inputs.version }}
-        run: |
-          if [ -z "$VERSION" ]; then
-            echo "no version given: nothing to release"
-            exit 1
-          fi
-          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
-            echo "not a version: $VERSION, expected 0.1.0"
-            exit 1
-          fi
-          {
-            echo "version=$VERSION"
-            echo "tag=$BINARY-v$VERSION"
-          } >> "$GITHUB_OUTPUT"
-          echo "asked for $BINARY $VERSION: the tag to release, or to create, is $BINARY-v$VERSION"
-
-      - name: Find the commit
-        id: commit
-        shell: bash
-        env:
-          TAG: ${{ steps.version.outputs.tag }}
-          BRANCH: ${{ github.event.repository.default_branch }}
-        run: |
-          if git rev-parse --verify --quiet "refs/tags/$TAG" >/dev/null; then
-            sha=$(git rev-parse "refs/tags/$TAG^{commit}")
-            echo "tag $TAG already exists and points at $sha: releasing that commit, not the branch"
-          else
-            sha=$(git rev-parse HEAD)
-            echo "no tag $TAG exists yet. This release will create it on $sha, the tip of $BRANCH,"
-            echo "and $sha is the commit that gets built and released."
-          fi
-          echo "sha=$sha" >> "$GITHUB_OUTPUT"
-
-      - name: Check the version in the manifest
-        shell: bash
-        env:
-          SHA: ${{ steps.commit.outputs.sha }}
-          VERSION: ${{ steps.version.outputs.version }}
-        run: |
-          declared=$(git show "$SHA:$PACKAGE/Cargo.toml" \
-            | sed -n 's/^version = "\(.*\)"/\1/p' | head -1)
-          if [ "$declared" != "$VERSION" ]; then
-            echo "$SHA is $declared in $PACKAGE/Cargo.toml, not $VERSION"
-            exit 1
-          fi
-          echo "$PACKAGE/Cargo.toml at $SHA declares $declared, which is the version being released"
-
-      - name: Check the binary name
-        shell: bash
-        env:
-          SHA: ${{ steps.commit.outputs.sha }}
-        run: |
-          built=$(git show "$SHA:$PACKAGE/Cargo.toml" | sed -n 's/^name = "\(.*\)"/\1/p' | head -1)
-          if [ "$built" != "$BINARY" ]; then
-            echo "$PACKAGE/Cargo.toml at $SHA builds $built, but the pipeline names its archives $BINARY"
-            exit 1
-          fi
-          echo "$PACKAGE builds $built, which is the name in the tag and on every archive"
-
-      - name: Check the version in the changelog
-        shell: bash
-        env:
-          SHA: ${{ steps.commit.outputs.sha }}
-          VERSION: ${{ steps.version.outputs.version }}
-        run: |
-          latest=$(git show "$SHA:$PACKAGE/CHANGELOG.md" | sed -n 's/^## //p' | grep -v '^Unreleased$' | head -1)
-          if [ "$latest" != "$VERSION" ]; then
-            echo "the newest section in $PACKAGE/CHANGELOG.md at $SHA is ${latest:-none}, not $VERSION"
-            exit 1
-          fi
-          echo "$VERSION is the newest section in $PACKAGE/CHANGELOG.md at $SHA, so the notes describe it"
-
-      - name: Name the changes
-        shell: bash
-        env:
-          SHA: ${{ steps.commit.outputs.sha }}
-          VERSION: ${{ steps.version.outputs.version }}
-        run: |
-          notes=$(git show "$SHA:$PACKAGE/CHANGELOG.md" | awk -v wanted="## $VERSION" '
-            $0 == wanted { inside = 1; next }
-            inside && /^## / { exit }
-            inside { print }
-          ')
-          if [ -z "$(printf '%s' "$notes" | tr -d '[:space:]')" ]; then
-            echo "no text under \`## $VERSION\` in $PACKAGE/CHANGELOG.md at $SHA"
-            exit 1
-          fi
-          printf '%s\n' "$notes" > notes.md
-          cat notes.md >> "$GITHUB_STEP_SUMMARY"
-          echo "notes: $(wc -l < notes.md | tr -d ' ') lines taken from $PACKAGE/CHANGELOG.md"
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: changelog
-          path: notes.md
-          if-no-files-found: error
-
-  quality:
-    needs: prepare
-    uses: ./.github/workflows/tui-quality.yaml
-    with:
-      ref: ${{ needs.prepare.outputs.sha }}
-
-  # One archive per target, each named after the machine that can run it.
-  archives:
-    needs: [prepare, quality]
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: ubuntu-24.04
-            target: x86_64-unknown-linux-musl
-          - os: ubuntu-24.04-arm
-            target: aarch64-unknown-linux-musl
-          - os: macos-latest
-            target: x86_64-apple-darwin
-          - os: macos-latest
-            target: aarch64-apple-darwin
-          - os: windows-latest
-            target: x86_64-pc-windows-msvc
-          - os: windows-11-arm
-            target: aarch64-pc-windows-msvc
-    runs-on: ${{ matrix.os }}
-    # one target built from nothing, on a machine that is not ours
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ needs.prepare.outputs.sha }}
-
       - name: Install the pinned toolchain
         run: rustup show
 
-      - uses: Swatinem/rust-cache@v2
-        with:
-          key: ${{ matrix.target }}
-
-      - name: Add the target
+      - name: Validate the selection and prepare each tool
+        id: prepare
         shell: bash
         env:
-          TARGET: ${{ matrix.target }}
+          TUI_SELECTED: ${{ inputs.tui }}
+          TUI_VERSION: ${{ inputs.tui_version }}
+          CLI_SELECTED: ${{ inputs.cli }}
+          CLI_VERSION: ${{ inputs.cli_version }}
         run: |
-          rustup target add "$TARGET"
-          echo "$TARGET is part of the pinned toolchain"
-
-      - name: Build
-        shell: bash
-        env:
-          TARGET: ${{ matrix.target }}
-        run: |
-          cargo build --release --locked --package lazytodo --target "$TARGET"
-          echo "built target/$TARGET/release for $TARGET, from the committed lockfile"
-
-      - name: Smoke test in a scratch image
-        if: ${{ contains(matrix.target, 'musl') }}
-        shell: bash
-        env:
-          TARGET: ${{ matrix.target }}
-        run: |
-          mkdir -p /tmp/nothing
-          cp "target/$TARGET/release/lazytodo" /tmp/nothing/
-          printf 'FROM scratch\nCOPY lazytodo /lazytodo\n' > /tmp/nothing/Dockerfile
-          echo "---------- the entire image is this Dockerfile ----------"
-          cat /tmp/nothing/Dockerfile
-          echo "-------------------------------------------------------"
-          docker build -q -t lazytodo-nothing /tmp/nothing
-          echo "------------ and this is it running in it --------------"
-          docker run --rm lazytodo-nothing /lazytodo --version
-          echo "-------------------------------------------------------"
-          echo "Nothing was there to find: the $TARGET binary needs no libc,"
-          echo "no shell and no files from the system it lands on."
-
-      - name: Pack
-        shell: bash
-        env:
-          VERSION: ${{ needs.prepare.outputs.version }}
-          TARGET: ${{ matrix.target }}
-        run: |
-          name="${BINARY}-v${VERSION}-${TARGET}"
-          exe=""
-          if [[ "$TARGET" == *windows* ]]; then
-            exe=".exe"
+          args=()
+          if [ "$TUI_SELECTED" = "true" ]; then
+            args+=(--tui)
           fi
-          mkdir -p "dist/$name"
-          cp "target/${TARGET}/release/lazytodo$exe" "dist/$name/"
-          cp "$PACKAGE/README.md" "$PACKAGE/CHANGELOG.md" LICENSE "dist/$name/"
-          cp -R "$PACKAGE/docs" "dist/$name/docs"
-          tar -czf "dist/$name.tar.gz" -C dist "$name"
-          rm -rf "dist/$name"
-          echo "packed dist/$name.tar.gz, $(wc -c < "dist/$name.tar.gz" | tr -d ' ') bytes"
+          if [ -n "$TUI_VERSION" ]; then
+            args+=(--tui-version "$TUI_VERSION")
+          fi
+          if [ "$CLI_SELECTED" = "true" ]; then
+            args+=(--cli)
+          fi
+          if [ -n "$CLI_VERSION" ]; then
+            args+=(--cli-version "$CLI_VERSION")
+          fi
+          cargo run --quiet --locked -p release -- plan "${args[@]}" \
+            --out . --github-output "$GITHUB_OUTPUT"
 
-      - uses: actions/upload-artifact@v7
-        with:
-          name: ${{ matrix.os }}-${{ env.BINARY }}-${{ needs.prepare.outputs.version }}-${{ matrix.target }}
-          path: dist/*.tar.gz
-          if-no-files-found: error
-
-  # Everything publish needs is an artifact by the time it runs.
-  checksums:
-    needs: [prepare, archives]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/download-artifact@v8
-        with:
-          # Every archive carries the binary's name, so this picks out all six and nothing else.
-          pattern: "*-${{ env.BINARY }}-*"
-          merge-multiple: true
-          path: dist
-
-      - name: One checksums file for every archive
+      - name: Name the changes
         shell: bash
-        env:
-          VERSION: ${{ needs.prepare.outputs.version }}
         run: |
-          cd dist
-          file="${BINARY}_${VERSION}_checksums.txt"
-          {
-            echo "# sha256 of every archive in the $VERSION release, one line each."
-            echo "# Check the ones you downloaded, in the folder that holds them:"
-            echo "#   sha256sum -c $file --ignore-missing"
-            echo "# On macOS the command is shasum -a 256 -c, with the same arguments."
-          } > "$file"
-          sha256sum ./*.tar.gz | sed 's|  \./|  |' >> "$file"
-          echo "wrote $file, and this is all of it:"
-          cat "$file"
+          cat notes-*.md >> "$GITHUB_STEP_SUMMARY"
+          echo "notes: $(cat notes-*.md | wc -l | tr -d ' ') lines across the selected tools"
 
       - uses: actions/upload-artifact@v7
-        with:
-          name: checksums
-          path: dist/*_checksums.txt
-          if-no-files-found: error
-
-  # The only job that writes, so one approval covers the tag, the release and the assets.
-  publish:
-    needs: [prepare, quality, archives, checksums]
-    if: ${{ !inputs.dryrun }}
-    runs-on: ubuntu-24.04
-    environment: release
-    timeout-minutes: 15
-    steps:
-      - name: The release notes
-        uses: actions/download-artifact@v8
         with:
           name: changelog
+          path: notes-*.md
+          if-no-files-found: error
 
-      - name: The archive from each target
-        uses: actions/download-artifact@v8
-        with:
-          pattern: "*-${{ env.BINARY }}-*"
-          merge-multiple: true
-          path: dist
+  quality_tui:
+    needs: prepare
+    if: ${{ inputs.tui }}
+    uses: ./.github/workflows/tui-quality.yaml
+    with:
+      ref: ${{ needs.prepare.outputs.tui_sha }}
 
-      - name: The checksums
-        uses: actions/download-artifact@v8
-        with:
-          name: checksums
-          path: dist
+  quality_cli:
+    needs: prepare
+    if: ${{ inputs.cli }}
+    uses: ./.github/workflows/cli-quality.yaml
+    with:
+      ref: ${{ needs.prepare.outputs.cli_sha }}
 
-      - name: Release the notes and the archives
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          TAG: ${{ needs.prepare.outputs.tag }}
-          SHA: ${{ needs.prepare.outputs.sha }}
-          VERSION: ${{ needs.prepare.outputs.version }}
-          DISPATCHED_BY: ${{ github.actor }}
-        run: |
-          set -- dist/*
-          title="$BINARY v$VERSION"
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release edit "$TAG" --title "$title" --notes-file notes.md
-            gh release upload "$TAG" dist/* --clobber
-            echo "updated the existing release $TAG, titled $title, with $# files, dispatched by $DISPATCHED_BY"
-          else
-            # The tag is made by this call, not by a push: GITHUB_TOKEN cannot push a
-            # commit that touches .github/workflows, and a release often does.
-            gh release create "$TAG" --title "$title" --target "$SHA" --notes-file notes.md dist/*
-            echo "opened $TAG, titled $title, on $SHA with its notes and $# files, dispatched by $DISPATCHED_BY"
-          fi
+  # Publish jobs wait for their own tool's quality workflow and own environment. Each
+  # tool can be built, approved, skipped or retried without touching the other.
+  release_tui:
+    needs: [prepare, quality_tui]
+    if: ${{ inputs.tui }}
+    uses: ./.github/workflows/release-tool.yaml
+    with:
+      tool: tui
+      dir: ${{ needs.prepare.outputs.tui_dir }}
+      cargo_package: ${{ needs.prepare.outputs.tui_cargo_package }}
+      binary: ${{ needs.prepare.outputs.tui_binary }}
+      version: ${{ needs.prepare.outputs.tui_version }}
+      tag: ${{ needs.prepare.outputs.tui_tag }}
+      sha: ${{ needs.prepare.outputs.tui_sha }}
+      targets: ${{ needs.prepare.outputs.targets }}
+      environment: release-tui
+      dryrun: ${{ inputs.dryrun }}
+
+  release_cli:
+    needs: [prepare, quality_cli]
+    if: ${{ inputs.cli }}
+    uses: ./.github/workflows/release-tool.yaml
+    with:
+      tool: cli
+      dir: ${{ needs.prepare.outputs.cli_dir }}
+      cargo_package: ${{ needs.prepare.outputs.cli_cargo_package }}
+      binary: ${{ needs.prepare.outputs.cli_binary }}
+      version: ${{ needs.prepare.outputs.cli_version }}
+      tag: ${{ needs.prepare.outputs.cli_tag }}
+      sha: ${{ needs.prepare.outputs.cli_sha }}
+      targets: ${{ needs.prepare.outputs.targets }}
+      environment: release-cli
+      dryrun: ${{ inputs.dryrun }}
