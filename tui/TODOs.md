@@ -5,6 +5,10 @@
 Open todos that are not filed under a chapter of their own are moved here.
 
 - [ ] (A) creating a new file should not need to wait for the tree walk to be finished ... we can create the new file and if we see it exists we tell the user via a message #ux #bug #perf
+- [ ] (B) add shell completions for the tui #ux
+- [ ] (A) creating a new todos file and adding the first todo does not respect the inbox heading nor do we respect the formatting aka lines and spaces #bug #ux
+- [ ] (A) if a heading has no todos we should be able to navigate into the block into a dummy todo '- [ ] ...' which we can edit #ux #feat
+      this of cause should not apply to the Done heading but for simplicity we might not create a special case here at first
 - [ ] (A) I would like to have a loding indecator for when we read files and walk the tree ... this helps with large repos #ux #perf
 - [ ] (A) we experiance performance issues with larger files #perf #bug #ux #files #todos
       can we read large files in the background but only for stats and we only ever keep the amount of rows in memory that we also can display on the screen

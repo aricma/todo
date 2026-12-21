@@ -3,9 +3,14 @@
 ## open, in the order to do them
 
 - [ ] (B) add a achore/grant pipeline so that we do not use anything that our license does not allow for, we want to stay open source and do not violate any other closed licesnes
+- [ ] (B) add tui+cli to <clitui.com>
 - [ ] (B) the pipeline releases `tui` only, and the input is a bare version
       so another package needs its own workflow: `cli` and `lib` have versions and
       changelogs already, but nothing builds or tags them
+- [ ] (B) add [package.metadata.binstall] to cargo toml
+      so user can to cargo bininstll the tui and cli
+- [ ] (B) submit tui + cli for <contact@awesome-rust.com>
+- [ ] (B) submit tui at <https://githu.com/rothgar/awesome-tuis/pulls>
 - [ ] (B) we need to refine the README
 - [ ] (C) add a gitleaks pipeline that uses a git leaks template that we can run one the last commit or oif no commit is given runs on the entire history and flags all secrets we might expose, we run the step for the current commit in ci and we prepare the pipeline as a manual trigger that can be run manually if needed
 - [ ] (C) add release docs
