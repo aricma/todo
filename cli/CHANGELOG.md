@@ -12,8 +12,12 @@ that is not the newest section here or in `cli/Cargo.toml`.
 
 The first release. Everything below is new, so nothing here is a fix.
 
-- `check` reports every todo-rule violation and exits non-zero, and never writes.
-- `format` fixes the checkbox case and the priority letter case.
+- `check` reports every rule finding with its rule id and a hint, exits 1 on
+  errors and 0 on warnings, and never writes.
+- `format` applies every enabled formatter, including the chapter, sorting and
+  spacing rules, and can report the changed rules as JSONL.
+- `--json`, `-o/--out`, repeatable or comma-separated `--rule-warn` and
+  `--rule-disable` work on `check` and `format`; an unknown rule id exits 2.
 - `export` writes every todo as a single OPS document.
 - `import` appends the todos of an OPS document to a file.
 - The same rules the screen uses, from the same library, so a pipeline and a person

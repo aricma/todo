@@ -28,10 +28,26 @@ pub enum Command {
     Import(Import),
 }
 
-/// A file or a directory, defaulting to the current directory.
+/// A file or a directory, defaulting to the current directory, and the report options.
 #[derive(Debug, ClapArgs)]
 pub struct Target {
     pub path: Option<PathBuf>,
+
+    /// Write findings or changed files as JSONL.
+    #[arg(long)]
+    pub json: bool,
+
+    /// Write the report here instead of stdout.
+    #[arg(short = 'o', long)]
+    pub out: Option<PathBuf>,
+
+    /// Report these rules as warnings instead of errors.
+    #[arg(long = "rule-warn", value_name = "ID", value_delimiter = ',', action = ArgAction::Append)]
+    pub rule_warn: Vec<String>,
+
+    /// Turn these rules off, both reporting and formatting.
+    #[arg(long = "rule-disable", value_name = "ID", value_delimiter = ',', action = ArgAction::Append)]
+    pub rule_disable: Vec<String>,
 }
 
 #[derive(Debug, ClapArgs)]
@@ -44,7 +60,7 @@ pub struct Export {
     pub r#as: String,
 
     /// Write here instead of stdout.
-    #[arg(long)]
+    #[arg(short = 'o', long)]
     pub out: Option<PathBuf>,
 }
 

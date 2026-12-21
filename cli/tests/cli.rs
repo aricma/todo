@@ -7,7 +7,7 @@ use testkit::{file, run, stderr, stdout};
 const BIN: &str = env!("CARGO_BIN_EXE_aricma-todo");
 
 /// A file that already reads the way the format rules say: nothing to check, nothing to write.
-const CLEAN: &str = "# t\n\n## Inbox\n\nwords\n\n- [ ] a\n\n\n## Done ✅\n\nwords\n\n- [x] b\n";
+const CLEAN: &str = "# t\n\n## Inbox\n\nwords\n\n- [ ] a\n\n## Done ✅\n\nwords\n\n- [x] b\n";
 
 #[test]
 fn the_version_answers_to_a_lowercase_v() {
@@ -24,7 +24,7 @@ fn check_reports_a_rule_violation_and_exits_one() {
     let output = run(BIN, &["check", &path]);
     assert_eq!(output.status.code(), Some(1));
     assert!(
-        stdout(&output).contains(":2: malformed task line"),
+        stdout(&output).contains(":2: error[malformed-task]: malformed task line"),
         "{}",
         stdout(&output)
     );
@@ -37,6 +37,17 @@ fn check_is_quiet_and_zero_on_a_valid_file() {
     let output = run(BIN, &["check", &path]);
     assert_eq!(output.status.code(), Some(0));
     assert_eq!(stdout(&output), "");
+}
+
+#[test]
+fn a_readme_is_never_verified_or_formatted() {
+    let tmp = tempfile::tempdir().unwrap();
+    let path = file(tmp.path(), "README.md", "- [ ]no space  \n");
+    let out = run(BIN, &["check", &path]);
+    assert_eq!(out.status.code(), Some(0));
+    assert_eq!(stdout(&out), "");
+    assert_eq!(run(BIN, &["format", &path]).status.code(), Some(0));
+    assert_eq!(fs::read_to_string(&path).unwrap(), "- [ ]no space  \n");
 }
 
 #[test]
@@ -65,10 +76,14 @@ fn check_walks_a_directory() {
     let text = stdout(&output);
     assert!(
         text.lines()
+            .filter(|line| !line.starts_with("  hint:"))
             .all(|line| line.starts_with(&tmp.path().join("deep").display().to_string())),
         "only the malformed file is reported: {text}"
     );
-    assert!(text.contains(":1: malformed task line"), "{text}");
+    assert!(
+        text.contains(":1: error[malformed-task]: malformed task line"),
+        "{text}"
+    );
 }
 
 #[test]
@@ -78,7 +93,7 @@ fn format_fixes_the_file_and_check_then_passes() {
     assert_eq!(run(BIN, &["format", &path]).status.code(), Some(0));
     assert_eq!(
         fs::read_to_string(&path).unwrap(),
-        "## Inbox\n\nOpen todos that are not filed under a chapter of their own are moved here.\n\n\n## Done ✅\n\nFinished todos are moved here from every chapter.\n\n- [x] (B) a  #x\n",
+        "## Inbox\n\nOpen todos that are not filed under a chapter of their own are moved here.\n\n## Done ✅\n\nFinished todos are moved here from every chapter.\n\n- [x] (B) a  #x\n",
         "the case is fixed, the chapters are there, and the done todo is in the done chapter"
     );
     assert_eq!(run(BIN, &["check", &path]).status.code(), Some(0));
@@ -126,6 +141,130 @@ fn a_missing_path_exits_two_with_a_message() {
         "{}",
         stderr(&output)
     );
+}
+
+#[test]
+fn check_names_the_rule_and_a_hint() {
+    let tmp = tempfile::tempdir().unwrap();
+    let path = file(tmp.path(), "TODOs.md", "# t\n- [ ]no space\n");
+    let out = run(BIN, &["check", &path]);
+    assert_eq!(out.status.code(), Some(1));
+    let text = stdout(&out);
+    assert!(
+        text.contains(":2: error[malformed-task]: malformed task line"),
+        "{text}"
+    );
+    assert!(
+        text.contains("  hint: Rewrite the line as a todo"),
+        "{text}"
+    );
+}
+
+#[test]
+fn check_warns_exits_zero_but_json_carries_the_rule() {
+    let tmp = tempfile::tempdir().unwrap();
+    let path = file(
+        tmp.path(),
+        "TODOs.md",
+        "# t\n\n## Inbox\n\nwords\n\n- [ ] a  \n\n## Done ✅\n\nw\n",
+    );
+    let out = run(
+        BIN,
+        &[
+            "check",
+            &path,
+            "--rule-warn",
+            "trailing-whitespace",
+            "--json",
+        ],
+    );
+    assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
+    let lines: Vec<serde_json::Value> = stdout(&out)
+        .lines()
+        .map(|line| serde_json::from_str(line).unwrap())
+        .collect();
+    assert_eq!(lines.len(), 1);
+    assert_eq!(lines[0]["rule"], "trailing-whitespace");
+    assert_eq!(lines[0]["severity"], "warning");
+    assert_eq!(lines[0]["line"], 7);
+    assert_eq!(lines[0]["fixable"], true);
+    assert!(lines[0]["recommendation"].as_str().is_some());
+}
+
+#[test]
+fn comma_lists_and_repetition_work_and_disable_beats_warn() {
+    let tmp = tempfile::tempdir().unwrap();
+    let path = file(
+        tmp.path(),
+        "TODOs.md",
+        "# t\n\n## Inbox\n\nwords\n\n- [ ]no space\n\n## Done ✅\n\nw\n",
+    );
+    let out = run(
+        BIN,
+        &[
+            "check",
+            &path,
+            "--rule-warn",
+            "malformed-task,empty-title",
+            "--rule-disable",
+            "malformed-task",
+        ],
+    );
+    assert_eq!(
+        out.status.code(),
+        Some(0),
+        "{}{}",
+        stdout(&out),
+        stderr(&out)
+    );
+    assert!(!stdout(&out).contains("malformed-task"), "{}", stdout(&out));
+}
+
+#[test]
+fn an_unknown_rule_is_a_usage_error() {
+    let tmp = tempfile::tempdir().unwrap();
+    let path = file(tmp.path(), "TODOs.md", "- [ ] a\n");
+    let out = run(BIN, &["check", &path, "--rule-disable", "no-such-rule"]);
+    assert_eq!(out.status.code(), Some(2));
+    assert!(
+        stderr(&out).contains("unknown rule: no-such-rule"),
+        "{}",
+        stderr(&out)
+    );
+}
+
+#[test]
+fn out_writes_the_report_to_a_file_and_leaves_stdout_empty() {
+    let tmp = tempfile::tempdir().unwrap();
+    let path = file(tmp.path(), "TODOs.md", "- [ ]no space\n");
+    let report = tmp.path().join("report.jsonl");
+    let out = run(
+        BIN,
+        &["check", &path, "--json", "-o", report.to_str().unwrap()],
+    );
+    assert_eq!(out.status.code(), Some(1));
+    assert_eq!(stdout(&out), "");
+    let text = fs::read_to_string(&report).unwrap();
+    let first: serde_json::Value = serde_json::from_str(text.lines().next().unwrap()).unwrap();
+    assert_eq!(first["rule"], "malformed-task");
+}
+
+#[test]
+fn format_json_names_the_rules_that_changed_a_file() {
+    let tmp = tempfile::tempdir().unwrap();
+    let path = file(tmp.path(), "TODOs.md", "- [X] (b) a  #x  \n");
+    let out = run(BIN, &["format", &path, "--json"]);
+    assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
+    let line: serde_json::Value = serde_json::from_str(stdout(&out).trim()).unwrap();
+    assert_eq!(line["changed"], true);
+    let rules: Vec<&str> = line["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|value| value.as_str().unwrap())
+        .collect();
+    assert!(rules.contains(&"checkbox-case") && rules.contains(&"priority-case"));
+    assert!(!rules.contains(&"malformed-task"));
 }
 
 #[test]
