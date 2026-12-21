@@ -106,7 +106,12 @@ fn check_walks_a_directory() {
         .collect();
     assert_eq!(
         headers,
-        vec![tmp.path().join("deep/TASKS.md").display().to_string()],
+        vec![tmp
+            .path()
+            .join("deep")
+            .join("TASKS.md")
+            .display()
+            .to_string()],
         "only the malformed file is reported: {text}"
     );
     assert!(text.contains("  1  error  malformed-task"), "{text}");
