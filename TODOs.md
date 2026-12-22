@@ -8,7 +8,6 @@
       so user can to cargo bininstll the tui and cli
 - [ ] (B) submit tui + cli for <contact@awesome-rust.com>
 - [ ] (B) submit tui at <https://githu.com/rothgar/awesome-tuis/pulls>
-- [ ] (B) we need to refine the README
 - [ ] (C) add a gitleaks pipeline that uses a git leaks template that we can run one the last commit or oif no commit is given runs on the entire history and flags all secrets we might expose, we run the step for the current commit in ci and we prepare the pipeline as a manual trigger that can be run manually if needed
 - [ ] (C) add release docs
 - [ ] (C) publish `tui` on crates.io: the binaries half is done (see `Done ✅`)
@@ -27,6 +26,8 @@
 
 ## Done ✅
 
+- [x] (B) release pipeline interface checked in CI — `tools/release` validates the selected tools, tags, manifests, binaries, changelogs and plan files, and `release_quality` in `ci.yaml` runs the changelog and release suites on every PR; `release.yaml` still runs the same planner when a release is dispatched.
+- [x] (B) refine the README — the root README leads with the two clients in order (`lazytodo`, then `aricma-todo-cli`), each with install and use, followed by a Docs section and a Develop section pointing at `maskfile.md` and the todo files; the tree inventory table is gone.
 - [x] (B) the pipeline releases `tui` and `cli` independently, with per-tool quality
       runs, releases, archives, checksums and the shared `release` approval environment; `tools/release` validates
       the selection, tag, manifest and changelog, and each tool is tagged per package
