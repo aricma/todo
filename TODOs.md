@@ -22,13 +22,13 @@
       pass, so the dry run is what proves the order before anything is published #feat #release
 - [ ] (C) add a config file for the CLI rules and options #config #feat
 - [ ] (C) verify the `todo-files` skill installs the published `aricma-todo-cli` binary with the aricma.app install script once the v0.1.0 release archive exists #skill #release #feat
+      the `aricma-todo-cli-v0.1.0` release and archives exist, but `https://aricma.app/registry.json` still lists only `lazytodo`, so `--bin aricma-todo-cli` is not found yet. Add the CLI to the registry, then verify the skill's install command end to end.
 - [ ] add a PR comment for every PR we check if changelog needs to be written during CI
-- [ ] add CI step to check basic release pipeline interface like files paths references etc.
 
 ## Done ✅
 
 - [x] (B) the pipeline releases `tui` and `cli` independently, with per-tool quality
-      runs, releases, archives, checksums and approval environments; `tools/release` validates
+      runs, releases, archives, checksums and the shared `release` approval environment; `tools/release` validates
       the selection, tag, manifest and changelog, and each tool is tagged per package
 - [x] (A) need to fix the CI
 - [x] (B) add a release pipeline

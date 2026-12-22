@@ -5,6 +5,7 @@
 Open todos that are not filed under a chapter of their own are moved here.
 
 - [ ] (B) add shell completions for the cli #ux
+- [ ] (C) add a config file for the CLI rules and options #config #feat
 
 ## Done ✅
 
