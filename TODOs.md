@@ -26,7 +26,7 @@
 
 ## Done ✅
 
-- [x] (B) release pipeline interface checked in CI — `tools/release` validates the selected tools, tags, manifests, binaries, changelogs and plan files, and `release_quality` in `ci.yaml` runs the changelog and release suites on every PR; `release.yaml` still runs the same planner when a release is dispatched.
+- [x] (B) release pipeline interface checked — `tools/release` validates the selected tools, tags, manifests, binaries, changelogs and plan files when a release is dispatched; CI checks each changelog's format in its package quality workflow on Linux.
 - [x] (B) refine the README — the root README leads with the two clients in order (`lazytodo`, then `aricma-todo-cli`), each with install and use, followed by a Docs section and a Develop section pointing at `maskfile.md` and the todo files; the tree inventory table is gone.
 - [x] (B) the pipeline releases `tui` and `cli` independently, with per-tool quality
       runs, releases, archives, checksums and the shared `release` approval environment; `tools/release` validates
