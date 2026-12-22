@@ -8,7 +8,6 @@
       so user can to cargo bininstll the tui and cli
 - [ ] (B) submit tui + cli for <contact@awesome-rust.com>
 - [ ] (B) submit tui at <https://githu.com/rothgar/awesome-tuis/pulls>
-- [ ] (B) we need to refine the README
 - [ ] (C) add a gitleaks pipeline that uses a git leaks template that we can run one the last commit or oif no commit is given runs on the entire history and flags all secrets we might expose, we run the step for the current commit in ci and we prepare the pipeline as a manual trigger that can be run manually if needed
 - [ ] (C) add release docs
 - [ ] (C) publish `tui` on crates.io: the binaries half is done (see `Done ✅`)
@@ -20,15 +19,15 @@
       `CARGO_REGISTRY_TOKEN` secret or crates.io trusted publishing through OIDC, which needs no
       secret. A `cargo publish --dry-run` step belongs back in the release pipeline once it can
       pass, so the dry run is what proves the order before anything is published #feat #release
-- [ ] (C) add a config file for the CLI rules and options #config #feat
 - [ ] (C) verify the `todo-files` skill installs the published `aricma-todo-cli` binary with the aricma.app install script once the v0.1.0 release archive exists #skill #release #feat
-- [ ] add a PR comment for every PR we check if changelog needs to be written during CI
-- [ ] add CI step to check basic release pipeline interface like files paths references etc.
+      the `aricma-todo-cli-v0.1.0` release and archives exist, but `https://aricma.app/registry.json` still lists only `lazytodo`, so `--bin aricma-todo-cli` is not found yet. Add the CLI to the registry, then verify the skill's install command end to end.
 
 ## Done ✅
 
+- [x] (B) release pipeline interface checked — `tools/release` validates the selected tools, tags, manifests, binaries, changelogs and plan files when a release is dispatched; CI checks each changelog's format in its package quality workflow on Linux.
+- [x] (B) refine the README — the root README leads with the two clients in order (`lazytodo`, then `aricma-todo-cli`), each with install and use, followed by a Docs section and a Develop section pointing at `maskfile.md` and the todo files; the tree inventory table is gone.
 - [x] (B) the pipeline releases `tui` and `cli` independently, with per-tool quality
-      runs, releases, archives, checksums and approval environments; `tools/release` validates
+      runs, releases, archives, checksums and the shared `release` approval environment; `tools/release` validates
       the selection, tag, manifest and changelog, and each tool is tagged per package
 - [x] (A) need to fix the CI
 - [x] (B) add a release pipeline
