@@ -19,10 +19,8 @@
       `CARGO_REGISTRY_TOKEN` secret or crates.io trusted publishing through OIDC, which needs no
       secret. A `cargo publish --dry-run` step belongs back in the release pipeline once it can
       pass, so the dry run is what proves the order before anything is published #feat #release
-- [ ] (C) add a config file for the CLI rules and options #config #feat
 - [ ] (C) verify the `todo-files` skill installs the published `aricma-todo-cli` binary with the aricma.app install script once the v0.1.0 release archive exists #skill #release #feat
       the `aricma-todo-cli-v0.1.0` release and archives exist, but `https://aricma.app/registry.json` still lists only `lazytodo`, so `--bin aricma-todo-cli` is not found yet. Add the CLI to the registry, then verify the skill's install command end to end.
-- [ ] add a PR comment for every PR we check if changelog needs to be written during CI
 
 ## Done ✅
 
