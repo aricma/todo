@@ -112,8 +112,8 @@ here:
 
 <a href="https://ko-fi.com/N2N426RWKU"><img src="./docs/support/support_me_on_kofi_blue.png" alt="Support me on Ko-fi" width="297" height="60"></a>
 
-Tell us what you want next: the web app or the cli. For now we keep going with the TUI,
-`lazytodo`. Cheers.
+`aricma-todo-cli` is out now. Tell us what you want next: the web app, or what comes
+next in the clients. For now we keep going with the TUI, `lazytodo`. Cheers.
 
 ## License
 
