@@ -11,9 +11,9 @@ nothing more.
 
 This repository starts with the terminal client, `lazytodo`, because it is the one we
 wanted first and the one we use. A web app was begun before it and is still in the
-pipeline, and `lib/` and `cli/` are in the tree, unfinished. What comes next is open.
+pipeline, and `lib/` and `cli/` are in the tree. What comes next is open.
 
-The rest of this page is about `lazytodo`.
+The rest of this page covers the two clients.
 
 ## lazytodo
 
@@ -59,32 +59,49 @@ lazytodo path/to/TODOs.md    # ... or this one
   view and `←` brings you back, and `0`–`3` jump straight to the panel whose title
   carries that number.
 
-### Read
+## aricma-todo-cli
 
-- [tui/README.md](./tui/README.md) — the index: the manual, the RFCs, the glossary,
-  the changelog.
-- [tui/docs/manual.md](./tui/docs/manual.md) — the closest we have come to real
-  documentation for this TUI.
-- [tui/docs/rfc/](./tui/docs/rfc/README.md) — the decisions we made building it, one
-  per RFC.
+`aricma-todo-cli` is the command-line client for checking and formatting todo files in
+pipelines. It reads the same files and follows the same rules as `lazytodo`.
+
+### Install
+
+```sh
+curl -fsSL https://aricma.app/install.sh | sh -s -- --bin aricma-todo-cli
+```
+
+### Use
+
+```sh
+aricma-todo-cli check .
+aricma-todo-cli format .
+```
+
+See [cli/README.md](./cli/README.md) for output, JSON and rule flags.
+
+## Docs
+
+- [docs/specs/todo-file-spec/README.md](./docs/specs/todo-file-spec/README.md) — the todo
+  file format and its rules.
+- [cli/README.md](./cli/README.md) — CLI output, JSON and flags.
+- [tui/docs/manual.md](./tui/docs/manual.md) — the TUI manual.
+- [tui/docs/rfc/](./tui/docs/rfc/README.md) — the TUI decisions, one per RFC.
+- [use-cases/README.md](./use-cases/README.md) — the shared use cases.
 
 If something is wrong or missing, open an issue
 [here](https://github.com/aricma/todo/issues).
 
-## What else is in the tree
+## Develop
 
-| part | what it is | state |
-| --- | --- | --- |
-| `lib/` | the markdown todo rules: parse, edit, check, format, OPS export | the core `lazytodo` is drawn over, not released |
-| `cli/` | `aricma-todo-cli` — check and format; no screen | binaries on GitHub, not on crates.io |
-| `testkit/` | what the suites share: run a binary, read what it said, drive a use case | a dev-dependency |
-| `use-cases/` | the use cases as data, one folder per case | how the suites are driven |
-| `tools/changelog/` | checks every `CHANGELOG.md` follows the one format; reports and checks its latest released version | a dev tool |
-| `tools/release/` | validates the release selection and prepares the selected tools, targets and notes | a dev tool |
-| `tools/screenshot/` | renders the README screenshot from the screen | a dev tool |
+The toolchain is pinned in `rust-toolchain.toml`. Local actions are in
+[maskfile.md](./maskfile.md): `mask setup`, `mask format`, `mask lint`, `mask test`,
+`mask build` and `mask ci`.
 
-A clone builds and tests with `cargo test`; the toolchain is pinned in
-`rust-toolchain.toml`, and `mask` actions are in [maskfile.md](./maskfile.md).
+Open work lives in the todo files:
+
+- [TODOs.md](./TODOs.md) — repository-wide work.
+- [tui/TODOs.md](./tui/TODOs.md) — TUI work.
+- [cli/TODOs.md](./cli/TODOs.md) — CLI work.
 
 ## Support
 
